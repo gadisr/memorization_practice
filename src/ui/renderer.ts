@@ -1067,17 +1067,17 @@ export function renderNavigation(): void {
 /**
  * Render registration prompt banner
  */
-export function renderRegistrationPrompt(): void {
-  const container = document.getElementById('registration-prompt-container');
+export function renderRegistrationPrompt(containerId = 'registration-prompt-container'): void {
+  const container = document.getElementById(containerId);
   if (!container) return;
-  
+
   // Check if user has dismissed the prompt
   const dismissed = localStorage.getItem('registration-prompt-dismissed');
   if (dismissed === 'true') {
     container.classList.add('hidden');
     return;
   }
-  
+
   container.classList.remove('hidden');
   container.innerHTML = `
     <div class="registration-prompt">
@@ -1087,22 +1087,22 @@ export function renderRegistrationPrompt(): void {
           <span class="registration-benefits">Sessions are saved in this browser. Sign in to keep them on your account.</span>
         </div>
         <div class="registration-prompt-actions">
-          <button id="registration-signup-btn" class="btn btn-primary btn-large">
+          <button type="button" class="btn btn-primary btn-large registration-signup-btn">
             Sign in to sync
           </button>
         </div>
       </div>
-      <button id="registration-close-btn" class="registration-close-btn">&times;</button>
+      <button type="button" class="registration-close-btn">&times;</button>
     </div>
   `;
-  
-  // Add event listeners
-  const closeBtn = document.getElementById('registration-close-btn');
-  
+
+  const closeBtn = container.querySelector('.registration-close-btn');
+
   if (closeBtn) {
     closeBtn.addEventListener('click', () => {
       localStorage.setItem('registration-prompt-dismissed', 'true');
-      container.classList.add('hidden');
+      document.querySelectorAll('#registration-prompt-container, #stats-registration-prompt-container')
+        .forEach(prompt => prompt.classList.add('hidden'));
       // Refresh auth UI when prompt is dismissed to show header button
       import('./auth-ui.js').then(({ refreshAuthUI }) => {
         refreshAuthUI();
