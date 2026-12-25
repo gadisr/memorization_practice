@@ -395,7 +395,7 @@ function render(): void {
 
   document.getElementById('smart-cube-title')!.textContent = formatDrillName(current.drillType);
   document.getElementById('smart-cube-status')!.textContent = isConnected
-    ? `Connected to ${getCubeName()}`
+    ? 'Cube connected'
     : isSmartCubeSupported()
       ? 'Cube not connected'
       : 'This browser has no Web Bluetooth. Use Chrome or Edge on localhost or HTTPS.';

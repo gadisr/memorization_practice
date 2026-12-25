@@ -3,7 +3,7 @@
  */
 
 import { DrillType, QualityMetric } from '../types.js';
-import { getDrillConfig } from '../config/drill-config.js';
+import { getDrillConfig, isSmartCubeDrill } from '../config/drill-config.js';
 
 export function validatePairCount(count: number, drillType: DrillType): { valid: boolean; warning?: string } {
   if (count < 1) {
@@ -16,9 +16,10 @@ export function validatePairCount(count: number, drillType: DrillType): { valid:
   
   const config = getDrillConfig(drillType);
   if (config && Math.abs(count - config.defaultPairCount) > config.defaultPairCount * 0.5) {
+    const unit = isSmartCubeDrill(drillType) ? 'letter' : 'pair';
     return {
       valid: true,
-      warning: `Pair count differs significantly from recommended ${config.defaultPairCount} pairs`
+      warning: `${unit === 'letter' ? 'Letter' : 'Pair'} count differs significantly from recommended ${config.defaultPairCount} ${unit}s`
     };
   }
   

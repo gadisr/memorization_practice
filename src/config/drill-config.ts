@@ -87,22 +87,28 @@ export const DRILL_CONFIGS: Map<DrillType, DrillConfig> = new Map([
     type: DrillType.LETTER_EXECUTION,
     defaultPairCount: 10,
     qualityMetric: QualityMetric.FLOW,
-    description: 'Execute letters on a GAN smart cube - setup, swap, undo, timed per letter',
-    introduction: 'Letter Execution shows one letter at a time. Perform its setup move, the swap algorithm and the undo on your GAN Bluetooth cube. The cube detects when the letter is complete and moves to the next one. Requires Chrome or Edge.',
+    description: 'Execute letters on a smart cube - setup, swap, undo, timed per letter',
+    introduction: 'Letter Execution shows one letter at a time. Perform its setup move, the swap algorithm and the undo on your Bluetooth smart cube. The cube detects when the letter is complete and moves to the next one. Requires Chrome or Edge.',
     howItHelps: 'Memorization is only half of a blindfold solve. This drill trains fast, correct execution of every letter, shows which letters are slow or wrong, and works from any cube state.'
   }],
   [DrillType.BLIND_SEQUENCE, {
     type: DrillType.BLIND_SEQUENCE,
     defaultPairCount: 6,
     qualityMetric: QualityMetric.FLOW,
-    description: 'Memorize letters, then execute them blind on a GAN smart cube',
-    introduction: 'Blind Sequence shows a list of letters to memorize, hides them, and checks your execution on a GAN Bluetooth cube. The results show where the sequence broke. Requires Chrome or Edge.',
+    description: 'Memorize letters, then execute them blind on a smart cube',
+    introduction: 'Blind Sequence shows a list of letters to memorize, hides them, and checks your execution on a Bluetooth smart cube. The results show where the sequence broke. Requires Chrome or Edge.',
     howItHelps: 'This drill joins memo and execution, the way a real blindfold solve does, without needing a full solve. You learn whether errors come from memory or from execution.'
   }]
 ]);
 
 export function getDrillConfig(type: DrillType): DrillConfig | undefined {
   return DRILL_CONFIGS.get(type);
+}
+
+export function isSmartCubeDrill(
+  type: DrillType
+): type is DrillType.LETTER_EXECUTION | DrillType.BLIND_SEQUENCE {
+  return type === DrillType.LETTER_EXECUTION || type === DrillType.BLIND_SEQUENCE;
 }
 
 export function getAllDrillConfigs(): DrillConfig[] {
