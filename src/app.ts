@@ -43,6 +43,7 @@ import {
   getActivePieces,
   getCurrentPiece,
   notationSessionPersists,
+  notationSessionIsTimed,
   recordAttempt,
   finalizeNotationSession,
   cancelNotationSession
@@ -1124,7 +1125,7 @@ async function handleStartNotationSession(
     const session = await createNotationSession(drillType, {
       count,
       pieces: options.pieces,
-      persist: options.persist ?? (count ? false : true)
+      persist: options.persist
     });
     currentPieceIndex = 0;
     isNotationSubmitting = false;
@@ -1491,7 +1492,7 @@ function displayCurrentPiece(): void {
   }
   
   const timerEl = document.getElementById('notation-timer');
-  const untimed = !notationSessionPersists();
+  const untimed = !notationSessionIsTimed();
   timerEl?.classList.toggle('hidden', untimed);
 
   // Start timer
@@ -1666,6 +1667,7 @@ function showNotationResults(): void {
   lastNotationWasShort = Boolean(notationCountFromUrl()) || lastNotationWasShort;
   
   renderNotationResults(session);
+  document.getElementById('notation-registration-prompt-container')?.classList.add('hidden');
   showScreen('notation-results-screen');
 
   const saveBtn = document.getElementById('save-notation-btn');
@@ -1714,6 +1716,7 @@ async function handleSaveNotation(): Promise<void> {
       document.getElementById('save-notation-btn')?.classList.add('hidden');
       document.getElementById('discard-notation-btn')?.classList.add('hidden');
       showNotationLessonActions(completedSession);
+      if (!getAuthState().isAuthenticated) renderRegistrationPrompt('notation-registration-prompt-container');
       return;
     }
 

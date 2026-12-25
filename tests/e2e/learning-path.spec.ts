@@ -173,24 +173,45 @@ test.describe('Fundamentals-first onboarding', () => {
     await expect(page.locator('#mini-solve-prompt')).not.toContainText('You remembered');
   });
 
-  test('a short lesson set is not saved and returns to the course', async ({ page }) => {
+  test('a short lesson set can be saved and returns to the course', async ({ page }) => {
+    test.setTimeout(90_000);
+    const savedCount = () => page.evaluate(() => Object.keys(localStorage).filter(key => key.startsWith('bld_notation_session_')).length);
+    const answerPieces = async (count: number) => {
+      for (let i = 0; i < count; i++) {
+        await expect(page.locator('#notation-counter')).toHaveText(`Piece ${i + 1} of ${count}`);
+        await page.locator('#notation-input').fill('a');
+        await page.locator('#notation-submit').click();
+      }
+      await expect(page.locator('#notation-results-screen')).not.toHaveClass(/hidden/);
+    };
+    const banner = page.locator('#notation-registration-prompt-container');
+
     await page.goto('/lettering-system.html');
     await page.getByRole('link', { name: 'Five edge letters' }).click();
     await page.locator('#start-btn').click();
     await expect(page.locator('#notation-timer')).toBeHidden();
-    for (let i = 0; i < 5; i++) {
-      await page.locator('#notation-input').fill('a');
-      await page.locator('#notation-submit').click();
-      await expect(page.locator('#notation-feedback')).toBeVisible();
-      await page.waitForTimeout(1100);
-    }
-    await expect(page.locator('#notation-results-screen')).not.toHaveClass(/hidden/);
+    await answerPieces(5);
     await expect(page.locator('#notation-short-milestone')).toBeVisible();
-    await expect(page.locator('#save-notation-btn')).toBeHidden();
+    await expect(banner).toBeHidden();
+    expect(await savedCount()).toBe(0);
+
+    await page.locator('#save-notation-btn').click();
     await expect(page.locator('#notation-continue-btn')).toHaveText('Continue to corner notation');
-    const saved = await page.evaluate(() => Object.keys(localStorage).filter(key => key.startsWith('bld_notation_session_')));
-    expect(saved).toEqual([]);
-    await page.reload();
+    await expect(banner).toBeVisible();
+    expect(await savedCount()).toBe(1);
+
+    // Mistake retries only contain missed pieces, so they stay out of the statistics
+    await page.locator('#notation-retry-btn').click();
+    await expect(page.locator('#notation-timer')).toBeHidden();
+    await expect(page.locator('#notation-counter')).toHaveText(/^Piece 1 of /);
+    const counter = await page.locator('#notation-counter').textContent();
+    await answerPieces(Number(counter?.split(' of ')[1]));
+    await expect(page.locator('#save-notation-btn')).toBeHidden();
+    await expect(banner).toBeHidden();
+    expect(await savedCount()).toBe(1);
+
+    await page.locator('#notation-view-stats-btn').click();
+    await expect(page.locator('#notation-sessions')).toHaveText('1');
     await page.goto('/');
     await expect(page.locator('#home-start-cta-label')).toContainText('Continue: 3. Fundamentals');
   });

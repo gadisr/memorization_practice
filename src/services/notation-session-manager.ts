@@ -31,7 +31,7 @@ export async function createNotationSession(
     activePieces = await generateRandomCornerSequence(options.count);
   }
 
-  persistSession = options.persist !== false && activePieces.length >= 24;
+  persistSession = options.persist !== false;
 
   const session: NotationSessionData = {
     id,
@@ -59,6 +59,11 @@ export function getActivePieces(): (EdgePiece | CornerPiece)[] {
 
 export function notationSessionPersists(): boolean {
   return persistSession;
+}
+
+/** Short lesson sets and mistake retries run without a visible clock */
+export function notationSessionIsTimed(): boolean {
+  return persistSession && activePieces.length >= 24;
 }
 
 export function getCurrentPiece(index: number): (EdgePiece | CornerPiece) | null {
