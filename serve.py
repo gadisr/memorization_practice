@@ -97,6 +97,10 @@ class MyHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
         stripped = VERSION_PREFIX.sub('/', path_only, count=1)
         return super().translate_path(stripped + separator + query)
 
+    def send_error(self, *args, **kwargs):
+        self.is_error_response = True
+        super().send_error(*args, **kwargs)
+
     def end_headers(self):
         # Allow ES modules
         self.send_header('Access-Control-Allow-Origin', '*')
@@ -112,7 +116,10 @@ class MyHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
             self.send_header('Content-Type', 'text/plain; charset=utf-8')
 
         # Performance optimizations: Cache headers and compression hints
-        if path_lower.endswith(('.js', '.css')):
+        if getattr(self, 'is_error_response', False):
+            # A missing file must not stay missing for a year
+            self.send_header('Cache-Control', 'no-store')
+        elif path_lower.endswith(('.js', '.css')):
             if self._is_versioned_request():
                 self.send_header('Cache-Control', 'public, max-age=31536000, immutable')
             else:

@@ -169,5 +169,76 @@ for (let i = 0; i < COURSE_CORNERS.length - 1; i++) {
 }
 assertLeft(executeMemo(COURSE_EDGES, true, ['B', ...COURSE_CORNERS.slice(1)]), 0, 3, 'corner letter K done as B');
 
+// The same mistakes on random memos, with odd and even edge counts. Seeded so a failure can be repeated.
+let seed = 21;
+function randomBelow(limit: number): number {
+  seed = (seed * 48271) % 2147483647;
+  return seed % limit;
+}
+
+/** Random letters, each on a different piece. Both letters of a piece leave the same pieces in position. */
+function lettersOnDifferentPieces(pool: string[], pieceType: 'edge' | 'corner', count: number): string[] {
+  const letters = [...pool];
+  const usedPieces = new Set<string>();
+  const picked: string[] = [];
+  while (picked.length < count) {
+    const [letter] = letters.splice(randomBelow(letters.length), 1);
+    const piece = inspectPieces(faceletsToCubeState(applyLetter(SOLVED_FACELETS, letter)), pieceType).inPosition.join();
+    if (usedPieces.has(piece)) continue;
+    usedPieces.add(piece);
+    picked.push(letter);
+  }
+  return picked;
+}
+
+const without = (letters: string[], index: number): string[] => letters.filter((_, i) => i !== index);
+const doubled = (letters: string[], index: number): string[] => letters.flatMap((letter, i) => i === index ? [letter, letter] : [letter]);
+const isOdd = (letters: string[]): boolean => letters.length % 2 === 1;
+
+function solveFrom(start: string, edges: string[], doParity: boolean, corners: string[]): string {
+  const afterEdges = applyLetters(start, edges);
+  return applyLetters(doParity ? applyMovesToFacelets(afterEdges, words(PARITY_ALGORITHM)) : afterEdges, corners);
+}
+
+const ROUNDS = 40;
+for (const firstCycleLength of [4, 5]) {
+  const traceMistakes = { four: 0, three: 0, other: 0 };
+  for (let round = 0; round < ROUNDS; round++) {
+    const e = lettersOnDifferentPieces(EDGE_LETTERS, 'edge', firstCycleLength + 2);
+    const c = lettersOnDifferentPieces(CORNER_LETTERS, 'corner', firstCycleLength);
+    const firstEdges = e.slice(2);
+    const firstCorners = c.slice(2);
+    const edges = [...firstEdges, e[0], e[1], e[0]];
+    const corners = [...firstCorners, c[0], c[1], c[0]];
+    const parity = isOdd(edges);
+    // Every letter and the parity algorithm undo themselves, so the reversed solve builds the scramble
+    const beforeCorners = applyLetters(SOLVED_FACELETS, [...corners].reverse());
+    const start = applyLetters(parity ? applyMovesToFacelets(beforeCorners, words(PARITY_ALGORITHM)) : beforeCorners, [...edges].reverse());
+    const name = `${edges.join('')} ${corners.join('')}`;
+    const edgeIndex = randomBelow(edges.length);
+    const cornerIndex = randomBelow(corners.length);
+
+    assertLeft(solveFrom(start, edges, parity, corners), 0, 0, `${name}: correct memo`);
+    assertLeft(solveFrom(start, edges, !parity, corners), 2, 2, `${name}: wrong parity decision`);
+    assertLeft(solveFrom(start, edges, parity, firstCorners), 2, 2, `${name}: missed cycle of two corners`);
+    assertLeft(solveFrom(start, edges, parity, without(corners, cornerIndex)), 2, 2, `${name}: skipped corner letter`);
+    assertLeft(solveFrom(start, edges, parity, doubled(corners, cornerIndex)), 2, 2, `${name}: repeated corner letter`);
+    assertLeft(solveFrom(start, without(edges, edgeIndex), parity, corners), 2, 2, `${name}: edge letter skipped in execution`);
+    assertLeft(solveFrom(start, doubled(edges, edgeIndex), parity, corners), 2, 2, `${name}: edge letter repeated in execution`);
+
+    // Mistakes made while tracing also change the count, so parity is decided wrongly
+    for (const traced of [firstEdges, without(edges, edgeIndex), doubled(edges, edgeIndex)]) {
+      const left = solveFrom(start, traced, isOdd(traced), corners);
+      assert(misplacedPieces(left, 'corner') === 0 && turnedPieces(left, 'corner') === 0, `${name}: edge tracing mistake moved corners`);
+      const misplaced = misplacedPieces(left, 'edge');
+      if (misplaced === 4) traceMistakes.four++;
+      else if (misplaced === 3) traceMistakes.three++;
+      else traceMistakes.other++;
+    }
+  }
+  const { four, three, other } = traceMistakes;
+  assert(four > three && three > other && other <= ROUNDS * 3 * 0.1, `edge tracing mistakes: ${JSON.stringify(traceMistakes)}`);
+}
+
 console.log('Course page tests passed');
 
