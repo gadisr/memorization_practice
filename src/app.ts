@@ -94,6 +94,8 @@ let currentTimer = 0;
 let currentPieceIndex = 0;
 let currentNotationTimer = 0;
 let timerInterval: number | null = null;
+let isNotationSubmitting = false;
+let notationAdvanceTimeout: number | null = null;
 
 // Tracing drill state
 let tracingRenderer: TracingRenderer | null = null;
@@ -1095,6 +1097,8 @@ async function handleStartNotationSession(
       persist: options.persist ?? (count ? false : true)
     });
     currentPieceIndex = 0;
+    isNotationSubmitting = false;
+    clearNotationAdvanceTimeout();
     
     // Track training session start
     trackEvent('training_session_start', {
@@ -1441,6 +1445,8 @@ function displayCurrentPiece(): void {
     renderCornerSquares((piece as CornerPiece).colors);
   }
   
+  isNotationSubmitting = false;
+
   // Clear input and focus
   const input = document.getElementById('notation-input') as HTMLInputElement;
   if (input) {
@@ -1480,7 +1486,16 @@ function updateTimerDisplay(): void {
   }
 }
 
+function clearNotationAdvanceTimeout(): void {
+  if (notationAdvanceTimeout !== null) {
+    clearTimeout(notationAdvanceTimeout);
+    notationAdvanceTimeout = null;
+  }
+}
+
 async function handleNotationSubmit(): Promise<void> {
+  if (isNotationSubmitting) return;
+
   const session = getActiveNotationSession();
   if (!session) return;
   
@@ -1489,6 +1504,9 @@ async function handleNotationSubmit(): Promise<void> {
   
   const input = document.getElementById('notation-input') as HTMLInputElement;
   const userAnswer = input?.value.trim() || '';
+  if (!userAnswer) return;
+
+  isNotationSubmitting = true;
   
   // Stop timer
   if (timerInterval) {
@@ -1508,6 +1526,7 @@ async function handleNotationSubmit(): Promise<void> {
   } catch (error) {
     console.error('Error validating answer:', error);
     showNotification('Error validating answer', 'error');
+    isNotationSubmitting = false;
     return;
   }
   
@@ -1542,7 +1561,9 @@ async function handleNotationSubmit(): Promise<void> {
   }
   
   // Wait 1 second, then show next piece or results
-  setTimeout(() => {
+  clearNotationAdvanceTimeout();
+  notationAdvanceTimeout = window.setTimeout(() => {
+    notationAdvanceTimeout = null;
     currentPieceIndex++;
     
     if (currentPieceIndex < session.totalPieces) {
@@ -1593,6 +1614,9 @@ function showNotationLessonActions(session: NotationSessionData): void {
 function showNotationResults(): void {
   const session = getActiveNotationSession();
   if (!session) return;
+
+  isNotationSubmitting = false;
+  clearNotationAdvanceTimeout();
   
   // Stop any running timer
   if (timerInterval) {
@@ -1684,6 +1708,8 @@ async function retryNotationMistakes(): Promise<void> {
 
 function handleDiscardNotation(): void {
   if (confirm('Are you sure you want to discard this notation training session?')) {
+    isNotationSubmitting = false;
+    clearNotationAdvanceTimeout();
     cancelNotationSession();
     router.navigate('/drill');
     clearKeyboardCallbacks();
@@ -1696,6 +1722,8 @@ function handleCancelNotation(): void {
       clearInterval(timerInterval);
       timerInterval = null;
     }
+    isNotationSubmitting = false;
+    clearNotationAdvanceTimeout();
     cancelNotationSession();
     router.navigate('/drill');
     clearKeyboardCallbacks();
