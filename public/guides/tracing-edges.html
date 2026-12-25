@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tracing edges - Blindfold Course, Lesson 3</title>
+  <meta name="description" content="Trace edges for blindfolded solving: follow a cycle from the buffer, start new cycles, and handle flipped edges, with a full worked example.">
+  <meta name="robots" content="index, follow">
+  <link rel="canonical" href="https://blindfoldcubing.com/guides/tracing-edges.html">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://blindfoldcubing.com/guides/tracing-edges.html">
+  <meta property="og:title" content="Tracing edges - Blindfold Course, Lesson 3">
+  <meta property="og:description" content="Trace edges for blindfolded solving: follow a cycle from the buffer, start new cycles, and handle flipped edges, with a full worked example.">
+  <meta property="og:image" content="https://blindfoldcubing.com/og-image.svg">
+  <link rel="icon" type="image/svg+xml" href="/media/favicon.svg">
+  <link rel="icon" type="image/png" href="/media/favicon.png">
+  <meta name="theme-color" content="#667eea">
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-0S54NJRN55"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-0S54NJRN55', { send_page_view: false });
+  </script>
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/course.css">
+  <script type="module" src="/dist/ui/lesson.js"></script>
+</head>
+<body>
+<main class="lesson">
+<nav class="lesson-top"><a href="/tutorials">← All lessons</a><span>Lesson 3 of 8</span></nav>
+<header>
+  <h1>Tracing edges</h1>
+  <p class="goal"><strong>Goal:</strong> turn the edges of a scrambled cube into a list of letters.</p>
+</header>
+<section>
+  <h2>Follow the pieces</h2>
+  <ol>
+    <li>Look at the sticker in the buffer position <code>b</code>. Which edge is it, and where does that sticker belong? Write that letter.</li>
+    <li>Go to that letter. Look at the sticker there and ask again where it belongs. Write the letter.</li>
+    <li>Stop when you find the buffer piece (its sticker belongs at <code>b</code> or <code>m</code>). Do not write that last letter.</li>
+  </ol>
+</section>
+<section data-example-scramble="F R2 B D' F' B'">
+  <h2>Worked example</h2>
+  <p>Start with a solved cube, white up and green front, and scramble it: <code>F R2 B D' F' B'</code></p>
+  <h3>First cycle, from the buffer</h3>
+  <figure data-cube="F R2 B D' F' B'" data-highlight="b" data-steps="v h x p"><figcaption>The numbers show the order the letters are written. The outlined <code>b</code> is where you start.</figcaption></figure>
+  <div class="table-scroll"><table><tr><th>Look at</th><th>Colors there (that sticker first)</th><th>Result</th></tr><tr><td><code>b</code></td><td>yellow / red</td><td>write <code>v</code></td></tr><tr><td><code>v</code></td><td>orange / blue</td><td>write <code>h</code></td></tr><tr><td><code>h</code></td><td>yellow / orange</td><td>write <code>x</code></td></tr><tr><td><code>x</code></td><td>red / green</td><td>write <code>p</code></td></tr></table></div>
+  <p>At <code>p</code> you find white / red: that is the buffer piece, so the first cycle ends. So far: <code>v h x p</code>.</p>
+  <h3>Start a new cycle</h3>
+  <p>Some edges are still not home and not visited. Pick one of them, here <code>c</code>. This time <strong>write the starting letter</strong>, follow the pieces, and <strong>write the letter that brings you back</strong> to the same piece.</p>
+  <figure data-cube="F R2 B D' F' B'" data-steps="c n"><figcaption>The second cycle runs through two edge pieces.</figcaption></figure>
+  <p>Write <code>c</code> to start, then:</p>
+  <div class="table-scroll"><table><tr><th>Look at</th><th>Colors there (that sticker first)</th><th>Result</th></tr><tr><td><code>c</code></td><td>red / blue</td><td>write <code>n</code></td></tr><tr><td><code>n</code></td><td>white / green</td><td>write <code>c</code></td></tr></table></div>
+  <p>You are back on the piece you started from, so the cycle is closed: <code>c n c</code>. All other edges are already home.</p>
+  <p><strong>Edge memo:</strong> <code class="memo-edges">v h x p c n c</code> (7 letters)</p>
+  <p>A cycle can also come back to the piece by its <em>other</em> sticker. Then you finish with that sticker's letter, for example <code>c ... i</code>.</p>
+</section>
+<section data-example-letters="i c">
+  <h2>Flipped edges</h2>
+  <p>An edge can be in its own place but the wrong way round. It still needs solving: write both of its letters, as a tiny cycle of its own.</p>
+  <figure data-cube="" data-edges="i c" data-highlight="c i b m"><figcaption>The top-front edge is flipped. The buffer is flipped too, which needs no letters because every swap goes through it.</figcaption></figure>
+  <p>Memo: <code class="memo-edges">c i</code></p>
+</section>
+<section data-example-scramble="U2 L' B2 U2 B2">
+  <h2>Check yourself</h2>
+  <p>Scramble a solved cube with <code>U2 L' B2 U2 B2</code> and trace the edges before opening the answer.</p>
+  <details><summary>Show one correct answer</summary><p><code class="memo-edges">l x r a c w a</code>. You may start the second cycle at another letter; any list that solves the edges is correct.</p></details>
+  <p>The drill gives you a scramble and checks your letters.</p>
+  <a class="button" href="/drill?drill=EDGE_TRACING_DRILL">Edge Tracing drill</a>
+</section>
+<nav class="lesson-nav"><a rel="prev" href="/lettering-system.html">← 2. Letters</a><a rel="next" href="/guides/tracing-corners.html">4. Tracing corners →</a></nav>
+</main>
+</body>
+</html>

@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Solving corners and parity - Blindfold Course, Lesson 7</title>
+  <meta name="description" content="Execute corners in blindfolded solving with the Old Pochmann method and fix parity, with the full corner setup table.">
+  <meta name="robots" content="index, follow">
+  <link rel="canonical" href="https://blindfoldcubing.com/guides/solving-corners.html">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://blindfoldcubing.com/guides/solving-corners.html">
+  <meta property="og:title" content="Solving corners and parity - Blindfold Course, Lesson 7">
+  <meta property="og:description" content="Execute corners in blindfolded solving with the Old Pochmann method and fix parity, with the full corner setup table.">
+  <meta property="og:image" content="https://blindfoldcubing.com/og-image.svg">
+  <link rel="icon" type="image/svg+xml" href="/media/favicon.svg">
+  <link rel="icon" type="image/png" href="/media/favicon.png">
+  <meta name="theme-color" content="#667eea">
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-0S54NJRN55"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-0S54NJRN55', { send_page_view: false });
+  </script>
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/course.css">
+  <script type="module" src="/dist/ui/lesson.js"></script>
+</head>
+<body>
+<main class="lesson">
+<nav class="lesson-top"><a href="/tutorials">← All lessons</a><span>Lesson 7 of 8</span></nav>
+<header>
+  <h1>Solving corners and parity</h1>
+  <p class="goal"><strong>Goal:</strong> solve any corner letter, and know when and how to fix parity.</p>
+</header>
+<section>
+  <h2>The corner swap</h2>
+  <p><code>R U' R' U' R U R' F' R U R' U' R' F R</code></p>
+  <p>It swaps the corner in the buffer <code>A</code> with the corner at <code>P</code>. It also swaps the edges <code>a</code> and <code>d</code>.</p>
+  <div class="anim-row">
+    <figure data-cube="" data-highlight="A P"><figcaption>Before</figcaption></figure>
+    <figure data-cube="" data-corners="P" data-highlight="A P"><figcaption>After one swap</figcaption></figure>
+  </div>
+  <div class="anim-row"><figure><div class="cube-anim" data-moves="R U' R' U' R U R' F' R U R' U' R' F R"></div><figcaption>Play or step through the swap.</figcaption></figure></div>
+  <p>Each letter works like an edge letter: setup to bring the target sticker to <code>P</code>, swap, undo.</p>
+</section>
+<section>
+  <h2>All corner setups</h2>
+  <p><code>A</code>, <code>E</code> and <code>R</code> are the buffer and are never executed.</p>
+  <div class="table-scroll"><table><tr><th>Letter</th><th>Setup</th><th>Undo</th></tr>
+<tr data-letter="B"><td><strong>B</strong></td><td class="setup"><code>R D'</code></td><td class="undo"><code>D R'</code></td></tr>
+<tr data-letter="C"><td><strong>C</strong></td><td class="setup"><code>F</code></td><td class="undo"><code>F'</code></td></tr>
+<tr data-letter="D"><td><strong>D</strong></td><td class="setup"><code>F R'</code></td><td class="undo"><code>R F'</code></td></tr>
+<tr data-letter="F"><td><strong>F</strong></td><td class="setup"><code>F2</code></td><td class="undo"><code>F2</code></td></tr>
+<tr data-letter="G"><td><strong>G</strong></td><td class="setup"><code>D2 R</code></td><td class="undo"><code>R' D2</code></td></tr>
+<tr data-letter="H"><td><strong>H</strong></td><td class="setup"><code>D2</code></td><td class="undo"><code>D2</code></td></tr>
+<tr data-letter="I"><td><strong>I</strong></td><td class="setup"><code>F' D</code></td><td class="undo"><code>D' F</code></td></tr>
+<tr data-letter="J"><td><strong>J</strong></td><td class="setup"><code>F2 D</code></td><td class="undo"><code>D' F2</code></td></tr>
+<tr data-letter="K"><td><strong>K</strong></td><td class="setup"><code>D R</code></td><td class="undo"><code>R' D'</code></td></tr>
+<tr data-letter="L"><td><strong>L</strong></td><td class="setup"><code>D</code></td><td class="undo"><code>D'</code></td></tr>
+<tr data-letter="M"><td><strong>M</strong></td><td class="setup"><code>R'</code></td><td class="undo"><code>R</code></td></tr>
+<tr data-letter="N"><td><strong>N</strong></td><td class="setup"><code>R2</code></td><td class="undo"><code>R2</code></td></tr>
+<tr data-letter="O"><td><strong>O</strong></td><td class="setup"><code>R</code></td><td class="undo"><code>R'</code></td></tr>
+<tr data-letter="P"><td><strong>P</strong></td><td class="setup">none</td><td class="undo">none</td></tr>
+<tr data-letter="Q"><td><strong>Q</strong></td><td class="setup"><code>R' F</code></td><td class="undo"><code>F' R</code></td></tr>
+<tr data-letter="S"><td><strong>S</strong></td><td class="setup"><code>D' R</code></td><td class="undo"><code>R' D</code></td></tr>
+<tr data-letter="T"><td><strong>T</strong></td><td class="setup"><code>D'</code></td><td class="undo"><code>D</code></td></tr>
+<tr data-letter="U"><td><strong>U</strong></td><td class="setup"><code>F'</code></td><td class="undo"><code>F</code></td></tr>
+<tr data-letter="V"><td><strong>V</strong></td><td class="setup"><code>D' F'</code></td><td class="undo"><code>F D</code></td></tr>
+<tr data-letter="W"><td><strong>W</strong></td><td class="setup"><code>D2 F'</code></td><td class="undo"><code>F D2</code></td></tr>
+<tr data-letter="X"><td><strong>X</strong></td><td class="setup"><code>D F'</code></td><td class="undo"><code>F D'</code></td></tr>
+</table></div>
+</section>
+<section>
+  <h2>Parity</h2>
+  <p>Count your edge letters. If the number is <strong>odd</strong>, run the parity algorithm once, after the last edge and before the first corner. If it is even, skip it.</p>
+  <p><code>R U R' F' R U2 R' U2 R' F R U R U2 R' U'</code></p>
+  <p>Why: every swap also moves two pieces of the other kind. After an even number of swaps they are back. After an odd number of edge swaps, corners <code>B</code> and <code>C</code> are still swapped. Parity swaps them back, and also swaps edges <code>a</code> and <code>d</code>, which your odd number of corner swaps will swap back again.</p>
+  <div class="anim-row"><figure><div class="cube-anim" data-moves="R U R' F' R U2 R' U2 R' F R U R U2 R' U'"></div><figcaption>The parity algorithm.</figcaption></figure></div>
+</section>
+<section>
+  <h2>Practice</h2>
+  <p><strong>With any cube:</strong> from solved, do the edge letter <code>d</code>, then parity, then the corner letter <code>P</code>. One edge letter and one corner letter is the smallest parity case. Then run the same three in reverse order (<code>P</code>, parity, <code>d</code>) to get back to solved.</p>
+  <a class="button" href="/drill?drill=LETTER_EXECUTION">Letter Execution drill</a>
+</section>
+<section>
+  <h2>Check yourself</h2>
+  <details><summary>Your edge memo has 7 letters. What do you do between edges and corners?</summary><p>Run the parity algorithm once.</p></details>
+  <details><summary>Which letter needs no setup?</summary><p><code>P</code>.</p></details>
+</section>
+<nav class="lesson-nav"><a rel="prev" href="/guides/solving-edges.html">← 6. Solving edges</a><a rel="next" href="/guides/first-blind-solve.html">8. Your first blind solve →</a></nav>
+</main>
+</body>
+</html>

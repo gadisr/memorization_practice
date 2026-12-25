@@ -75,218 +75,55 @@
   }
   </script>
   
-  <link rel="stylesheet" href="styles.css">
-  <style>
-    .lettering-container {
-      max-width: 900px;
-      margin: 0 auto;
-      padding: 20px;
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    }
-    
-    .lettering-header {
-      text-align: center;
-      margin-bottom: 40px;
-      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-      color: white;
-      padding: 40px 20px;
-      border-radius: 15px;
-      box-shadow: 0 10px 30px rgba(0,0,0,0.1);
-    }
-    
-    .lettering-header h1 {
-      font-size: 2.5em;
-      margin: 0 0 10px 0;
-      text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
-      color: white;
-    }
-    
-    .lettering-header p {
-      font-size: 1.2em;
-      margin: 0;
-      opacity: 0.9;
-    }
-    
-    .demo-section {
-      background: var(--bg-secondary);
-      border-radius: 15px;
-      padding: 30px;
-      margin: 30px 0;
-      box-shadow: var(--shadow);
-      border-left: 5px solid var(--color-primary);
-    }
-    
-    .cube-wrapper {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 20px;
-      padding: 30px;
-      background: var(--bg-muted);
-      border-radius: 10px;
-      margin: 20px 0;
-    }
-    
-    #cube {
-      background: var(--bg-secondary);
-      border-radius: 8px;
-      width: 300px;
-      height: 300px;
-      min-width: 300px;
-      min-height: 300px;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
-    }
-    
-    .toggle-button {
-      background: #667eea;
-      color: white;
-      padding: 12px 24px;
-      border: none;
-      border-radius: 8px;
-      font-size: 16px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.3s;
-      box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
-    }
-    
-    .toggle-button:hover {
-      background: #5568d3;
-      transform: translateY(-2px);
-      box-shadow: 0 6px 16px rgba(102, 126, 234, 0.4);
-    }
-    
-    .toggle-button:active {
-      transform: translateY(0);
-    }
-    
-    .diagram-section {
-      margin: 30px 0;
-      text-align: center;
-    }
-    
-    .diagram-section h3 {
-      color: var(--text-primary);
-      font-size: 1.5em;
-      margin-bottom: 20px;
-    }
-    
-    .diagram-image {
-      max-width: 100%;
-      height: auto;
-      border-radius: 10px;
-      box-shadow: 0 5px 15px rgba(0,0,0,0.1);
-      margin: 20px 0;
-    }
-    
-    .info-section {
-      background: var(--bg-info);
-      border-left: 4px solid #667eea;
-      padding: 20px;
-      border-radius: 8px;
-      margin: 20px 0;
-    }
-    
-    .info-section h3 {
-      color: #667eea;
-      margin: 0 0 10px 0;
-    }
-    
-    .info-section ul {
-      margin: 10px 0;
-      padding-left: 20px;
-    }
-    
-    .info-section li {
-      margin: 8px 0;
-    }
-    
-    .back-link {
-      text-align: center;
-      margin: 40px 0;
-    }
-    
-    .btn-primary {
-      background: #667eea;
-      color: white;
-      padding: 15px 30px;
-      border: none;
-      border-radius: 10px;
-      font-size: 1.1em;
-      font-weight: bold;
-      text-decoration: none;
-      display: inline-block;
-      transition: all 0.3s;
-      box-shadow: 0 5px 15px rgba(102, 126, 234, 0.3);
-    }
-    
-    .btn-primary:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 8px 25px rgba(102, 126, 234, 0.4);
-    }
-    
-    @media (max-width: 768px) {
-      .lettering-container {
-        padding: 10px;
-      }
-      
-      .lettering-header h1 {
-        font-size: 2em;
-      }
-      
-      .demo-section {
-        padding: 20px;
-      }
-      
-      #cube {
-        width: 250px;
-        height: 250px;
-        min-width: 250px;
-        min-height: 250px;
-      }
-    }
-  </style>
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/course.css">
+  <script type="module" src="/dist/ui/lesson.js"></script>
 </head>
 <body>
-  <main class="lettering-container">
-    <header class="lettering-header">
-      <h1>🔤 Blindfold Cubing Lettering System</h1>
-      <p>Interactive demonstration of the Speffz notation system</p>
-    </header>
-
-    <section class="demo-section">
-      <h2>Interactive Cube with Letters</h2>
-      <p>This interactive cube demonstrates the lettering system used in blindfold cubing. Each sticker position on the cube is assigned a letter according to the Speffz notation system.</p>
-      
-      <div class="cube-wrapper">
-        <div id="cube"></div>
-        <button class="toggle-button" id="toggleLettersBtn" onclick="toggleLetters()">Hide Letters</button>
-      </div>
-      
-      <div class="info-section">
-        <h3>Understanding the Lettering System</h3>
-        <ul>
-          <li><strong>Edges</strong> use lowercase letters (a-x) - 24 edge stickers total</li>
-          <li><strong>Corners</strong> use uppercase letters (A-X) - 24 corner stickers total</li>
-          <li>The <strong>buffer position</strong> for edges is <strong>b*</strong> (UR position)</li>
-          <li>The <strong>buffer position</strong> for corners is <strong>A*</strong> (UBL position)</li>
-          <li>Each piece has a specific letter assigned to help you track and memorize piece movements during blindfold solving</li>
-        </ul>
-      </div>
-    </section>
-
-    <section class="diagram-section">
-      <h3>Complete Lettering Diagram</h3>
-      <p>Below is a visual reference showing all letter positions on the cube:</p>
-      <img src="media/letters-diagram.png" alt="Speffz lettering system diagram showing all letter positions on a Rubik's cube" class="diagram-image">
-    </section>
-
-    <nav class="back-link">
-      <a href="index.html?route=/" class="btn-primary">← Back to Training App</a>
-    </nav>
-  </main>
-
-  <script>
+<main class="lesson">
+<nav class="lesson-top"><a href="/tutorials">← All lessons</a><span>Lesson 2 of 8</span></nav>
+<header>
+  <h1>Letters</h1>
+  <p class="goal"><strong>Goal:</strong> name any sticker by its letter, without having to think.</p>
+</header>
+<section>
+  <h2>Hold the cube the same way every time</h2>
+  <p><strong>White on top, green in front.</strong> Letters belong to places, not to colors, so they only work if the cube is always held this way. Do not rotate the cube during a solve.</p>
+</section>
+<section>
+  <h2>Every sticker has a letter</h2>
+  <p>This is the <strong>Speffz</strong> scheme. Edge stickers get lowercase <code>a</code>-<code>x</code>, corner stickers get uppercase <code>A</code>-<code>X</code>. On each face the letters run clockwise. Faces go in the order top, left, front, right, back, bottom.</p>
+  <figure data-cube=""><figcaption>The cube unfolded: top above the front face, bottom below it, then left, front, right and back in a row.</figcaption></figure>
+  <p>A piece has one letter per sticker: an edge piece has two letters, a corner piece has three. The letter says which piece <em>and</em> which way round it is.</p>
+</section>
+<section>
+  <h2>The buffers</h2>
+  <ul>
+    <li><strong>Edge buffer <code>b</code></strong>: the top-right edge. Its other sticker is <code>m</code>.</li>
+    <li><strong>Corner buffer <code>A</code></strong>: the top back-left corner. Its other stickers are <code>E</code> and <code>R</code>.</li>
+  </ul>
+  <figure data-cube="" data-highlight="b m A E R"><figcaption>The two buffer pieces. You never write their letters in a memo cycle that starts at the buffer.</figcaption></figure>
+</section>
+<section>
+  <h2>Turn it around yourself</h2>
+  <p>Drag the cube to see the letters on the real shape.</p>
+  <div class="cube-wrapper">
+    <div id="cube" style="width:300px;height:300px;margin:0 auto"></div>
+    <p style="text-align:center"><button class="button" id="toggleLettersBtn" onclick="toggleLetters()">Hide Letters</button></p>
+  </div>
+</section>
+<section>
+  <h2>Practice</h2>
+  <p>Do both drills until most answers come within a couple of seconds.</p>
+  <a class="button" href="/drill?drill=EDGE_NOTATION_DRILL">Edge Notation drill</a><a class="button" href="/drill?drill=CORNER_NOTATION_DRILL">Corner Notation drill</a>
+</section>
+<section>
+  <h2>Check yourself</h2>
+  <details><summary>Which letter is the white sticker of the white/green edge?</summary><p><code>c</code>: the top face, on the edge next to the front.</p></details>
+  <details><summary>And the green sticker of that same edge?</summary><p><code>i</code>: the front face, top edge.</p></details>
+  <details><summary>Which three letters make up the corner buffer?</summary><p><code>A</code> (top), <code>E</code> (left) and <code>R</code> (back).</p></details>
+</section>
+<script>
     let cubeInitialized = false;
     var acjs_removeListeners = [];
     var acjs_toggleLetters = [];
@@ -613,6 +450,7 @@
       }
     }
   </script>
+<nav class="lesson-nav"><a rel="prev" href="/intro.html">← 1. How blind solving works</a><a rel="next" href="/guides/tracing-edges.html">3. Tracing edges →</a></nav>
+</main>
 </body>
 </html>
-

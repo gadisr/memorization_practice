@@ -32,6 +32,7 @@ export interface DrillConfig {
   description: string;
   introduction?: string;
   howItHelps?: string;
+  lessonUrl: string;
 }
 
 export interface RecallValidation {
