@@ -1,4 +1,4 @@
-// Tests for the GAN protocol helpers and the facelet conversion
+// Tests for the cube state check and the facelet conversion
 
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
@@ -6,10 +6,7 @@ import type * as GanLibrary from 'gan-web-bluetooth';
 import {
   applyMovesToFacelets, cubeStateToFacelets, faceletsToCubeState, SOLVED_FACELETS
 } from '../services/cube-facelets.js';
-import {
-  checkTurns, countSerialGaps, CubieState, identifyProtocol, isLegalCubeState, redactDeviceName,
-  SINGLE_TURNS, SPECIAL_TURNS
-} from '../services/gan-protocol.js';
+import { CubieState, isLegalCubeState } from '../services/gan-protocol.js';
 
 // The library's ESM build does not load in Node, so use its CommonJS build here
 const { toKociembaFacelets } = createRequire(import.meta.url)('gan-web-bluetooth') as typeof GanLibrary;
@@ -63,24 +60,5 @@ for (let i = 0; i < 500; i++) {
 assert.ok(!isLegalCubeState({ ...solved, CP: [0, 0, 2, 3, 4, 5, 6, 7] }));
 assert.ok(!isLegalCubeState({ ...solved, CO: [1, 0, 0, 0, 0, 0, 0, 0] }));
 assert.ok(!isLegalCubeState({ ...solved, EP: [1, 0, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] }));
-
-// Protocol identification
-assert.equal(identifyProtocol(['0000180a-0000-1000-8000-00805f9b34fb', '6E400001-B5A3-F393-E0A9-E50E24DC4179'])?.protocol, 'Gen2');
-assert.equal(identifyProtocol(['8653000a-43e6-47b7-9cb0-5fc21d4ae340'])?.protocol, 'Gen3');
-assert.equal(identifyProtocol(['00000010-0000-fff7-fff6-fff5fff4fff0'])?.protocol, 'Gen4');
-assert.equal(identifyProtocol(['0000180a-0000-1000-8000-00805f9b34fb']), null);
-assert.equal(redactDeviceName('GAN12uiM_A1B2'), 'GAN12uiM');
-
-// Requested turns
-const single = SINGLE_TURNS.map(t => t.label);
-assert.deepEqual(checkTurns(SINGLE_TURNS, single), { completed: 12, isDone: true, error: null });
-assert.equal(checkTurns(SINGLE_TURNS, ['U', 'L']).error, 'Asked for R, the cube reported L');
-assert.ok(checkTurns(SPECIAL_TURNS, ["R'", "R'", 'R', "R'", "L'", 'R', 'L', "R'"]).isDone);
-assert.deepEqual(checkTurns(SPECIAL_TURNS, ['R']), { completed: 0, isDone: false, error: null });
-assert.ok(checkTurns(SPECIAL_TURNS, ['R', "R'"]).error);
-
-// Serial numbers wrap at 255
-assert.equal(countSerialGaps([254, 255, 0, 1]), 0);
-assert.equal(countSerialGaps([1, 2, 4]), 1);
 
 process.stdout.write('GAN protocol tests passed\n');

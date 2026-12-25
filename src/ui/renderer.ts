@@ -9,7 +9,7 @@ import { isOrderRequired } from '../services/recall-validator.js';
 import { formatDrillName } from '../utils/drill-name-formatter.js';
 import { calculateUserStats, UserStats, getUnderPracticedDrills } from '../services/stats-calculator.js';
 import { calculateUserPercentiles, getPerformanceBadge, generateValueIndicators, formatPercentile, compareToAverage, PopulationStats } from '../services/population-stats-service.js';
-import { getAllDrillConfigs } from '../config/drill-config.js';
+import { getAllDrillConfigs, isSmartCubeDrill } from '../config/drill-config.js';
 import { getAuthState } from '../services/auth-service.js';
 import { refreshAuthUI } from './auth-ui.js';
 
@@ -63,6 +63,11 @@ export function updateDrillDescription(config: DrillConfig): void {
     } else {
       drillInfoBtn.classList.add('hidden');
     }
+  }
+  
+  const countLabel = document.querySelector('label[for="pair-count"]');
+  if (countLabel) {
+    countLabel.textContent = isSmartCubeDrill(config.type) ? 'Number of Letters' : 'Number of Pairs';
   }
   
   if (pairCountInput) {
@@ -840,6 +845,7 @@ export function renderSessionDetail(session: SessionData | NotationSessionData, 
     const regularSession = session as SessionData;
     titleEl.textContent = `Session Details - ${formatDrillName(regularSession.drillType)}`;
     
+    const isSmartCube = isSmartCubeDrill(regularSession.drillType);
     const hasRecallValidation = regularSession.recallValidation !== undefined;
     const accuracyDisplay = hasRecallValidation 
       ? regularSession.recallValidation!.accuracy.toFixed(0) + '%'
@@ -854,7 +860,7 @@ export function renderSessionDetail(session: SessionData | NotationSessionData, 
             <span class="stat-value">${formatSessionDate(regularSession.date)}</span>
           </div>
           <div class="stat">
-            <span class="stat-label">Pairs:</span>
+            <span class="stat-label">${isSmartCube ? 'Letters' : 'Pairs'}:</span>
             <span class="stat-value">${regularSession.pairCount}</span>
           </div>
           <div class="stat">
@@ -862,7 +868,7 @@ export function renderSessionDetail(session: SessionData | NotationSessionData, 
             <span class="stat-value">${accuracyDisplay}</span>
           </div>
           <div class="stat">
-            <span class="stat-label">Avg Time/Pair:</span>
+            <span class="stat-label">Avg Time/${isSmartCube ? 'Letter' : 'Pair'}:</span>
             <span class="stat-value">${formatTime(regularSession.averageTime)}</span>
           </div>
           ${(() => {
@@ -914,7 +920,7 @@ export function renderSessionDetail(session: SessionData | NotationSessionData, 
             ${regularSession.recallValidation!.incorrectPairs.length > 0 ? `
               <div class="recall-stat">
                 <div class="stat-value" style="color: #FF9800">${regularSession.recallValidation!.incorrectPairs.length}</div>
-                <div class="stat-label">Wrong Position</div>
+                <div class="stat-label">${isSmartCube ? 'Wrong Letter' : 'Wrong Position'}</div>
               </div>
             ` : ''}
             ${regularSession.recallValidation!.extraPairs.length > 0 ? `
@@ -936,21 +942,21 @@ export function renderSessionDetail(session: SessionData | NotationSessionData, 
               <div class="recall-item incorrect">
                 <span class="recall-icon">✗</span>
                 <span>${pair}</span>
-                <span style="margin-left: auto; opacity: 0.7;">Wrong position</span>
+                <span style="margin-left: auto; opacity: 0.7;">${isSmartCube ? 'Wrong letter' : 'Wrong position'}</span>
               </div>
             `).join('')}
             ${regularSession.recallValidation!.missedPairs.map(pair => `
               <div class="recall-item missed">
                 <span class="recall-icon">⚠</span>
                 <span>${pair}</span>
-                <span style="margin-left: auto; opacity: 0.7;">Not recalled</span>
+                <span style="margin-left: auto; opacity: 0.7;">${isSmartCube ? 'Not done' : 'Not recalled'}</span>
               </div>
             `).join('')}
             ${regularSession.recallValidation!.extraPairs.map(pair => `
               <div class="recall-item extra">
                 <span class="recall-icon">ℹ</span>
                 <span>${pair}</span>
-                <span style="margin-left: auto; opacity: 0.7;">Not in session</span>
+                <span style="margin-left: auto; opacity: 0.7;">${isSmartCube ? 'Extra letter' : 'Not in session'}</span>
               </div>
             `).join('')}
           </div>
