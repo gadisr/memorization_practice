@@ -13,8 +13,8 @@ export const BLD_TECHNIQUE_INTRO = `
 Each piece position is assigned a letter, and the solution is encoded as a sequence of letter pairs representing 
 piece swaps or cycles.</p>
 
-<p><strong>The Challenge:</strong> A 3x3 BLD solve requires memorizing ~20 letter pairs (edges + corners) in under 
-a minute, then recalling them accurately during execution. Success depends on three key skills:</p>
+<p><strong>The Challenge:</strong> A 3x3 BLD solve requires memorizing about 10 letter pairs (edges and corners), 
+ideally in under a minute, then recalling them accurately during execution. Success depends on three key skills:</p>
 
 <ul>
   <li><strong>Speed:</strong> Convert letters to vivid mental images instantly</li>
@@ -23,12 +23,13 @@ a minute, then recalling them accurately during execution. Success depends on th
 </ul>
 
 <p>This trainer develops these skills progressively through targeted drills, from individual pair recognition 
-to full cube simulation.</p>
+to executing letters on a smart cube.</p>
 `;
 
 export const DRILL_CONFIGS: Map<DrillType, DrillConfig> = new Map([
   [DrillType.FLASH_PAIRS, {
     type: DrillType.FLASH_PAIRS,
+    lessonUrl: '/guides/improve-visualization-memory.html',
     defaultPairCount: 12,
     qualityMetric: QualityMetric.VIVIDNESS,
     description: 'Display single letter pairs randomly - Fast image association',
@@ -37,6 +38,7 @@ export const DRILL_CONFIGS: Map<DrillType, DrillConfig> = new Map([
   }],
   [DrillType.EDGE_NOTATION_DRILL, {
     type: DrillType.EDGE_NOTATION_DRILL,
+    lessonUrl: '/lettering-system.html',
     defaultPairCount: 24,
     qualityMetric: QualityMetric.VIVIDNESS,
     description: 'Recognize Speffz notation from 2-color edge pieces - Accuracy & Speed',
@@ -45,6 +47,7 @@ export const DRILL_CONFIGS: Map<DrillType, DrillConfig> = new Map([
   }],
   [DrillType.CORNER_NOTATION_DRILL, {
     type: DrillType.CORNER_NOTATION_DRILL,
+    lessonUrl: '/lettering-system.html',
     defaultPairCount: 24,
     qualityMetric: QualityMetric.VIVIDNESS,
     description: 'Recognize Speffz notation from 3-color corner pieces - Accuracy & Speed',
@@ -53,6 +56,7 @@ export const DRILL_CONFIGS: Map<DrillType, DrillConfig> = new Map([
   }],
   [DrillType.CORNER_TRACING_DRILL, {
     type: DrillType.CORNER_TRACING_DRILL,
+    lessonUrl: '/guides/tracing-corners.html',
     defaultPairCount: 1,
     qualityMetric: QualityMetric.VIVIDNESS,
     description: 'Trace corner cycles from scramble string',
@@ -61,6 +65,7 @@ export const DRILL_CONFIGS: Map<DrillType, DrillConfig> = new Map([
   }],
   [DrillType.EDGE_TRACING_DRILL, {
     type: DrillType.EDGE_TRACING_DRILL,
+    lessonUrl: '/guides/tracing-edges.html',
     defaultPairCount: 1,
     qualityMetric: QualityMetric.VIVIDNESS,
     description: 'Trace edge cycles from scramble string',
@@ -69,6 +74,7 @@ export const DRILL_CONFIGS: Map<DrillType, DrillConfig> = new Map([
   }],
   [DrillType.EDGE_MEMORIZATION, {
     type: DrillType.EDGE_MEMORIZATION,
+    lessonUrl: '/guides/improve-visualization-memory.html',
     defaultPairCount: 12,
     qualityMetric: QualityMetric.VIVIDNESS,
     description: 'Memorize edge colors and recall as letters - Color to letter memorization',
@@ -77,6 +83,7 @@ export const DRILL_CONFIGS: Map<DrillType, DrillConfig> = new Map([
   }],
   [DrillType.CORNER_MEMORIZATION, {
     type: DrillType.CORNER_MEMORIZATION,
+    lessonUrl: '/guides/improve-visualization-memory.html',
     defaultPairCount: 12,
     qualityMetric: QualityMetric.VIVIDNESS,
     description: 'Memorize corner colors and recall as letters - Color to letter memorization',
@@ -85,6 +92,7 @@ export const DRILL_CONFIGS: Map<DrillType, DrillConfig> = new Map([
   }],
   [DrillType.LETTER_EXECUTION, {
     type: DrillType.LETTER_EXECUTION,
+    lessonUrl: '/guides/solving-edges.html',
     defaultPairCount: 10,
     qualityMetric: QualityMetric.FLOW,
     description: 'Execute letters on a smart cube - setup, swap, undo, timed per letter',
@@ -93,6 +101,7 @@ export const DRILL_CONFIGS: Map<DrillType, DrillConfig> = new Map([
   }],
   [DrillType.BLIND_SEQUENCE, {
     type: DrillType.BLIND_SEQUENCE,
+    lessonUrl: '/guides/first-blind-solve.html',
     defaultPairCount: 6,
     qualityMetric: QualityMetric.FLOW,
     description: 'Memorize letters, then execute them blind on a smart cube',

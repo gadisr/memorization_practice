@@ -10,6 +10,8 @@ import { scramble_cube, rotate_face_clockwise, rotate_face_counter_clockwise, ap
 export const EDGE_SWAP_ALGORITHM = "R U R' U' R' F R2 U' R' U' R U R' F'";
 // Corner swap algorithm - fixed sequence
 export const CORNER_SWAP_ALGORITHM = "R U' R' U' R U R' F' R U R' U' R' F R";
+// Run once between edges and corners when the edge memo has an odd number of letters
+export const PARITY_ALGORITHM = "R U R' F' R U2 R' U2 R' F R U R U2 R' U'";
 
 export class MoveApplier {
   public setupMoves: Map<string, string> = new Map();

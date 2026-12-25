@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Solving edges - Blindfold Course, Lesson 6</title>
+  <meta name="description" content="Execute edges in blindfolded solving with the Old Pochmann method: setup move, edge swap algorithm and undo, with the full setup table.">
+  <meta name="robots" content="index, follow">
+  <link rel="canonical" href="https://blindfoldcubing.com/guides/solving-edges.html">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://blindfoldcubing.com/guides/solving-edges.html">
+  <meta property="og:title" content="Solving edges - Blindfold Course, Lesson 6">
+  <meta property="og:description" content="Execute edges in blindfolded solving with the Old Pochmann method: setup move, edge swap algorithm and undo, with the full setup table.">
+  <meta property="og:image" content="https://blindfoldcubing.com/og-image.svg">
+  <link rel="icon" type="image/svg+xml" href="/media/favicon.svg">
+  <link rel="icon" type="image/png" href="/media/favicon.png">
+  <meta name="theme-color" content="#667eea">
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-0S54NJRN55"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-0S54NJRN55', { send_page_view: false });
+  </script>
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/course.css">
+  <script type="module" src="/dist/ui/lesson.js"></script>
+</head>
+<body>
+<main class="lesson">
+<nav class="lesson-top"><a href="/tutorials">← All lessons</a><span>Lesson 6 of 8</span></nav>
+<header>
+  <h1>Solving edges</h1>
+  <p class="goal"><strong>Goal:</strong> solve any edge letter from your memo without looking.</p>
+</header>
+<section>
+  <h2>The edge swap</h2>
+  <p><code>R U R' U' R' F R2 U' R' U' R U R' F'</code></p>
+  <p>It swaps the edge in the buffer <code>b</code> with the edge at <code>d</code>. It also swaps two corners, <code>B</code> and <code>C</code>. Ignore that for now: lesson 7 deals with it.</p>
+  <div class="anim-row">
+    <figure data-cube="" data-highlight="b d"><figcaption>Before</figcaption></figure>
+    <figure data-cube="" data-edges="d" data-highlight="b d"><figcaption>After one swap</figcaption></figure>
+  </div>
+  <div class="anim-row"><figure><div class="cube-anim" data-moves="R U R' U' R' F R2 U' R' U' R U R' F'"></div><figcaption>Play or step through the swap.</figcaption></figure></div>
+</section>
+<section>
+  <h2>Setup, swap, undo</h2>
+  <p>Your target is rarely at <code>d</code>. So for each letter:</p>
+  <ol>
+    <li><strong>Setup</strong>: move the target sticker to <code>d</code> without touching the buffer.</li>
+    <li><strong>Swap</strong>: run the algorithm.</li>
+    <li><strong>Undo</strong>: reverse the setup exactly. Everything else returns to its place.</li>
+  </ol>
+  <h3>Example: the letter v</h3>
+  <p>Setup <code>D2 L2</code>, swap, undo <code>L2 D2</code>. The animation starts on a cube where <code>v</code> is the only target left.</p>
+  <div class="anim-row"><figure><div class="cube-anim" data-moves="D2 L2 R U R' U' R' F R2 U' R' U' R U R' F' L2 D2" data-solves></div><figcaption>Letter <code>v</code> from setup to undo.</figcaption></figure></div>
+</section>
+<section>
+  <h2>All edge setups</h2>
+  <p>Learn them a few at a time. <code>b</code> and <code>m</code> are the buffer and are never executed.</p>
+  <div class="table-scroll"><table><tr><th>Letter</th><th>Setup</th><th>Undo</th></tr>
+<tr data-letter="a"><td><strong>a</strong></td><td class="setup"><code>Lw2 D' L2</code></td><td class="undo"><code>L2 D Lw2</code></td></tr>
+<tr data-letter="c"><td><strong>c</strong></td><td class="setup"><code>Lw2 D L2</code></td><td class="undo"><code>L2 D' Lw2</code></td></tr>
+<tr data-letter="d"><td><strong>d</strong></td><td class="setup">none</td><td class="undo">none</td></tr>
+<tr data-letter="e"><td><strong>e</strong></td><td class="setup"><code>L' Dw L'</code></td><td class="undo"><code>L Dw' L</code></td></tr>
+<tr data-letter="f"><td><strong>f</strong></td><td class="setup"><code>Dw' L</code></td><td class="undo"><code>L' Dw</code></td></tr>
+<tr data-letter="g"><td><strong>g</strong></td><td class="setup"><code>L Dw L'</code></td><td class="undo"><code>L Dw' L'</code></td></tr>
+<tr data-letter="h"><td><strong>h</strong></td><td class="setup"><code>Dw L'</code></td><td class="undo"><code>L Dw'</code></td></tr>
+<tr data-letter="i"><td><strong>i</strong></td><td class="setup"><code>Lw D' L2</code></td><td class="undo"><code>L2 D Lw'</code></td></tr>
+<tr data-letter="j"><td><strong>j</strong></td><td class="setup"><code>Dw2 L</code></td><td class="undo"><code>L' Dw2</code></td></tr>
+<tr data-letter="k"><td><strong>k</strong></td><td class="setup"><code>Lw D L2</code></td><td class="undo"><code>L2 D' Lw'</code></td></tr>
+<tr data-letter="l"><td><strong>l</strong></td><td class="setup"><code>L'</code></td><td class="undo"><code>L</code></td></tr>
+<tr data-letter="n"><td><strong>n</strong></td><td class="setup"><code>Dw L</code></td><td class="undo"><code>L' Dw'</code></td></tr>
+<tr data-letter="o"><td><strong>o</strong></td><td class="setup"><code>D' Lw D L2</code></td><td class="undo"><code>L2 D' Lw' D</code></td></tr>
+<tr data-letter="p"><td><strong>p</strong></td><td class="setup"><code>Dw' L'</code></td><td class="undo"><code>L Dw</code></td></tr>
+<tr data-letter="q"><td><strong>q</strong></td><td class="setup"><code>Lw' D L2</code></td><td class="undo"><code>L2 D' Lw</code></td></tr>
+<tr data-letter="r"><td><strong>r</strong></td><td class="setup"><code>L</code></td><td class="undo"><code>L'</code></td></tr>
+<tr data-letter="s"><td><strong>s</strong></td><td class="setup"><code>Lw' D' L2</code></td><td class="undo"><code>L2 D Lw</code></td></tr>
+<tr data-letter="t"><td><strong>t</strong></td><td class="setup"><code>Dw2 L'</code></td><td class="undo"><code>L Dw2</code></td></tr>
+<tr data-letter="u"><td><strong>u</strong></td><td class="setup"><code>D' L2</code></td><td class="undo"><code>L2 D</code></td></tr>
+<tr data-letter="v"><td><strong>v</strong></td><td class="setup"><code>D2 L2</code></td><td class="undo"><code>L2 D2</code></td></tr>
+<tr data-letter="w"><td><strong>w</strong></td><td class="setup"><code>D L2</code></td><td class="undo"><code>L2 D'</code></td></tr>
+<tr data-letter="x"><td><strong>x</strong></td><td class="setup"><code>L2</code></td><td class="undo"><code>L2</code></td></tr>
+</table></div>
+</section>
+<section>
+  <h2>Practice</h2>
+  <p><strong>With any cube:</strong> from solved, do the letter <code>v</code>. Compare with the picture below, then do <code>v</code> again: the cube is solved again. Repeat with other letters.</p>
+  <figure data-cube="" data-edges="v" data-highlight="b v"><figcaption>After doing <code>v</code> once (the <code>B</code> and <code>C</code> corners are swapped too).</figcaption></figure>
+  <p><strong>With a smart cube</strong> (Chrome or Edge), the drill times each letter and spots mistakes.</p>
+  <a class="button" href="/drill?drill=LETTER_EXECUTION">Letter Execution drill</a>
+</section>
+<section>
+  <h2>Check yourself</h2>
+  <details><summary>Which letter needs no setup?</summary><p><code>d</code>: it is already where the swap takes from.</p></details>
+  <details><summary>What happens if you forget to undo the setup?</summary><p>The pieces moved by the setup stay displaced. Always say the setup to yourself so you can reverse it.</p></details>
+</section>
+<nav class="lesson-nav"><a rel="prev" href="/guides/improve-visualization-memory.html">← 5. Memorizing</a><a rel="next" href="/guides/solving-corners.html">7. Solving corners and parity →</a></nav>
+</main>
+</body>
+</html>

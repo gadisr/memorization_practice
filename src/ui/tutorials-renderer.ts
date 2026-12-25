@@ -14,54 +14,84 @@ interface TutorialGuide {
   icon: string;
 }
 
-const TUTORIAL_GUIDES: TutorialGuide[] = [
+// The eight course lessons in order, then the reference pages
+export const TUTORIAL_GUIDES: TutorialGuide[] = [
   {
-    title: "Beginner's Guide to Blindfold Cubing",
-    description:
-      'A comprehensive introduction to blindfold cubing. Learn the basics of BLD solving, memory techniques, and get started with your first blindfold solve.',
+    title: '1. How blind solving works',
+    description: 'The buffer idea, the three phases, and what you need first.',
     href: 'intro.html',
     categories: ['beginner'],
     icon: 'school',
   },
   {
-    title: 'Lettering System',
-    description:
-      "Understand how the Rubik's cube is mapped to letters for memorization. Learn the standard lettering system used in blindfold cubing.",
+    title: '2. Letters',
+    description: 'Stickers, buffers and how to hold the cube.',
     href: 'lettering-system.html',
     categories: ['beginner'],
     icon: 'abc',
   },
   {
-    title: 'Features & How It Works',
-    description:
-      'Learn about the features of this training tool and how to use it effectively for improving your blindfold cubing skills.',
-    href: 'features.html',
-    categories: ['beginner'],
-    icon: 'info',
+    title: '3. Tracing edges',
+    description: 'Follow cycles, start new ones, handle flipped edges.',
+    href: 'guides/tracing-edges.html',
+    categories: ['memorization'],
+    icon: 'route',
   },
   {
-    title: 'Visualization & Memory Guide',
-    description:
-      'Master visualization techniques and memory methods for blindfold cubing. Learn how to create vivid mental images and improve your recall accuracy.',
+    title: '4. Tracing corners',
+    description: 'The same with three stickers, and twisted corners.',
+    href: 'guides/tracing-corners.html',
+    categories: ['memorization'],
+    icon: 'route',
+  },
+  {
+    title: '5. Memorizing',
+    description: 'Letter pairs, pictures and stories.',
     href: 'guides/improve-visualization-memory.html',
-    categories: ['memorization', 'advanced'],
+    categories: ['memorization'],
     icon: 'psychology',
   },
   {
-    title: 'Speffz Notation Guide',
-    description:
-      'Learn Speffz notation, the standard lettering system for blindfold cubing. Understand how to identify and memorize piece positions.',
+    title: '6. Solving edges',
+    description: 'Setup, swap, undo.',
+    href: 'guides/solving-edges.html',
+    categories: ['execution'],
+    icon: 'swap_horiz',
+  },
+  {
+    title: '7. Solving corners and parity',
+    description: 'The corner swap and when to fix parity.',
+    href: 'guides/solving-corners.html',
+    categories: ['execution'],
+    icon: 'sync_alt',
+  },
+  {
+    title: '8. Your first blind solve',
+    description: 'One full solve, a checklist and troubleshooting.',
+    href: 'guides/first-blind-solve.html',
+    categories: ['beginner', 'execution'],
+    icon: 'visibility_off',
+  },
+  {
+    title: 'Speffz reference sheet',
+    description: 'Letters, setup moves and algorithms on a printable page.',
     href: 'guides/speffz-notation.html',
-    categories: ['memorization', 'beginner'],
+    categories: ['beginner', 'advanced'],
     icon: 'grid_on',
   },
   {
-    title: 'Progress Tracking Guide',
-    description:
-      'Learn how to track your progress, analyze your performance, and identify areas for improvement in your blindfold cubing journey.',
+    title: 'Progress tracking',
+    description: 'Read your statistics and set goals.',
     href: 'guides/progress-tracking.html',
     categories: ['advanced'],
     icon: 'trending_up',
+  },
+  {
+    title: 'Features',
+    description: 'What the trainer offers and what you need to use it.',
+    href: 'features.html',
+    categories: ['beginner'],
+    icon: 'info',
   },
 ];
 

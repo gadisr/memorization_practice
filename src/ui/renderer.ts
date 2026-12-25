@@ -768,6 +768,8 @@ export function showDrillInfo(config: DrillConfig): void {
         <p>${config.howItHelps || 'This drill helps improve your memorization skills for blindfold cubing.'}</p>
       </div>
     </div>
+
+    <p><a href="${config.lessonUrl}" class="text-primary hover:underline">Read the lesson for this drill →</a></p>
   `;
   
   showModal(`${drillName} - Drill Information`, content);

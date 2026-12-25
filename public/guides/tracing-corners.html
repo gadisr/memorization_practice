@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tracing corners - Blindfold Course, Lesson 4</title>
+  <meta name="description" content="Trace corners for blindfolded solving: the same idea as edges with three stickers, plus twisted corners, with a full worked example.">
+  <meta name="robots" content="index, follow">
+  <link rel="canonical" href="https://blindfoldcubing.com/guides/tracing-corners.html">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://blindfoldcubing.com/guides/tracing-corners.html">
+  <meta property="og:title" content="Tracing corners - Blindfold Course, Lesson 4">
+  <meta property="og:description" content="Trace corners for blindfolded solving: the same idea as edges with three stickers, plus twisted corners, with a full worked example.">
+  <meta property="og:image" content="https://blindfoldcubing.com/og-image.svg">
+  <link rel="icon" type="image/svg+xml" href="/media/favicon.svg">
+  <link rel="icon" type="image/png" href="/media/favicon.png">
+  <meta name="theme-color" content="#667eea">
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-0S54NJRN55"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-0S54NJRN55', { send_page_view: false });
+  </script>
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/course.css">
+  <script type="module" src="/dist/ui/lesson.js"></script>
+</head>
+<body>
+<main class="lesson">
+<nav class="lesson-top"><a href="/tutorials">← All lessons</a><span>Lesson 4 of 8</span></nav>
+<header>
+  <h1>Tracing corners</h1>
+  <p class="goal"><strong>Goal:</strong> turn the corners of a scrambled cube into a list of letters.</p>
+</header>
+<section>
+  <h2>Same rules, three stickers</h2>
+  <ol>
+    <li>Look at the sticker in position <code>A</code>. Find where that exact sticker belongs and write its letter.</li>
+    <li>Go there and repeat.</li>
+    <li>Stop when you find the buffer piece: any of <code>A</code>, <code>E</code> or <code>R</code>. Do not write it.</li>
+  </ol>
+  <p>Read the sticker in the position first, then use the other two colors to identify the piece.</p>
+</section>
+<section data-example-scramble="F R2 B D' F' B'">
+  <h2>Worked example</h2>
+  <p>The same scramble as in lesson 3: <code>F R2 B D' F' B'</code></p>
+  <h3>First cycle, from the buffer</h3>
+  <figure data-cube="F R2 B D' F' B'" data-highlight="A" data-steps="K N C S"><figcaption>The numbers show the order the letters are written.</figcaption></figure>
+  <div class="table-scroll"><table><tr><th>Look at</th><th>Colors there (that sticker first)</th><th>Result</th></tr><tr><td><code>A</code></td><td>green / red / yellow</td><td>write <code>K</code></td></tr><tr><td><code>K</code></td><td>red / white / blue</td><td>write <code>N</code></td></tr><tr><td><code>N</code></td><td>white / red / green</td><td>write <code>C</code></td></tr><tr><td><code>C</code></td><td>blue / yellow / orange</td><td>write <code>S</code></td></tr></table></div>
+  <p>At <code>S</code> you find white / orange / blue: that is the buffer piece, so stop. So far: <code>K N C S</code>.</p>
+  <h3>Second cycle</h3>
+  <figure data-cube="F R2 B D' F' B'" data-steps="D O"><figcaption>Start at an unsolved corner you have not visited, here <code>D</code>.</figcaption></figure>
+  <p>Write <code>D</code> to start, then:</p>
+  <div class="table-scroll"><table><tr><th>Look at</th><th>Colors there (that sticker first)</th><th>Result</th></tr><tr><td><code>D</code></td><td>red / yellow / blue</td><td>write <code>O</code></td></tr><tr><td><code>O</code></td><td>white / green / orange</td><td>write <code>D</code></td></tr></table></div>
+  <p>Back on the starting piece: <code>D O D</code>.</p>
+  <p><strong>Corner memo:</strong> <code class="memo-corners">K N C S D O D</code> (7 letters)</p>
+  <p>Edges and corners always give either two even or two odd letter counts. Both are 7 here. This matters in lesson 7.</p>
+</section>
+<section data-example-letters="J C">
+  <h2>Twisted corners</h2>
+  <p>A corner in its own place but twisted gets two letters: first the position of one of its stickers, then the position where that sticker belongs.</p>
+  <figure data-cube="" data-corners="J C" data-highlight="C J M A E R"><figcaption>The top front-right corner is twisted. The sticker at <code>C</code> belongs at <code>J</code>. The twisted buffer needs no letters.</figcaption></figure>
+  <p>Memo: <code class="memo-corners">C J</code></p>
+</section>
+<section data-example-scramble="U2 L' B2 U2 B2">
+  <h2>Check yourself</h2>
+  <p>Trace the corners of <code>U2 L' B2 U2 B2</code>.</p>
+  <details><summary>Show one correct answer</summary><p><code class="memo-corners">Q I C W G H G</code></p></details>
+  <a class="button" href="/drill?drill=CORNER_TRACING_DRILL">Corner Tracing drill</a>
+</section>
+<nav class="lesson-nav"><a rel="prev" href="/guides/tracing-edges.html">← 3. Tracing edges</a><a rel="next" href="/guides/improve-visualization-memory.html">5. Memorizing →</a></nav>
+</main>
+</body>
+</html>

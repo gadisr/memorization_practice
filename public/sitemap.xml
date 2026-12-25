@@ -32,25 +32,25 @@
   </url>
   <url>
     <loc>https://blindfoldcubing.com/intro.html</loc>
-    <lastmod>2026-08-24</lastmod>
+    <lastmod>2026-12-25</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://blindfoldcubing.com/features.html</loc>
-    <lastmod>2026-08-24</lastmod>
+    <lastmod>2026-12-25</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://blindfoldcubing.com/lettering-system.html</loc>
-    <lastmod>2026-08-24</lastmod>
+    <lastmod>2026-12-25</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://blindfoldcubing.com/tutorials.html</loc>
-    <lastmod>2026-08-24</lastmod>
+    <lastmod>2026-12-25</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -62,20 +62,50 @@
   </url>
   <url>
     <loc>https://blindfoldcubing.com/guides/improve-visualization-memory.html</loc>
-    <lastmod>2026-08-24</lastmod>
+    <lastmod>2026-12-25</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://blindfoldcubing.com/guides/speffz-notation.html</loc>
-    <lastmod>2026-08-24</lastmod>
+    <lastmod>2026-12-25</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://blindfoldcubing.com/guides/progress-tracking.html</loc>
-    <lastmod>2026-08-24</lastmod>
+    <lastmod>2026-12-25</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://blindfoldcubing.com/guides/tracing-edges.html</loc>
+    <lastmod>2026-12-25</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://blindfoldcubing.com/guides/tracing-corners.html</loc>
+    <lastmod>2026-12-25</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://blindfoldcubing.com/guides/solving-edges.html</loc>
+    <lastmod>2026-12-25</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://blindfoldcubing.com/guides/solving-corners.html</loc>
+    <lastmod>2026-12-25</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://blindfoldcubing.com/guides/first-blind-solve.html</loc>
+    <lastmod>2026-12-25</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
   </url>
 </urlset>

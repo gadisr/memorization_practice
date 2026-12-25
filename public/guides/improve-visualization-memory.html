@@ -153,350 +153,57 @@
     });
   </script>
   
-  <link rel="stylesheet" href="../styles.css">
-  <style>
-    .guide-container {
-      max-width: 800px;
-      margin: 0 auto;
-      padding: 20px;
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    }
-    
-    .guide-header {
-      text-align: center;
-      margin-bottom: 40px;
-      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-      color: white;
-      padding: 40px 20px;
-      border-radius: 15px;
-      box-shadow: 0 10px 30px rgba(0,0,0,0.1);
-    }
-    
-    .guide-header h1 {
-      font-size: 2.5em;
-      margin: 0 0 10px 0;
-      text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
-    }
-    
-    .section {
-      margin: 40px 0;
-      padding: 30px;
-      background: var(--bg-secondary);
-      border-radius: 15px;
-      box-shadow: var(--shadow);
-      border-left: 5px solid var(--color-primary);
-    }
-    
-    .section h2 {
-      color: var(--text-primary);
-      font-size: 1.8em;
-      margin: 0 0 20px 0;
-    }
-    
-    .section h3 {
-      color: var(--text-secondary);
-      font-size: 1.4em;
-      margin: 25px 0 15px 0;
-    }
-    
-    .step {
-      background: var(--bg-muted);
-      padding: 20px;
-      margin: 15px 0;
-      border-radius: 10px;
-      border-left: 4px solid var(--color-primary);
-    }
-    
-    .btn-primary {
-      background: #667eea;
-      color: white;
-      padding: 15px 30px;
-      border: none;
-      border-radius: 10px;
-      font-size: 1.1em;
-      font-weight: bold;
-      text-decoration: none;
-      display: inline-block;
-      transition: all 0.3s;
-      box-shadow: 0 5px 15px rgba(102, 126, 234, 0.3);
-    }
-    
-    .btn-primary:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 8px 25px rgba(102, 126, 234, 0.4);
-    }
-    
-    .back-to-app {
-      text-align: center;
-      margin: 40px 0;
-    }
-    
-    @media (max-width: 768px) {
-      .guide-container {
-        padding: 10px;
-      }
-      
-      .guide-header h1 {
-        font-size: 2em;
-      }
-      
-      .section {
-        padding: 20px;
-      }
-    }
-  </style>
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/course.css">
+  <script type="module" src="/dist/ui/lesson.js"></script>
 </head>
 <body>
-  <main class="guide-container">
-    <header class="guide-header">
-      <h1>Improve Your Visualization & Memory for BLD</h1>
-      <p>Advanced techniques to enhance your blindfold cubing memory and visualization skills</p>
-    </header>
-
-    <section class="section">
-      <h2>Understanding Visualization & Memory in BLD</h2>
-      <p>Blindfold cubing requires three core mental skills: <strong>speed</strong>, <strong>story building</strong>, and <strong>recall accuracy</strong>. Visualization and memory are the foundation of all three. This guide will help you develop these skills systematically.</p>
-      
-      <p><strong>Key Concepts:</strong></p>
-      <ul>
-        <li><strong>Visualization Speed</strong>: How quickly you can convert letter pairs into vivid mental images</li>
-        <li><strong>Vividness</strong>: The clarity and strength of your mental imagery</li>
-        <li><strong>Story Fluency</strong>: Your ability to chain images into memorable narratives</li>
-        <li><strong>Recall Accuracy</strong>: Your ability to retrieve the sequence accurately during execution</li>
-      </ul>
-    </section>
-
-    <section class="section">
-      <h2>1. Improve Visualization Speed with Flash Pairs</h2>
-      <p>The Flash Pairs drill is your foundation for building visualization speed. The goal is to convert each letter pair to a vivid mental image in under 1 second.</p>
-      
-      <div class="step">
-        <strong>Practice Technique:</strong><br>
-        Start with our <a href="/drill?drill=FLASH_PAIRS" style="color: #667eea; font-weight: bold;">Flash Pairs drill</a>. Display pairs one at a time and visualize the image immediately. Don't move to the next pair until you have a clear, vivid image.
-      </div>
-      
-      <div class="step">
-        <strong>Speed Progression:</strong><br>
-        <ul>
-          <li><strong>Beginner:</strong> 3-5 seconds per pair - Focus on clarity over speed</li>
-          <li><strong>Intermediate:</strong> 1-2 seconds per pair - Balance speed and vividness</li>
-          <li><strong>Advanced:</strong> Under 1 second per pair - Automatic, instant conversion</li>
-        </ul>
-      </div>
-      
-      <div class="step">
-        <strong>Tips for Speed Improvement:</strong><br>
-        <ul>
-          <li>Practice the same pairs repeatedly until they become automatic</li>
-          <li>Identify weak pairs (slow conversions) and strengthen them</li>
-          <li>Use consistent imagery - same image for same pair every time</li>
-          <li>Practice daily for 10-15 minutes for best results</li>
-        </ul>
-      </div>
-    </section>
-
-    <section class="section">
-      <h2>2. Enhance Vividness for Better Recall</h2>
-      <p>Vivid imagery is easier to remember and recall. The more vivid your mental images, the better your recall accuracy will be during execution.</p>
-      
-      <div class="step">
-        <strong>Vividness Rating System:</strong><br>
-        Use our vividness rating (1-5) to track your image clarity:
-        <ul>
-          <li><strong>1 - Blurry:</strong> Image is unclear, hard to visualize</li>
-          <li><strong>2 - Dim:</strong> Image is faint, lacks detail</li>
-          <li><strong>3 - Clear:</strong> Image is visible and recognizable</li>
-          <li><strong>4 - Vivid:</strong> Image is sharp, detailed, memorable</li>
-          <li><strong>5 - Crystal:</strong> Image is extremely vivid, almost tangible</li>
-        </ul>
-      </div>
-      
-      <div class="step">
-        <strong>Improving Vividness:</strong><br>
-        <ul>
-          <li><strong>Add Details:</strong> Include colors, textures, sounds, and emotions in your images</li>
-          <li><strong>Use Personal Associations:</strong> Connect pairs to things you know well</li>
-          <li><strong>Engage Multiple Senses:</strong> Visual, auditory, and kinesthetic elements</li>
-          <li><strong>Practice Weak Pairs:</strong> Identify pairs with low vividness and strengthen them</li>
-        </ul>
-      </div>
-      
-      <div class="step">
-        <strong>Example:</strong><br>
-        For the pair "AB", instead of just thinking "Apple Banana", visualize:
-        <ul>
-          <li>A bright red apple with a green stem</li>
-          <li>A yellow banana with brown spots</li>
-          <li>Their textures, smells, and how they feel</li>
-          <li>An interaction between them (maybe the apple is balancing on the banana)</li>
-        </ul>
-        The more detailed and vivid, the easier to recall.
-      </div>
-    </section>
-
-    <section class="section">
-      <h2>3. Develop Story Fluency for Complex Sequences</h2>
-      <p>Story fluency is your ability to chain multiple letter pairs into coherent, memorable narratives. This is essential for memorizing longer sequences during actual BLD solves.</p>
-      
-      <div class="step">
-        <strong>Build up gradually:</strong><br>
-        Make one story from two pairs, then three, then keep adding pairs as they become easy. Practice with the <a href="/drill?drill=EDGE_MEMORIZATION" style="color: #667eea; font-weight: bold;">Edge Memorization</a> and <a href="/drill?drill=CORNER_MEMORIZATION" style="color: #667eea; font-weight: bold;">Corner Memorization</a> drills.
-      </div>
-      
-      <div class="step">
-        <strong>Story Building Techniques:</strong><br>
-        <ul>
-          <li><strong>Action Sequences:</strong> Create stories with actions and movements</li>
-          <li><strong>Emotional Connections:</strong> Add emotions to make stories more memorable</li>
-          <li><strong>Logical Flow:</strong> Ensure stories make sense and flow naturally</li>
-          <li><strong>Unique Elements:</strong> Include unusual or surprising elements for better recall</li>
-        </ul>
-      </div>
-      
-      <div class="step">
-        <strong>Flow Rating System:</strong><br>
-        Rate how well a longer story held together (1-3):
-        <ul>
-          <li><strong>1 - Choppy:</strong> Story feels disconnected, hard to follow</li>
-          <li><strong>2 - Smooth:</strong> Story flows well, easy to follow</li>
-          <li><strong>3 - Seamless:</strong> Story flows perfectly, feels natural and automatic</li>
-        </ul>
-      </div>
-    </section>
-
-    <section class="section">
-      <h2>4. Memory Palace Technique for Advanced Training</h2>
-      <p>The memory palace technique involves placing your letter pair stories in specific locations within a familiar place. This is one of the most powerful memory techniques for BLD.</p>
-      
-      <div class="step">
-        <strong>Creating Your Memory Palace:</strong><br>
-        <ul>
-          <li>Choose a familiar location (your home, school, workplace)</li>
-          <li>Identify 5-10 distinct rooms or areas</li>
-          <li>Assign letter pair stories to each location</li>
-          <li>Practice navigating through your palace mentally</li>
-        </ul>
-      </div>
-      
-      <div class="step">
-        <strong>Practicing it:</strong><br>
-        While doing a memorization drill, place each image at the next spot in your palace, then walk the route again when you recall.
-      </div>
-    </section>
-
-    <section class="section">
-      <h2>5. Track Your Progress and Identify Weaknesses</h2>
-      <p>Regular tracking helps you identify areas for improvement and measure your progress over time.</p>
-      
-      <div class="step">
-        <strong>Key Metrics to Track:</strong><br>
-        <ul>
-          <li><strong>Visualization Speed:</strong> Time per pair (aim for under 1 second)</li>
-          <li><strong>Vividness Average:</strong> Average vividness rating (aim for 4-5)</li>
-          <li><strong>Flow Rating:</strong> Story fluency for longer drills (aim for 2-3)</li>
-          <li><strong>Recall Accuracy:</strong> Percentage of pairs recalled correctly</li>
-        </ul>
-      </div>
-      
-      <div class="step">
-        <strong>Using Our Progress Dashboard:</strong><br>
-        Our <a href="../index.html" style="color: #667eea; font-weight: bold;">progress dashboard</a> provides:
-        <ul>
-          <li>Visual charts showing improvement over time</li>
-          <li>Accuracy and speed trends</li>
-          <li>Drill comparison analytics</li>
-          <li>Session history and statistics</li>
-        </ul>
-      </div>
-      
-      <div class="step">
-        <strong>Identifying Weak Pairs:</strong><br>
-        <ul>
-          <li>Review sessions with low vividness or recall accuracy</li>
-          <li>Identify which letter pairs cause problems</li>
-          <li>Practice weak pairs specifically</li>
-          <li>Strengthen imagery for problematic associations</li>
-        </ul>
-      </div>
-    </section>
-
-    <section class="section">
-      <h2>6. Practice Strategies for Maximum Improvement</h2>
-      <p>Effective practice is about quality and consistency, not just quantity.</p>
-      
-      <div class="step">
-        <strong>Daily Practice Routine:</strong><br>
-        <ul>
-          <li><strong>10-15 minutes daily</strong> is more effective than occasional long sessions</li>
-          <li>Start with Flash Pairs to warm up visualization speed</li>
-          <li>Do a memorization drill to build story fluency</li>
-          <li>Finish with a tracing drill</li>
-        </ul>
-      </div>
-      
-      <div class="step">
-        <strong>Progressive Difficulty:</strong><br>
-        <ul>
-          <li>Start with fewer pairs and gradually increase</li>
-          <li>Master one drill type before moving to the next</li>
-          <li>Focus on quality (vividness/flow) before speed</li>
-          <li>Challenge yourself but don't overwhelm</li>
-        </ul>
-      </div>
-      
-      <div class="step">
-        <strong>Avoiding Common Mistakes:</strong><br>
-        <ul>
-          <li><strong>Don't rush:</strong> Quality visualization is more important than speed initially</li>
-          <li><strong>Don't skip weak pairs:</strong> Address weaknesses systematically</li>
-          <li><strong>Don't practice when tired:</strong> Mental fatigue reduces effectiveness</li>
-          <li><strong>Don't ignore feedback:</strong> Use vividness and flow ratings to guide improvement</li>
-        </ul>
-      </div>
-    </section>
-
-    <section class="section">
-      <h2>Start Improving Your Visualization & Memory Today</h2>
-      <p>Ready to improve your BLD visualization and memory skills? Start practicing with our structured training drills:</p>
-      
-      <div class="step">
-        <strong>Recommended Starting Point:</strong><br>
-        1. Begin with <a href="/drill?drill=FLASH_PAIRS" style="color: #667eea; font-weight: bold;">Flash Pairs drill</a> (12 pairs) to build visualization speed<br>
-        2. Practice daily for 10-15 minutes<br>
-        3. Track your vividness ratings and identify weak pairs<br>
-        4. Move on to the memorization drills once your vividness is consistently 4-5<br>
-        5. Use the progress dashboard to monitor improvement
-      </div>
-    </section>
-
-    <nav class="back-to-app">
-      <a href="/drill?drill=FLASH_PAIRS" class="btn-primary">
-        🚀 Try Flash Pairs Drill Now
-      </a>
-    </nav>
-    
-    <section class="section">
-      <h3>Related Resources</h3>
-      <ul style="list-style: none; padding: 0;">
-        <li style="margin: 10px 0;">
-          <a href="../index.html?route=/" style="color: #667eea; text-decoration: underline; font-weight: 500;">🏠 Back to Training App</a>
-        </li>
-        <li style="margin: 10px 0;">
-          <a href="../intro.html" style="color: #667eea; text-decoration: underline; font-weight: 500;">📚 Beginner's Guide to Blindfold Cubing</a>
-        </li>
-        <li style="margin: 10px 0;">
-          <a href="speffz-notation.html" style="color: #667eea; text-decoration: underline; font-weight: 500;">🔤 Mastering Speffz Notation</a>
-        </li>
-        <li style="margin: 10px 0;">
-          <a href="progress-tracking.html" style="color: #667eea; text-decoration: underline; font-weight: 500;">📊 Track Your Recall Accuracy & Progress</a>
-        </li>
-      </ul>
-    </section>
-  </main>
+<main class="lesson">
+<nav class="lesson-top"><a href="/tutorials">← All lessons</a><span>Lesson 5 of 8</span></nav>
+<header>
+  <h1>Memorizing</h1>
+  <p class="goal"><strong>Goal:</strong> remember about 20 letters in order, long enough to execute them.</p>
+</header>
+<section>
+  <h2>Pairs, not single letters</h2>
+  <p>Group the memo two letters at a time. The memo from lessons 3 and 4 becomes:</p>
+  <ul>
+    <li>Edges: <code>vh</code> <code>xp</code> <code>cn</code> <code>c</code></li>
+    <li>Corners: <code>KN</code> <code>CS</code> <code>DO</code> <code>D</code></li>
+  </ul>
+  <p>A single letter left at the end just gets a picture of its own.</p>
+</section>
+<section>
+  <h2>One fixed picture per pair</h2>
+  <p>Turn each pair into something you can see, and keep the same picture every time. Any rule works: a word, a person, an object. For example:</p>
+  <ul>
+    <li><code>vh</code>: a <strong>v</strong>iking with a <strong>h</strong>at</li>
+    <li><code>xp</code>: an <strong>x</strong>ylophone made of <strong>p</strong>ancakes</li>
+    <li><code>cn</code>: a <strong>c</strong>at in a <strong>n</strong>et</li>
+    <li><code>c</code> on its own: a <strong>c</strong>ow</li>
+  </ul>
+  <p>Good pictures are large, moving, noisy or absurd. If a pair gives you nothing after a second or two, choose a new picture and write it down.</p>
+</section>
+<section>
+  <h2>Link them into a story</h2>
+  <p>Make each picture act on the next one, in order: the viking drops his hat on the pancake xylophone, the noise startles a cat, the cat jumps into a net on the back of a cow.</p>
+  <p>If the order slips, use a <strong>memory palace</strong>: walk a route you know well and leave one picture at each stop.</p>
+  <p>Memorize edges and corners as two separate stories. Since you execute edges first, many solvers memorize corners first and repeat the edge story just before putting the blindfold on.</p>
+</section>
+<section>
+  <h2>Practice, in this order</h2>
+  <ol>
+    <li>Flash Pairs: see a picture for every pair quickly.</li>
+    <li>Edge Memorization and Corner Memorization: go from pieces to letters and recall them in order.</li>
+  </ol>
+  <a class="button" href="/drill?drill=FLASH_PAIRS">Flash Pairs drill</a><a class="button" href="/drill?drill=EDGE_MEMORIZATION">Edge Memorization drill</a><a class="button" href="/drill?drill=CORNER_MEMORIZATION">Corner Memorization drill</a>
+</section>
+<section>
+  <h2>Check yourself</h2>
+  <details><summary>Without scrolling up: what were the edge pairs?</summary><p><code>vh xp cn c</code></p></details>
+  <details><summary>Why keep the same picture for a pair?</summary><p>So you only invent it once. After a few days you see it without effort.</p></details>
+</section>
+<nav class="lesson-nav"><a rel="prev" href="/guides/tracing-corners.html">← 4. Tracing corners</a><a rel="next" href="/guides/solving-edges.html">6. Solving edges →</a></nav>
+</main>
 </body>
 </html>
-
-
-
-
-
