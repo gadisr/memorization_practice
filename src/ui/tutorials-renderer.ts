@@ -2,7 +2,7 @@
  * Tutorials screen: guide cards, search, and category filters.
  */
 
-import { LESSON_SKILL_LABEL, getContinueLesson, readCourseProgress } from '../services/learning-path.js';
+import { LESSON_SKILL_LABEL, getContinueLesson, readCourseProgress, skippedLessonNumbers } from '../services/learning-path.js';
 
 type TutorialCategory = 'beginner' | 'memorization' | 'execution' | 'advanced';
 
@@ -139,8 +139,10 @@ function filterGuides(guides: TutorialGuide[]): TutorialGuide[] {
   const searchTerm = currentSearch.trim().toLowerCase();
 
   return guides.filter((guide) => {
+    const lessonNumber = Number(guide.title.match(/^(\d+)\./)?.[1] ?? '');
+    const isCourseLesson = Number.isInteger(lessonNumber) && lessonNumber >= 1 && lessonNumber <= 8;
     const matchesFilter =
-      currentFilter === 'all' || guide.categories.includes(currentFilter);
+      currentFilter === 'all' || isCourseLesson || guide.categories.includes(currentFilter);
 
     const matchesSearch =
       searchTerm.length === 0 ||
@@ -167,13 +169,16 @@ function renderGuideCard(guide: TutorialGuide): string {
   const progress = readCourseProgress(localStorage);
   const lessonNumber = Number(guide.title.match(/^(\d+)\./)?.[1] ?? '');
   const isCompleted = Number.isInteger(lessonNumber) && progress.completedLessons.includes(lessonNumber);
+  const isSkipped = Number.isInteger(lessonNumber) && skippedLessonNumbers(progress).includes(lessonNumber);
   const isNext = getContinueLesson(progress)?.number === lessonNumber;
   const borderClass = isNext ? 'border-primary' : 'border-white/10';
   const status = isCompleted
     ? '<span class="text-xs font-semibold uppercase tracking-wider text-green-400">Completed</span>'
-    : isNext
-      ? '<span class="text-xs font-semibold uppercase tracking-wider text-primary">Next</span>'
-      : '';
+    : isSkipped
+      ? '<span class="text-xs font-semibold uppercase tracking-wider text-amber-300">Skipped</span>'
+      : isNext
+        ? '<span class="text-xs font-semibold uppercase tracking-wider text-primary">Next</span>'
+        : '';
   const skill = Number.isInteger(lessonNumber) ? LESSON_SKILL_LABEL[lessonNumber] : '';
   const skillBadge = skill
     ? `<span class="text-xs font-semibold uppercase tracking-wider text-white/70">${skill}</span>`

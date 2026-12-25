@@ -76,10 +76,13 @@ export function updateDrillDescription(config: DrillConfig): void {
   if (pairCountInput) {
     pairCountInput.value = config.defaultPairCount.toString();
     
-    // Disable pair count for notation drills (always 24 pieces)
+    // Disable pair count for notation drills (always 24 pieces, or a short lesson set)
     if (config.type === DrillType.EDGE_NOTATION_DRILL || config.type === DrillType.CORNER_NOTATION_DRILL) {
+      const shortCount = Number(new URLSearchParams(window.location.search).get('count'));
+      const isShortSet = Number.isInteger(shortCount) && shortCount > 0 && shortCount < 24;
+      pairCountInput.value = isShortSet ? String(shortCount) : '24';
       pairCountInput.disabled = true;
-      pairCountInput.title = 'All 24 pieces must be practiced';
+      pairCountInput.title = isShortSet ? `${shortCount} untimed pieces` : 'All 24 pieces must be practiced';
     } else {
       pairCountInput.disabled = false;
       pairCountInput.title = '';

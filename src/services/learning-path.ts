@@ -14,6 +14,7 @@ export interface CourseProgress {
   started: boolean;
   completedLessons: number[];
   knownSkills: CourseSkill[];
+  lastVisitedLesson: number | null;
 }
 
 export interface KeyValueStore {
@@ -73,28 +74,43 @@ function uniqueLessons(lessons: number[]): number[] {
   return [...new Set(lessons)].sort((a, b) => a - b);
 }
 
+function isLessonNumber(value: unknown): value is number {
+  return Number.isInteger(value) && (value as number) >= 1 && (value as number) <= 8;
+}
+
+export function skippedLessonNumbers(progress: CourseProgress): number[] {
+  return uniqueLessons(progress.knownSkills.flatMap(skill => SKILL_LESSONS[skill]));
+}
+
+export function lessonIsOpen(progress: CourseProgress, lessonNumber: number): boolean {
+  return !progress.completedLessons.includes(lessonNumber) && !skippedLessonNumbers(progress).includes(lessonNumber);
+}
+
 export function parseCourseProgress(raw: string | null): CourseProgress {
-  if (!raw) return { started: false, completedLessons: [], knownSkills: [] };
+  if (!raw) return { started: false, completedLessons: [], knownSkills: [], lastVisitedLesson: null };
   try {
     const parsed = JSON.parse(raw) as Partial<CourseProgress> & { level?: unknown };
-    const completedLessons = Array.isArray(parsed.completedLessons)
-      ? parsed.completedLessons.filter((lesson): lesson is number => Number.isInteger(lesson) && lesson >= 1 && lesson <= 8)
-      : [];
     const knownSkills = Array.isArray(parsed.knownSkills)
       ? parsed.knownSkills.filter(isCourseSkill)
       : [];
+    const skipped = uniqueLessons(knownSkills.flatMap(skill => SKILL_LESSONS[skill]));
+    const completedLessons = Array.isArray(parsed.completedLessons)
+      ? parsed.completedLessons.filter((lesson): lesson is number => isLessonNumber(lesson) && !skipped.includes(lesson))
+      : [];
+    const lastVisitedLesson = isLessonNumber(parsed.lastVisitedLesson) ? parsed.lastVisitedLesson : null;
     return {
-      started: parsed.started === true || parsed.level != null || completedLessons.length > 0 || knownSkills.length > 0,
+      started: parsed.started === true || parsed.level != null || completedLessons.length > 0 || knownSkills.length > 0 || lastVisitedLesson != null,
       completedLessons: uniqueLessons(completedLessons),
-      knownSkills: COURSE_SKILLS.filter(skill => knownSkills.includes(skill))
+      knownSkills: COURSE_SKILLS.filter(skill => knownSkills.includes(skill)),
+      lastVisitedLesson
     };
   } catch {
-    return { started: false, completedLessons: [], knownSkills: [] };
+    return { started: false, completedLessons: [], knownSkills: [], lastVisitedLesson: null };
   }
 }
 
 export function hasCourseProgress(progress: CourseProgress): boolean {
-  return progress.started || progress.completedLessons.length > 0 || progress.knownSkills.length > 0;
+  return progress.started || progress.completedLessons.length > 0 || progress.knownSkills.length > 0 || progress.lastVisitedLesson != null;
 }
 
 export function getLesson(number: number): CourseLesson | undefined {
@@ -106,7 +122,13 @@ export function getNextLesson(number: number): CourseLesson | undefined {
 }
 
 export function getContinueLesson(progress: CourseProgress): CourseLesson | undefined {
-  return COURSE_LESSONS.find(lesson => !progress.completedLessons.includes(lesson.number));
+  const last = progress.lastVisitedLesson;
+  if (last && lessonIsOpen(progress, last)) return getLesson(last);
+  if (last) {
+    const after = COURSE_LESSONS.find(lesson => lesson.number > last && lessonIsOpen(progress, lesson.number));
+    if (after) return after;
+  }
+  return COURSE_LESSONS.find(lesson => lessonIsOpen(progress, lesson.number));
 }
 
 export function getHomeStartCta(
@@ -115,6 +137,7 @@ export function getHomeStartCta(
   progress: CourseProgress
 ): HomeStartCta {
   if (hasCourseProgress(progress)) {
+    if (progress.completedLessons.includes(8)) return { label: DRILL_CTA_LABEL, kind: 'drills' };
     const nextLesson = getContinueLesson(progress);
     if (!nextLesson) return { label: DRILL_CTA_LABEL, kind: 'drills' };
     return {
@@ -146,15 +169,26 @@ export function startCourse(store: KeyValueStore): CourseProgress {
   return progress;
 }
 
+export function markLessonVisited(store: KeyValueStore, lessonNumber: number): CourseProgress {
+  const current = readCourseProgress(store);
+  const progress: CourseProgress = {
+    ...current,
+    started: true,
+    lastVisitedLesson: lessonNumber
+  };
+  writeCourseProgress(store, progress);
+  return progress;
+}
+
 export function markLessonComplete(store: KeyValueStore, lessonNumber: number): CourseProgress {
   const current = readCourseProgress(store);
   const completedLessons = current.completedLessons.includes(lessonNumber)
     ? current.completedLessons
     : uniqueLessons([...current.completedLessons, lessonNumber]);
   const progress: CourseProgress = {
+    ...current,
     started: true,
-    completedLessons,
-    knownSkills: current.knownSkills
+    completedLessons
   };
   writeCourseProgress(store, progress);
   return progress;
@@ -163,9 +197,19 @@ export function markLessonComplete(store: KeyValueStore, lessonNumber: number): 
 export function markSkillKnown(store: KeyValueStore, skill: CourseSkill): CourseProgress {
   const current = readCourseProgress(store);
   const progress: CourseProgress = {
+    ...current,
     started: true,
-    completedLessons: uniqueLessons([...current.completedLessons, ...SKILL_LESSONS[skill]]),
     knownSkills: current.knownSkills.includes(skill) ? current.knownSkills : [...current.knownSkills, skill]
+  };
+  writeCourseProgress(store, progress);
+  return progress;
+}
+
+export function unmarkSkillKnown(store: KeyValueStore, skill: CourseSkill): CourseProgress {
+  const current = readCourseProgress(store);
+  const progress: CourseProgress = {
+    ...current,
+    knownSkills: current.knownSkills.filter(known => known !== skill)
   };
   writeCourseProgress(store, progress);
   return progress;

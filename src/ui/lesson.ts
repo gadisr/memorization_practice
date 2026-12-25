@@ -5,7 +5,7 @@ import { applyLetter } from '../services/execution-tracker.js';
 import { PARITY_ALGORITHM } from '../services/move-applier.js';
 import { renderCubeDiagram } from './cube-diagram.js';
 import { initializeAnalytics, trackEvent, trackPageView } from '../services/analytics.js';
-import { LESSON_SKILL_LABEL, markLessonComplete, startCourse } from '../services/learning-path.js';
+import { LESSON_SKILL_LABEL, markLessonComplete, markLessonVisited } from '../services/learning-path.js';
 import { startMiniSolve, startSkillMap } from './mini-solve.js';
 
 // Lesson pages have no Firebase import map, so do not import firebase-config here.
@@ -68,7 +68,7 @@ function trackLessonPage(): void {
   const lessonNumber = currentLessonNumber();
   if (!lessonNumber) return;
 
-  startCourse(localStorage);
+  markLessonVisited(localStorage, lessonNumber);
 
   if (measurementId) {
     initializeAnalytics(measurementId);

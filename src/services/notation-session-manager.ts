@@ -6,19 +6,33 @@ import { DrillType, NotationSessionData, NotationAttempt, EdgePiece, CornerPiece
 import { generateRandomEdgeSequence, generateRandomCornerSequence } from './piece-generator.js';
 import { saveNotationSession } from '../storage/storage-adapter.js';
 
+export interface NotationSessionOptions {
+  count?: number;
+  pieces?: (EdgePiece | CornerPiece)[];
+  persist?: boolean;
+}
+
 let activeSession: NotationSessionData | null = null;
 let activePieces: (EdgePiece | CornerPiece)[] = [];
 let sessionStartTime: number | null = null;
+let persistSession = true;
 
-export async function createNotationSession(drillType: DrillType.EDGE_NOTATION_DRILL | DrillType.CORNER_NOTATION_DRILL): Promise<NotationSessionData> {
+export async function createNotationSession(
+  drillType: DrillType.EDGE_NOTATION_DRILL | DrillType.CORNER_NOTATION_DRILL,
+  options: NotationSessionOptions = {}
+): Promise<NotationSessionData> {
   const id = `${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
-  
-  if (drillType === DrillType.EDGE_NOTATION_DRILL) {
-    activePieces = await generateRandomEdgeSequence();
+
+  if (options.pieces) {
+    activePieces = options.pieces.map((piece, index) => ({ ...piece, displayOrder: index }));
+  } else if (drillType === DrillType.EDGE_NOTATION_DRILL) {
+    activePieces = await generateRandomEdgeSequence(options.count);
   } else {
-    activePieces = await generateRandomCornerSequence();
+    activePieces = await generateRandomCornerSequence(options.count);
   }
-  
+
+  persistSession = options.persist !== false && activePieces.length >= 24;
+
   const session: NotationSessionData = {
     id,
     date: new Date().toISOString(),
@@ -29,7 +43,7 @@ export async function createNotationSession(drillType: DrillType.EDGE_NOTATION_D
     accuracy: 0,
     averageTime: 0
   };
-  
+
   activeSession = session;
   sessionStartTime = Date.now();
   return session;
@@ -43,6 +57,10 @@ export function getActivePieces(): (EdgePiece | CornerPiece)[] {
   return activePieces;
 }
 
+export function notationSessionPersists(): boolean {
+  return persistSession;
+}
+
 export function getCurrentPiece(index: number): (EdgePiece | CornerPiece) | null {
   if (index >= 0 && index < activePieces.length) {
     return activePieces[index];
@@ -54,11 +72,23 @@ export function recordAttempt(attempt: NotationAttempt): void {
   if (!activeSession) {
     throw new Error('No active notation session');
   }
-  
+
   activeSession.attempts.push(attempt);
-  
+
   if (attempt.isCorrect) {
     activeSession.correctCount++;
+  }
+}
+
+function scoreSession(session: NotationSessionData): void {
+  const totalAttempts = session.attempts.length;
+  if (totalAttempts > 0) {
+    session.accuracy = (session.correctCount / session.totalPieces) * 100;
+    const totalTime = session.attempts.reduce((sum, attempt) => sum + attempt.timeSeconds, 0);
+    session.averageTime = totalTime / totalAttempts;
+  }
+  if (sessionStartTime) {
+    session.totalTime = (Date.now() - sessionStartTime) / 1000;
   }
 }
 
@@ -66,33 +96,16 @@ export async function finalizeNotationSession(notes?: string): Promise<NotationS
   if (!activeSession) {
     throw new Error('No active notation session to finalize');
   }
-  
-  const totalAttempts = activeSession.attempts.length;
-  
-  if (totalAttempts > 0) {
-    activeSession.accuracy = (activeSession.correctCount / activeSession.totalPieces) * 100;
-    
-    const totalTime = activeSession.attempts.reduce((sum, attempt) => sum + attempt.timeSeconds, 0);
-    activeSession.averageTime = totalTime / totalAttempts;
-  }
-  
-  // Calculate total session time
-  if (sessionStartTime) {
-    const totalTimeMs = Date.now() - sessionStartTime;
-    activeSession.totalTime = totalTimeMs / 1000; // Convert to seconds
-  }
-  
-  if (notes) {
-    activeSession.notes = notes;
-  }
-  
-  await saveNotationSession(activeSession);
-  
+
+  scoreSession(activeSession);
+  if (notes) activeSession.notes = notes;
+  if (persistSession) await saveNotationSession(activeSession);
+
   const completedSession = { ...activeSession };
   activeSession = null;
   activePieces = [];
   sessionStartTime = null;
-  
+  persistSession = true;
   return completedSession;
 }
 
@@ -100,5 +113,5 @@ export function cancelNotationSession(): void {
   activeSession = null;
   activePieces = [];
   sessionStartTime = null;
+  persistSession = true;
 }
-
