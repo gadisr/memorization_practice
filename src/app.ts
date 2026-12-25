@@ -47,6 +47,7 @@ import {
 import { validateEdgeAnswer, validateCornerAnswer } from './services/notation-validator.js';
 import { renderEdgeSquares, renderCornerSquares, renderNotationResults } from './ui/notation-renderer.js';
 import { TracingRenderer } from './ui/tracing-renderer.js';
+import { startSmartCubeDrill } from './ui/smart-cube-renderer.js';
 import { loadChartJS } from './ui/chart-renderer.js';
 import { initializePlayground } from './ui/playground.js';
 import { renderTutorialsGrid } from './ui/tutorials-renderer.js';
@@ -667,6 +668,12 @@ async function handleStartSession(): Promise<void> {
     return;
   }
   
+  // Check if it's a smart cube drill
+  if (drillType === DrillType.LETTER_EXECUTION || drillType === DrillType.BLIND_SEQUENCE) {
+    handleStartSmartCubeDrill(drillType, parseInt(input.value, 10));
+    return;
+  }
+  
   const pairCount = parseInt(input.value, 10);
   
   const validation = validatePairCount(pairCount, drillType);
@@ -993,6 +1000,19 @@ function handleCancelTracing(): void {
   
   // Go back to drill page
   router.navigate('/drill');
+}
+
+// Smart Cube Handlers
+function handleStartSmartCubeDrill(
+  drillType: DrillType.LETTER_EXECUTION | DrillType.BLIND_SEQUENCE,
+  letterCount: number
+): void {
+  if (!validatePairCount(letterCount, drillType).valid) {
+    showNotification('Invalid pair count', 'error');
+    return;
+  }
+  showScreen('smart-cube-screen');
+  startSmartCubeDrill({ drillType, letterCount, onExit: () => router.navigate('/drill') });
 }
 
 // Color Memorization Handlers

@@ -9,10 +9,20 @@ export function getQualityMetric(drillType: DrillType): QualityMetric {
     case DrillType.FLASH_PAIRS:
     case DrillType.EDGE_MEMORIZATION:
     case DrillType.CORNER_MEMORIZATION:
+    case DrillType.EDGE_NOTATION_DRILL:
+    case DrillType.CORNER_NOTATION_DRILL:
+    case DrillType.EDGE_TRACING_DRILL:
+    case DrillType.CORNER_TRACING_DRILL:
       return QualityMetric.VIVIDNESS;
-    
-    default:
-      return QualityMetric.VIVIDNESS;
+
+    case DrillType.LETTER_EXECUTION:
+    case DrillType.BLIND_SEQUENCE:
+      return QualityMetric.FLOW;
+
+    default: {
+      const unhandled: never = drillType;
+      return unhandled;
+    }
   }
 }
 

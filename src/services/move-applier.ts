@@ -7,9 +7,9 @@ import { CornerTracer, CornerState } from './corner-tracer.js';
 import { scramble_cube, rotate_face_clockwise, rotate_face_counter_clockwise, apply_move } from './cube-scrambler.js';
 
 // Edge swap algorithm - fixed sequence
-const EDGE_SWAP_ALGORITHM = "R U R' U' R' F R2 U' R' U' R U R' F'";
+export const EDGE_SWAP_ALGORITHM = "R U R' U' R' F R2 U' R' U' R U R' F'";
 // Corner swap algorithm - fixed sequence
-const CORNER_SWAP_ALGORITHM = "R U' R' U' R U R' F' R U R' U' R' F R";
+export const CORNER_SWAP_ALGORITHM = "R U' R' U' R U R' F' R U R' U' R' F R";
 
 export class MoveApplier {
   public setupMoves: Map<string, string> = new Map();
