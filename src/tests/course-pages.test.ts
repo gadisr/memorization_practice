@@ -109,4 +109,65 @@ for (const shown of [lessonSetups, setupLetters.get('public/guides/speffz-notati
   assert([...shown].sort().join() === allLetters, `expected all 43 setups, got ${shown.length}`);
 }
 
+// Lesson 10 names these outcomes. Count pieces, not stickers: inspectPieces lists every sticker of a piece.
+const COURSE_SCRAMBLE = words("F R2 B D' F' B'");
+const COURSE_EDGES = words('v h x p c n c');
+const COURSE_CORNERS = words('K N C S D O D');
+
+function misplacedPieces(facelets: string, pieceType: 'edge' | 'corner'): number {
+  const stickers = pieceType === 'edge' ? 2 : 3;
+  const inspection = inspectPieces(faceletsToCubeState(facelets), pieceType);
+  // inspectPieces lists every sticker, including the buffer; EDGE_LETTERS leaves the buffer out
+  return (24 - inspection.inPosition.length) / stickers;
+}
+
+function turnedPieces(facelets: string, pieceType: 'edge' | 'corner'): number {
+  const stickers = pieceType === 'edge' ? 2 : 3;
+  return inspectPieces(faceletsToCubeState(facelets), pieceType).wrongOrientation.length / stickers;
+}
+
+function executeMemo(edges: string[], doParity: boolean, corners: string[]): string {
+  let state = applyLetters(applyMovesToFacelets(SOLVED_FACELETS, COURSE_SCRAMBLE), edges);
+  if (doParity) state = applyMovesToFacelets(state, words(PARITY_ALGORITHM));
+  return applyLetters(state, corners);
+}
+
+function assertLeft(facelets: string, edges: number, corners: number, message: string): void {
+  assert(misplacedPieces(facelets, 'edge') === edges, `${message}: expected ${edges} edges out of place`);
+  assert(misplacedPieces(facelets, 'corner') === corners, `${message}: expected ${corners} corners out of place`);
+  assert(turnedPieces(facelets, 'edge') === 0 && turnedPieces(facelets, 'corner') === 0, `${message}: unexpected twist or flip`);
+}
+
+assertLeft(executeMemo(COURSE_EDGES, true, COURSE_CORNERS), 0, 0, 'correct memo');
+assertLeft(executeMemo(COURSE_EDGES, false, COURSE_CORNERS), 2, 2, 'parity forgotten');
+assertLeft(applyMovesToFacelets(SOLVED_FACELETS, words(PARITY_ALGORITHM)), 2, 2, 'parity on an even memo');
+
+for (let i = 0; i < COURSE_EDGES.length; i++) {
+  assertLeft(executeMemo(COURSE_EDGES.filter((_, j) => j !== i), true, COURSE_CORNERS), 2, 2, `skipped edge letter ${i}`);
+  assertLeft(executeMemo(COURSE_EDGES.flatMap((letter, j) => j === i ? [letter, letter] : [letter]), true, COURSE_CORNERS), 2, 2, `edge letter ${i} done twice`);
+}
+for (let i = 0; i < COURSE_CORNERS.length; i++) {
+  assertLeft(executeMemo(COURSE_EDGES, true, COURSE_CORNERS.filter((_, j) => j !== i)), 2, 2, `skipped corner letter ${i}`);
+  assertLeft(executeMemo(COURSE_EDGES, true, COURSE_CORNERS.flatMap((letter, j) => j === i ? [letter, letter] : [letter])), 2, 2, `corner letter ${i} done twice`);
+}
+
+// Missing the two-edge cycle drops the count from 7 to 4, so parity is not done either.
+assertLeft(executeMemo(COURSE_EDGES.slice(0, 4), false, COURSE_CORNERS), 4, 0, 'missed edge cycle c n c');
+assertLeft(executeMemo(COURSE_EDGES, true, COURSE_CORNERS.slice(0, 4)), 2, 2, 'missed corner cycle D O D');
+
+for (let i = 0; i < COURSE_EDGES.length - 1; i++) {
+  const swapped = [...COURSE_EDGES];
+  [swapped[i], swapped[i + 1]] = [swapped[i + 1], swapped[i]];
+  assertLeft(executeMemo(swapped, true, COURSE_CORNERS), 3, 0, `edge letters ${i} and ${i + 1} in the wrong order`);
+}
+assertLeft(executeMemo(['j', ...COURSE_EDGES.slice(1)], true, COURSE_CORNERS), 3, 0, 'edge letter v done as j');
+assertLeft(executeMemo([...COURSE_EDGES, ...'a k f a'.split(' ')], true, COURSE_CORNERS), 3, 0, 'three-edge cycle left untraced');
+for (let i = 0; i < COURSE_CORNERS.length - 1; i++) {
+  const swapped = [...COURSE_CORNERS];
+  [swapped[i], swapped[i + 1]] = [swapped[i + 1], swapped[i]];
+  assertLeft(executeMemo(COURSE_EDGES, true, swapped), 0, 3, `corner letters ${i} and ${i + 1} in the wrong order`);
+}
+assertLeft(executeMemo(COURSE_EDGES, true, ['B', ...COURSE_CORNERS.slice(1)]), 0, 3, 'corner letter K done as B');
+
 console.log('Course page tests passed');
+
