@@ -1,18 +1,14 @@
 // Main sequence validation service for edge tracing drills
 
-import { EdgeTracer } from './edge-tracer.js';
+import { EdgeTracer, EdgeTracerCubeState } from './edge-tracer.js';
+import { applyTrace, inspectPieces } from './tracing-grader.js';
 import { MoveApplier } from './move-applier.js';
-import { scramble_cube, apply_move } from './cube-scrambler.js';
-import { CubeState, FullMove } from '../models/cube-models.js';
-
-// Edge swap algorithm - fixed sequence
-const EDGE_SWAP_ALGORITHM = "R U R' U' R' F R2 U' R' U' R U R' F'";
-const CORNER_SWAP_ALGORITHM = "R U' R' U' R U R' F' R U R' U' R' F R";
+import { scramble_cube } from './cube-scrambler.js';
+import { CubeState } from '../models/cube-models.js';
 
 import { 
   SequenceValidationInput, 
   DrillValidationResult, 
-  ValidationResult,
   MoveApplicationStep 
 } from '../models/sequence-validation.js';
 
@@ -73,24 +69,25 @@ export class SequenceValidator {
       // Step 4: Get expected sequence from EdgeTracer
       const expectedSequence = this.edgeTracer.do_full_trace(initialEdgeTracerCube);
       
-      // Step 5: Apply user sequence to the cube using cube-scrambler
+      // Step 5: Apply user sequence to the scrambled cube
       const finalCube = this.applySequenceToCube(scrambledCube, input.userTracingSequence);
       
-      // Step 6: Convert final cube state and validate
-      const finalEdgeTracerCube = this.moveApplier.convertToEdgeTracerState(finalCube);
-      const validationResult = this.validateCubeState(finalEdgeTracerCube);
-      // Step 7: Calculate score
-      const score = this.calculateSequenceScore(expectedSequence, input.userTracingSequence);
+      // Step 6: Check which pieces are solved
+      const grade = inspectPieces(finalCube, 'edge');
+      const isValid = grade.isSolved && errors.length === 0;
+      
+      // Step 7: Any sequence that solves the pieces is fully correct
+      const score = isValid ? 100 : this.calculateSequenceScore(expectedSequence, input.userTracingSequence);
       
       // Step 8: Return comprehensive result
       const result = {
-        isValid: validationResult.isValid && errors.length === 0,
+        isValid,
         expectedSequence,
         userSequence: input.userTracingSequence,
-        finalCubeState: finalEdgeTracerCube,
-        edgesInPosition: validationResult.edgesInPosition,
-        flippedEdges: validationResult.flippedEdges,
-        errors: [...errors, ...validationResult.errors],
+        finalCubeState: this.moveApplier.convertToEdgeTracerState(finalCube),
+        edgesInPosition: grade.inPosition,
+        flippedEdges: grade.wrongOrientation,
+        errors,
         score
       };
       
@@ -122,69 +119,10 @@ export class SequenceValidator {
   }
 
   /**
-   * Apply a sequence to a cube and return the result using cube-scrambler
+   * Apply a traced letter sequence to a cube
    */
-  public applySequenceToCube(
-    cube: CubeState,
-    sequence: string
-  ): CubeState {
-    // Convert sequence of letters to sequence of moves
-    const moveSequence = this.convertLetterSequenceToMoves(sequence);
-    
-    // Apply moves using cube-scrambler
-    return this.applyMovesToCube(cube, moveSequence);
-  }
-
-  /**
-   * Convert a sequence of edge letters to a sequence of cube moves
-   */
-  private convertLetterSequenceToMoves(sequence: string): string {
-    const letters = sequence.trim().split(/\s+/).filter(letter => letter.length > 0);
-    const moves: string[] = [];
-    
-    for (const letter of letters) {
-      // Check if this is the buffer position
-      if (letter === 'b') {
-        throw new Error(`Letter 'b' is the buffer position and should not appear in tracing sequences. Buffer is where edges get swapped TO, not a target edge to swap.`);
-      }
-      
-      // Get setup move for this letter
-      const setupMove = this.moveApplier.setupMoves.get(letter);
-      if (setupMove === undefined) {
-        throw new Error(`No setup move found for letter: ${letter}. Valid edge letters are: ${Array.from(this.moveApplier.setupMoves.keys()).join(', ')}`);
-      }
-      
-      // Skip if setup move is empty (like buffer position or position d)
-      if (setupMove.trim() === '') {
-        continue;
-      }
-      
-      // Add: setup move + edge swap algorithm + inverse setup move
-      moves.push(setupMove);
-      moves.push(EDGE_SWAP_ALGORITHM);
-      moves.push(this.moveApplier.getInverseMove(setupMove));
-    }
-    
-    return moves.join(' ');
-  }
-
-  /**
-   * Apply a sequence of moves to an existing cube state using cube-scrambler logic
-   */
-  private applyMovesToCube(initialCube: CubeState, moveSequence: string): CubeState {
-    // Create a deep copy of the initial cube
-    const cube = JSON.parse(JSON.stringify(initialCube));
-    
-    // Split the move sequence
-    const moves = moveSequence.trim().split(/\s+/).filter(move => move.trim());
-    
-    // Apply each move using the existing apply_move function from cube-scrambler
-    for (const move of moves) {
-      if (move) {
-        apply_move(cube, move as FullMove);
-      }
-    }
-    return cube;
+  public applySequenceToCube(cube: CubeState, sequence: string): CubeState {
+    return applyTrace(cube, sequence, 'edge');
   }
 
   /**
@@ -198,9 +136,8 @@ export class SequenceValidator {
    * Check if all edges are in their correct positions
    */
   public areAllEdgesInPosition(cube: any): boolean { // EdgeTracerCubeState
-    const validation = this.validateCubeState(cube);
-    // Check if all 24 edges are in their correct positions
-    return validation.edgesInPosition.length === 24;
+    return Object.entries(cube as EdgeTracerCubeState).every(([position, { colors }]) =>
+      this.edgeTracer.get_edge_solved_position_by_colors(colors) === position);
   }
 
   /**
@@ -239,111 +176,6 @@ export class SequenceValidator {
     score = Math.max(0, score - lengthPenalty);
     
     return Math.round(score);
-  }
-
-  /**
-   * Validate cube state and check edge positions
-   */
-  private validateCubeState(cube: any): ValidationResult { // EdgeTracerCubeState
-    
-    const edgesInPosition: string[] = [];
-    const flippedEdges: string[] = [];
-    const errors: string[] = [];
-    
-    // Get all edge positions
-    const allEdgePositions = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k', 'l', 
-                             'm', 'n', 'o', 'p', 'q', 'r', 's', 't', 'u', 'v', 'w', 'x'];
-    
-    
-    for (const position of allEdgePositions) {
-      if (cube[position]) {
-        const edgeData = cube[position];
-        
-        // Check if edge is in correct position
-        const inCorrectPosition = this.isEdgeInCorrectPosition(position, edgeData);
-        
-        if (inCorrectPosition) {
-          edgesInPosition.push(position);
-          
-          // Check if it's flipped
-          const isFlipped = this.isEdgeFlipped(position, edgeData);
-          
-          if (isFlipped) {
-            flippedEdges.push(position);
-          }
-        } else {
-        }
-      } else {
-        const errorMsg = `Missing edge data for position: ${position}`;
-        errors.push(errorMsg);
-      }
-    }
-    
-    // Validation is successful if there are no errors and the sequence was processed correctly
-    const isValid = errors.length === 0;
-    
-    
-    
-    return {
-      isValid,
-      finalCubeState: cube,
-      edgesInPosition,
-      flippedEdges,
-      errors
-    };
-  }
-
-  /**
-   * Check if an edge is in its correct position
-   */
-  private isEdgeInCorrectPosition(position: string, edgeData: { colors: [string, string] }): boolean {
-    try {
-      // console.log(`    🔍 Checking if edge at ${position} is in correct position...`);
-      
-      // Get the expected colors for this position from EdgeTracer
-      const expectedPosition = this.edgeTracer.get_edge_solved_position_by_colors(edgeData.colors);
-      // console.log(`    📍 Expected position for colors [${edgeData.colors.join(', ')}]: ${expectedPosition}`);
-      
-      // Check if the edge piece should be in this position
-      const normalMatch = expectedPosition === position;
-      const flippedMatch = this.edgeTracer.get_edge_solved_position_by_colors([edgeData.colors[1], edgeData.colors[0]]) === position;
-      
-      // console.log(`    📊 Normal match (${position} === ${expectedPosition}): ${normalMatch}`);
-      // console.log(`    📊 Flipped match: ${flippedMatch}`);
-      
-      const result = normalMatch || flippedMatch;
-      // console.log(`    ✅ Final result: ${result}`);
-      
-      return result;
-    } catch (error) {
-      console.log(`    ❌ Error checking edge position: ${error}`);
-      return false;
-    }
-  }
-
-  /**
-   * Check if an edge is flipped (correct position, wrong orientation)
-   */
-  private isEdgeFlipped(position: string, edgeData: { colors: [string, string] }): boolean {
-    try {
-      console.log(`    🔍 Checking if edge at ${position} is flipped...`);
-      
-      // Check if the colors are in the wrong order
-      const expectedPosition = this.edgeTracer.get_edge_solved_position_by_colors(edgeData.colors);
-      const flippedPosition = this.edgeTracer.get_edge_solved_position_by_colors([edgeData.colors[1], edgeData.colors[0]]);
-      
-      // console.log(`    📍 Expected position: ${expectedPosition}`);
-      // console.log(`    📍 Flipped position: ${flippedPosition}`);
-      // console.log(`    📍 Current position: ${position}`);
-      
-      const result = expectedPosition !== position && flippedPosition === position;
-      console.log(`    ✅ Is flipped: ${result}`);
-      
-      return result;
-    } catch (error) {
-      console.log(`    ❌ Error checking if edge is flipped: ${error}`);
-      return false;
-    }
   }
 
   /**
