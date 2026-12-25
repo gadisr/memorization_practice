@@ -121,12 +121,14 @@ function setHidden(id: string, hidden: boolean): void {
   document.getElementById(id)?.classList.toggle('hidden', hidden);
 }
 
-function drawCube(facelets: string, lookAt: string): void {
+function drawCube(facelets: string, lookAt: string, includeBuffer = false): void {
   const cube = document.getElementById('mini-solve-cube');
   if (!cube) return;
+  const highlight = [lookAt, partnerLetter(lookAt)];
+  if (includeBuffer) highlight.push('b', partnerLetter('b'));
   cube.innerHTML = renderCubeDiagram({
     facelets,
-    highlight: [lookAt, partnerLetter(lookAt)],
+    highlight,
     fadeOthers: false
   });
 }
@@ -245,10 +247,10 @@ export function startMiniSolve(): void {
       const letter = memo[revealStep];
       facelets = applyLetter(facelets, letter);
       revealStep += 1;
-      drawCube(facelets, letter);
+      drawCube(facelets, letter, true);
       if (revealStep < memo.length) {
         setText('mini-solve-apply-swap', 'Apply the second swap');
-        setText('mini-solve-feedback', `The trainer applied ${letter}.`);
+        setText('mini-solve-feedback', `The trainer applied ${letter}. Two corners also moved; the second swap returns them.`);
         return;
       }
       setHidden('mini-solve-apply-swap', true);
