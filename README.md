@@ -174,6 +174,44 @@ git pull origin main
 docker compose -f docker-compose.yml up -d --build --no-deps frontend backend
 ```
 
+### Local Development with edge-proxy
+
+The app joins the external Docker network `edge` (same as production). Use **edge-proxy** for routing on port 80 — do not start the app's own nginx (`docker-compose.override.yml`).
+
+**One command** (from this repo):
+
+```bash
+./scripts/dev-edge-up.sh
+```
+
+This will:
+1. Create the `edge` Docker network (if missing)
+2. Start edge-proxy locally (`../edge-proxy`, HTTP on port 80)
+3. Start postgres, backend, and frontend on the `edge` network
+
+Open **http://localhost**
+
+**Stop:**
+
+```bash
+./scripts/dev-edge-down.sh
+```
+
+**Manual steps** (if you prefer):
+
+```bash
+# Terminal 1 — edge-proxy
+cd ../edge-proxy
+docker network create edge 2>/dev/null || true
+docker compose -f docker-compose.local.yml up -d
+
+# Terminal 2 — app (base compose only; skip override nginx)
+cd ../memorization_practice
+docker compose -f docker-compose.yml up -d --build postgres backend frontend
+```
+
+Set `EDGE_PROXY_DIR` if edge-proxy is not at `../edge-proxy`.
+
 ### Network Configuration
 
 The `docker-compose.yml` is configured for production edge-proxy compatibility:
