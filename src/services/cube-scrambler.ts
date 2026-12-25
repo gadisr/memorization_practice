@@ -65,16 +65,12 @@ function create_solved_cube(): CubeState {
  * Apply a single move to the cube
  */
 export function apply_move(cube: CubeState, move: FullMove): void {
-  // Log each move applied for traceability
-  try { console.log('▶ Applying move:', move); } catch {}
   // Handle wide moves (Lw, Dw) - they have 2 characters + variant
   if (move.startsWith('Lw')) {
     const variant = move.slice(2) as MoveVariant;
     if (variant === "'") move_Lw_prime(cube);
     else if (variant === '2') { move_Lw(cube); move_Lw(cube); }
     else move_Lw(cube);
-    // Generic completion log for any move
-    try { console.log('✓ Move completed:', move); } catch {}
     return;
   }
   
@@ -83,8 +79,6 @@ export function apply_move(cube: CubeState, move: FullMove): void {
     if (variant === "'") move_Dw_prime(cube);
     else if (variant === '2') { move_Dw(cube); move_Dw(cube); }
     else move_Dw(cube);
-    // Generic completion log for any move
-    try { console.log('✓ Move completed:', move); } catch {}
     return;
   }
   
@@ -125,11 +119,6 @@ export function apply_move(cube: CubeState, move: FullMove): void {
       else move_L(cube);
       break;
   }
-  // Generic completion log for any move
-  try { 
-    console.log('✓ Move completed:', move); 
-    print_cube(cube);
-  } catch {}
 }
 
 /**

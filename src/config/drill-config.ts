@@ -82,6 +82,22 @@ export const DRILL_CONFIGS: Map<DrillType, DrillConfig> = new Map([
     description: 'Memorize corner colors and recall as letters - Color to letter memorization',
     introduction: 'Corner Memorization displays corner pieces (3 colors) one at a time. Your task is to memorize the colors, convert them to Speffz letters in your mind, and then recall the letters in sequence at the end.',
     howItHelps: 'Like Edge Memorization, this drill trains the complete workflow from visual piece recognition to letter recall. Corners are more challenging due to three stickers and multiple orientations. This drill builds automatic corner color-to-letter conversion while training memorization and ordered recall. Mastering this means you can seamlessly go from seeing a scrambled corner to memorizing and recalling its letter notation during actual solves.'
+  }],
+  [DrillType.LETTER_EXECUTION, {
+    type: DrillType.LETTER_EXECUTION,
+    defaultPairCount: 10,
+    qualityMetric: QualityMetric.FLOW,
+    description: 'Execute letters on a GAN smart cube - setup, swap, undo, timed per letter',
+    introduction: 'Letter Execution shows one letter at a time. Perform its setup move, the swap algorithm and the undo on your GAN Bluetooth cube. The cube detects when the letter is complete and moves to the next one. Requires Chrome or Edge.',
+    howItHelps: 'Memorization is only half of a blindfold solve. This drill trains fast, correct execution of every letter, shows which letters are slow or wrong, and works from any cube state.'
+  }],
+  [DrillType.BLIND_SEQUENCE, {
+    type: DrillType.BLIND_SEQUENCE,
+    defaultPairCount: 6,
+    qualityMetric: QualityMetric.FLOW,
+    description: 'Memorize letters, then execute them blind on a GAN smart cube',
+    introduction: 'Blind Sequence shows a list of letters to memorize, hides them, and checks your execution on a GAN Bluetooth cube. The results show where the sequence broke. Requires Chrome or Edge.',
+    howItHelps: 'This drill joins memo and execution, the way a real blindfold solve does, without needing a full solve. You learn whether errors come from memory or from execution.'
   }]
 ]);
 

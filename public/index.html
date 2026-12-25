@@ -163,7 +163,8 @@
     {
       "imports": {
         "firebase/app": "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js",
-        "firebase/auth": "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js"
+        "firebase/auth": "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js",
+        "gan-web-bluetooth": "/vendor/gan-web-bluetooth-3.0.2.js"
       }
     }
   </script>
@@ -419,6 +420,20 @@
             </button>
           </div>
         </div>
+      </div>
+    </main>
+
+    <!-- Smart Cube Drill Screen -->
+    <main id="smart-cube-screen" class="screen hidden flex grow flex-col items-center py-5 sm:py-10 px-4">
+      <div class="flex flex-col w-full max-w-[960px] gap-4">
+        <div class="flex flex-wrap justify-between gap-3 p-4">
+          <p id="smart-cube-title" class="text-white text-4xl font-black leading-tight tracking-tighter"></p>
+          <button id="smart-cube-cancel" class="text-gray-400 hover:text-primary transition-colors">Cancel</button>
+        </div>
+        <p id="smart-cube-status" class="text-gray-400 px-4"></p>
+        <p id="smart-cube-notice" class="text-yellow-400 px-4 min-h-6"></p>
+        <div id="smart-cube-body" class="flex flex-col items-center gap-4 text-center rounded-xl bg-[#161d2b] p-6 border border-white/10"></div>
+        <div id="smart-cube-actions" class="flex flex-wrap justify-center gap-4 py-4"></div>
       </div>
     </main>
 
