@@ -593,26 +593,48 @@
         </div>
         
         <!-- Stats Cards Grid -->
-        <div class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
-          <div class="flex flex-col gap-2 rounded-xl border border-white/10 bg-[#161d2b] p-6">
-            <p class="text-base font-medium text-gray-400">Average Solve Time</p>
-            <p class="text-3xl font-bold tracking-tight text-white" id="avg-solve-time">0s</p>
-            <p class="text-base font-medium text-green-500" id="avg-solve-time-change"></p>
+        <div class="flex flex-col gap-6">
+          <div>
+            <h2 class="mb-3 text-lg font-semibold text-white">Solve and pair drills</h2>
+            <div class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+              <div class="flex flex-col gap-2 rounded-xl border border-white/10 bg-[#161d2b] p-6">
+                <p class="text-base font-medium text-gray-400">Average time per item</p>
+                <p class="text-3xl font-bold tracking-tight text-white" id="solve-avg-time">N/A</p>
+              </div>
+              <div class="flex flex-col gap-2 rounded-xl border border-white/10 bg-[#161d2b] p-6">
+                <p class="text-base font-medium text-gray-400">Accuracy</p>
+                <p class="text-3xl font-bold tracking-tight text-white" id="solve-accuracy">N/A</p>
+              </div>
+              <div class="flex flex-col gap-2 rounded-xl border border-white/10 bg-[#161d2b] p-6">
+                <p class="text-base font-medium text-gray-400">Best average time</p>
+                <p class="text-3xl font-bold tracking-tight text-white" id="solve-best-time">N/A</p>
+              </div>
+              <div class="flex flex-col gap-2 rounded-xl border border-white/10 bg-[#161d2b] p-6">
+                <p class="text-base font-medium text-gray-400">Sessions</p>
+                <p class="text-3xl font-bold tracking-tight text-white" id="solve-sessions">0</p>
+              </div>
+            </div>
           </div>
-          <div class="flex flex-col gap-2 rounded-xl border border-white/10 bg-[#161d2b] p-6">
-            <p class="text-base font-medium text-gray-400">Success Rate</p>
-            <p class="text-3xl font-bold tracking-tight text-white" id="success-rate">0%</p>
-            <p class="text-base font-medium text-green-500" id="success-rate-change"></p>
-          </div>
-          <div class="flex flex-col gap-2 rounded-xl border border-white/10 bg-[#161d2b] p-6">
-            <p class="text-base font-medium text-gray-400">Best Time</p>
-            <p class="text-3xl font-bold tracking-tight text-white" id="best-time">0s</p>
-            <p class="flex items-center gap-1 text-base font-medium text-green-500" id="best-time-badge"></p>
-          </div>
-          <div class="flex flex-col gap-2 rounded-xl border border-white/10 bg-[#161d2b] p-6">
-            <p class="text-base font-medium text-gray-400">Drills Completed</p>
-            <p class="text-3xl font-bold tracking-tight text-white" id="total-sessions">0</p>
-            <p class="text-base font-medium text-green-500" id="total-sessions-change"></p>
+          <div>
+            <h2 class="mb-3 text-lg font-semibold text-white">Notation drills</h2>
+            <div class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+              <div class="flex flex-col gap-2 rounded-xl border border-white/10 bg-[#161d2b] p-6">
+                <p class="text-base font-medium text-gray-400">Average time per item</p>
+                <p class="text-3xl font-bold tracking-tight text-white" id="notation-avg-time">N/A</p>
+              </div>
+              <div class="flex flex-col gap-2 rounded-xl border border-white/10 bg-[#161d2b] p-6">
+                <p class="text-base font-medium text-gray-400">Accuracy</p>
+                <p class="text-3xl font-bold tracking-tight text-white" id="notation-accuracy">N/A</p>
+              </div>
+              <div class="flex flex-col gap-2 rounded-xl border border-white/10 bg-[#161d2b] p-6">
+                <p class="text-base font-medium text-gray-400">Best average time</p>
+                <p class="text-3xl font-bold tracking-tight text-white" id="notation-best-time">N/A</p>
+              </div>
+              <div class="flex flex-col gap-2 rounded-xl border border-white/10 bg-[#161d2b] p-6">
+                <p class="text-base font-medium text-gray-400">Sessions</p>
+                <p class="text-3xl font-bold tracking-tight text-white" id="notation-sessions">0</p>
+              </div>
+            </div>
           </div>
         </div>
         
@@ -645,13 +667,16 @@
               <h3 class="text-lg font-semibold text-white">Recent Activity</h3>
             </div>
             <div id="stats-sessions-table-container">
-              <table class="w-full text-left text-sm">
+              <table id="stats-sessions-table" class="w-full text-left text-sm">
                 <thead class="border-b border-white/10">
                   <tr>
-                    <th class="px-6 py-3 font-medium text-gray-400">Drill Type</th>
                     <th class="px-6 py-3 font-medium text-gray-400">Date</th>
-                    <th class="px-6 py-3 font-medium text-gray-400">Time</th>
-                    <th class="px-6 py-3 font-medium text-gray-400">Result</th>
+                    <th class="px-6 py-3 font-medium text-gray-400">Drill</th>
+                    <th class="px-6 py-3 font-medium text-gray-400">Items</th>
+                    <th class="px-6 py-3 font-medium text-gray-400">Avg time</th>
+                    <th class="px-6 py-3 font-medium text-gray-400">Total time</th>
+                    <th class="px-6 py-3 font-medium text-gray-400">Accuracy</th>
+                    <th class="px-6 py-3 font-medium text-gray-400">Quality</th>
                   </tr>
                 </thead>
                 <tbody id="stats-sessions-tbody">
