@@ -164,27 +164,11 @@
 </head>
 <body>
 <main class="lesson">
-<nav class="lesson-top"><a href="/tutorials">← All lessons</a><span>Lesson 1 of 8</span></nav>
+<nav class="lesson-top"><a href="/tutorials">← All lessons</a><span>The idea: Lesson 1 of 8</span></nav>
 <header>
   <h1>How to Solve a Rubik's Cube Blindfolded</h1>
   <p class="goal"><strong>Goal:</strong> understand the idea behind a blindfolded solve before learning any detail.</p>
 </header>
-<section>
-  <h2>The idea: one piece at a time</h2>
-  <p>A normal solve works in layers and needs you to look after every few moves. A blindfolded solve works differently: you move <strong>one piece at a time</strong> to its home and leave the rest where it was.</p>
-  <p>To do that you pick one fixed spot, the <strong>buffer</strong>. Whatever sits in the buffer gets swapped with the spot where it belongs. The piece that was there lands in the buffer, and you swap it to <em>its</em> home, and so on.</p>
-  <figure data-cube="" data-highlight="b v"><figcaption>A swap works between the buffer (<code>b</code>) and one target, here <code>v</code>. Everything faded stays put.</figcaption></figure>
-</section>
-<section>
-  <h2>Three phases</h2>
-  <ol>
-    <li><strong>Trace</strong> (eyes open): follow the pieces and turn the scramble into a list of letters.</li>
-    <li><strong>Memorize</strong> (eyes open): turn the letters into pictures and a story.</li>
-    <li><strong>Execute</strong> (blindfolded): for each letter do a setup move, a fixed swap algorithm, and undo the setup.</li>
-  </ol>
-  <p>The method is called <strong>Old Pochmann</strong>. It is slow but simple: one edge algorithm, one corner algorithm and one parity algorithm. A full solve is usually about 20 letters.</p>
-  <p>In official attempts there is one 10-minute limit that includes both memorization and solving. Ignore the clock for your first solves.</p>
-</section>
 <section>
   <h2>What you need first</h2>
   <ul>
@@ -195,9 +179,66 @@
   </ul>
 </section>
 <section>
+  <h2>The idea: one piece at a time</h2>
+  <p>A normal solve works in layers and needs you to look after every few moves. A blindfolded solve works differently: you move <strong>one piece at a time</strong> to its home and leave the rest where it was.</p>
+  <p>To do that you pick one fixed spot, the <strong>buffer</strong>. Whatever sits in the buffer gets swapped with the spot where it belongs. The piece that was there lands in the buffer, and you swap it to <em>its</em> home, and so on.</p>
+  <figure data-cube="" data-highlight="b v"><figcaption>A swap works between the buffer (<code>b</code>) and one target, here <code>v</code>. Everything faded stays put.</figcaption></figure>
+</section>
+<section>
+  <h2>Three phases</h2>
+  <ol>
+    <li><strong>Read</strong> (eyes open): follow the pieces and turn the scramble into a short list.</li>
+    <li><strong>Remember</strong> (eyes open): turn that list into pictures.</li>
+    <li><strong>Execute</strong> (blindfolded): carry the list out, one piece at a time, through the buffer.</li>
+  </ol>
+  <p>The method is called <strong>Old Pochmann</strong>. It is slow but simple: one edge algorithm, one corner algorithm and one parity algorithm. A full solve is usually about 20 letters.</p>
+  <p>In official attempts there is one 10-minute limit that includes both memorization and solving. Ignore the clock for your first solves.</p>
+</section>
+<section id="mini-solve" data-phase="read">
+  <h2>Try a tiny blind solve</h2>
+  <p>This cube has only three edges out of place. The outlined sticker is the buffer. Letters are shown so you can read the places; you do not need to know them yet.</p>
+  <p id="mini-solve-prompt"></p>
+  <div id="mini-solve-cube" class="mini-solve-cube"></div>
+  <p>Memo: <code id="mini-solve-memo"></code></p>
+  <div id="mini-solve-remember" class="hidden">
+    <p>Picture: a viking with a hat.</p>
+    <button type="button" id="mini-solve-remembered" class="button">I have the picture</button>
+  </div>
+  <form id="mini-solve-execute-form" class="hidden">
+    <label for="mini-solve-answer">Letters from memory</label>
+    <input id="mini-solve-answer" name="letters" autocomplete="off" maxlength="8">
+    <button type="submit" class="button">Solve from memory</button>
+  </form>
+  <p id="mini-solve-feedback" role="status"></p>
+</section>
+<section id="skill-map">
+  <h2>What you just used</h2>
+  <p>You can solve a cube with your eyes open. That stays the starting point. The rest of the course teaches four skills.</p>
+  <div class="skill-row">
+    <h3>Read</h3>
+    <p>Turn the scramble into letters. Method: Speffz letters and tracing cycles. Practice: notation drills, then tracing drills. Move on when you can name a sticker and follow a short cycle.</p>
+    <button type="button" class="button" data-mark-skill="read">I can already do this</button>
+  </div>
+  <div class="skill-row">
+    <h3>Remember</h3>
+    <p>Hold about 20 letters in order. Method: pairs, one fixed picture per pair, then a story. Practice: Flash Pairs, then the memorization drills. Move on when you can recall a short list in order.</p>
+    <button type="button" class="button" data-mark-skill="remember">I can already do this</button>
+  </div>
+  <div class="skill-row">
+    <h3>Execute</h3>
+    <p>Solve each letter without looking. Method: setup, swap, undo, plus parity. Practice: any cube; the smart cube drill is optional. Move on when you can do one letter from memory.</p>
+    <button type="button" class="button" data-mark-skill="execute">I can already do this</button>
+  </div>
+  <div class="skill-row">
+    <h3>Combine</h3>
+    <p>A full solve, first with your eyes open, then blind. Lesson 8 walks through that.</p>
+  </div>
+  <a id="skill-map-next" class="button" href="/lettering-system.html">Start with lesson 2: Letters</a>
+</section>
+<section>
   <h2>Check yourself</h2>
   <details><summary>What is the buffer for?</summary><p>It is the fixed spot every swap goes through, so you only ever need to say where the other piece is.</p></details>
-  <details><summary>Which phases are done with eyes open?</summary><p>Tracing and memorizing. Only the execution is blindfolded.</p></details>
+  <details><summary>Which phases are done with eyes open?</summary><p>Reading and remembering. Only the execution is done without looking.</p></details>
   <p>Prefer video for a first overview? <a href="https://www.youtube.com/watch?v=fqIU6Plcjr0" target="_blank" rel="noopener">This YouTube series</a> is an optional extra.</p>
   <p>This lesson has no drill. Start practicing after lesson 2.</p>
 </section>

@@ -12,6 +12,7 @@ import { calculateUserPercentiles, getPerformanceBadge, generateValueIndicators,
 import { getAllDrillConfigs, isSmartCubeDrill } from '../config/drill-config.js';
 import { getAuthState } from '../services/auth-service.js';
 import { refreshAuthUI } from './auth-ui.js';
+import { updateLessonPracticeBar } from './lesson-practice.js';
 
 export function showScreen(screenId: string): void {
   const screens = document.querySelectorAll('.screen');
@@ -29,6 +30,8 @@ export function showScreen(screenId: string): void {
       }, 0);
     }
   }
+
+  updateLessonPracticeBar(screenId);
 }
 
 export function renderSetupScreen(configs: DrillConfig[]): void {
@@ -146,6 +149,21 @@ export function renderRatingScreen(metric: QualityMetric, pairCount: number, dri
     recallTextInput.value = '';
     recallTextInput.focus();
   }
+
+  const feedbackContainer = document.getElementById('recall-feedback');
+  if (feedbackContainer) {
+    feedbackContainer.classList.add('hidden');
+  }
+
+  const saveBtn = document.getElementById('save-btn');
+  const discardBtn = document.getElementById('discard-btn');
+  const emptyRecallBtn = document.getElementById('empty-recall-btn');
+  const resultActions = document.getElementById('session-result-actions');
+  saveBtn?.classList.remove('hidden');
+  discardBtn?.classList.remove('hidden');
+  emptyRecallBtn?.classList.remove('hidden');
+  resultActions?.classList.add('hidden');
+  if (saveBtn) (saveBtn as HTMLButtonElement).disabled = false;
 }
 
 export function renderRecallFeedback(validation: RecallValidation): void {
@@ -265,8 +283,19 @@ export function renderDashboard(sessions: SessionData[], notationSessions: any[]
  * Render Stats Page with filtering and pagination
  */
 export function renderStatsPage(sessions: SessionData[], notationSessions: any[] = []): void {
-  renderStatsPageFilters();
-  renderStatsPageSessionsTable(sessions, notationSessions);
+  const emptyState = document.getElementById('stats-empty-state');
+  const statsBody = document.getElementById('stats-body');
+  const hasSessions = sessions.length > 0 || notationSessions.length > 0;
+
+  if (emptyState && statsBody) {
+    emptyState.classList.toggle('hidden', hasSessions);
+    statsBody.classList.toggle('hidden', !hasSessions);
+  }
+
+  if (hasSessions) {
+    renderStatsPageFilters();
+    renderStatsPageSessionsTable(sessions, notationSessions);
+  }
 
   // Refresh auth UI to ensure correct authentication state is displayed
   refreshAuthUI();
@@ -992,9 +1021,12 @@ export function renderHomeDashboard(
   // Render navigation
   renderNavigation();
   
-  // Render registration prompt if not authenticated
-  if (!isAuthenticated) {
+  // Ask to sign in only after a saved session, so the first action stays the course
+  const hasSavedSession = sessions.length > 0 || notationSessions.length > 0;
+  if (!isAuthenticated && hasSavedSession) {
     renderRegistrationPrompt();
+  } else {
+    document.getElementById('registration-prompt-container')?.classList.add('hidden');
   }
   
   // Render primary CTA
@@ -1042,12 +1074,12 @@ export function renderRegistrationPrompt(): void {
     <div class="registration-prompt">
       <div class="registration-prompt-content">
         <div class="registration-prompt-text">
-          <strong>Sign in to save your progress</strong>
-          <span class="registration-benefits">Your training data is only stored when you're logged in • Sync across devices • Cloud backup • Progress tracking</span>
+          <strong>Sign in to sync across devices</strong>
+          <span class="registration-benefits">Sessions are saved in this browser. Sign in to keep them on your account.</span>
         </div>
         <div class="registration-prompt-actions">
           <button id="registration-signup-btn" class="btn btn-primary btn-large">
-            Sign in to save progress
+            Sign in to sync
           </button>
         </div>
       </div>
@@ -1114,7 +1146,7 @@ export function renderPrimaryCTA(isAuthenticated: boolean): void {
           </button>
         </div>
         <p class="primary-cta-note" style="margin-top: 0.5rem; color: var(--text-secondary, #666); font-size: 0.85rem; text-align: center;">
-          💡 Your training data is only saved when you're logged in.
+          Sessions are saved in this browser. Sign in to sync them across devices.
         </p>
       </div>
     `;

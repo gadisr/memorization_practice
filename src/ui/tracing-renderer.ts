@@ -23,7 +23,7 @@ export class TracingRenderer {
    * Render the tracing drill screen
    */
   public renderTracingScreen(drillType: DrillType): void {
-    const container = document.getElementById('app') as HTMLElement;
+    const container = document.getElementById('tracing-screen') as HTMLElement;
     if (!container) return;
 
     // Generate a new scramble (shorter for easier tracing)
@@ -411,9 +411,7 @@ export class TracingRenderer {
    * Go back to main menu
    */
   private goBackToMenu(): void {
-    // This would typically trigger a navigation back to the main menu
-    // For now, we'll just reload the page
-    window.location.reload();
+    window.location.href = '/drill';
   }
 
   /**

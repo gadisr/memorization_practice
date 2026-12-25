@@ -2,6 +2,8 @@
  * Tutorials screen: guide cards, search, and category filters.
  */
 
+import { LESSON_SKILL_LABEL, getContinueLesson, readCourseProgress } from '../services/learning-path.js';
+
 type TutorialCategory = 'beginner' | 'memorization' | 'execution' | 'advanced';
 
 type TutorialFilter = 'all' | TutorialCategory;
@@ -162,13 +164,28 @@ function renderCategoryBadges(categories: TutorialCategory[]): string {
 }
 
 function renderGuideCard(guide: TutorialGuide): string {
+  const progress = readCourseProgress(localStorage);
+  const lessonNumber = Number(guide.title.match(/^(\d+)\./)?.[1] ?? '');
+  const isCompleted = Number.isInteger(lessonNumber) && progress.completedLessons.includes(lessonNumber);
+  const isNext = getContinueLesson(progress)?.number === lessonNumber;
+  const borderClass = isNext ? 'border-primary' : 'border-white/10';
+  const status = isCompleted
+    ? '<span class="text-xs font-semibold uppercase tracking-wider text-green-400">Completed</span>'
+    : isNext
+      ? '<span class="text-xs font-semibold uppercase tracking-wider text-primary">Next</span>'
+      : '';
+  const skill = Number.isInteger(lessonNumber) ? LESSON_SKILL_LABEL[lessonNumber] : '';
+  const skillBadge = skill
+    ? `<span class="text-xs font-semibold uppercase tracking-wider text-white/70">${skill}</span>`
+    : '';
+
   return `
-    <a href="${guide.href}" class="bg-[#161d2b] rounded-lg p-6 flex flex-col gap-4 border border-white/10 hover:border-primary/50 transition-all duration-300">
+    <a href="${guide.href}" class="bg-[#161d2b] rounded-lg p-6 flex flex-col gap-4 border ${borderClass} hover:border-primary/50 transition-all duration-300">
       <div class="flex items-center justify-center h-32 bg-slate-700 rounded-lg">
         <span class="material-symbols-outlined text-4xl text-slate-500">${guide.icon}</span>
       </div>
       <div class="flex flex-col gap-2 flex-1">
-        <div class="flex flex-wrap gap-2">${renderCategoryBadges(guide.categories)}</div>
+        <div class="flex flex-wrap gap-2">${skillBadge}${renderCategoryBadges(guide.categories)}${status}</div>
         <h3 class="text-lg font-bold text-white">${guide.title}</h3>
         <p class="text-sm text-white/60">${guide.description}</p>
       </div>

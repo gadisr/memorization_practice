@@ -227,6 +227,16 @@
       </div>
     </nav>
 
+    <div id="lesson-practice-bar" class="hidden border-b border-white/10 bg-[#161d2b] px-4 py-3">
+      <div class="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3">
+        <p id="lesson-practice-label" class="text-sm text-white">Practicing a lesson</p>
+        <div class="flex flex-wrap gap-3 text-sm">
+          <a id="lesson-practice-back" href="/tutorials" class="text-primary hover:underline">Back to lesson</a>
+          <a id="lesson-practice-next" href="/tutorials" class="text-primary hover:underline">Next lesson</a>
+        </div>
+      </div>
+    </div>
+
     <!-- Home Dashboard Screen (Default) -->
     <main id="home-dashboard-screen" class="screen flex-grow">
       <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8 py-16 sm:py-24">
@@ -239,12 +249,15 @@
                   Unlock Your Mind's Eye: Master Blindfold Cubing
                 </h1>
                 <h2 class="text-white/80 text-sm font-normal leading-normal @[480px]:text-base">
-                  The ultimate training platform to enhance your memory, visualization, and execution skills.
+                  Learn to solve a Rubik's cube blindfolded, one step at a time. Free, no account needed.
                 </h2>
               </div>
-              <a href="#" data-route="/drill" class="flex min-w-[84px] max-w-[480px] cursor-pointer items-center justify-center overflow-hidden rounded-lg h-10 px-4 @[480px]:h-12 @[480px]:px-5 bg-primary text-white text-sm font-bold leading-normal tracking-[0.015em] transition-transform hover:scale-105 @[480px]:text-base">
-                <span class="truncate">Start Your Drills Now</span>
-              </a>
+              <div class="flex flex-col items-center gap-3">
+                <button type="button" id="home-start-cta" class="flex min-w-[84px] max-w-[480px] cursor-pointer items-center justify-center overflow-hidden rounded-lg h-10 px-4 @[480px]:h-12 @[480px]:px-5 bg-primary text-white text-sm font-bold leading-normal tracking-[0.015em] transition-transform hover:scale-105 @[480px]:text-base">
+                  <span id="home-start-cta-label" class="truncate">Start learning</span>
+                </button>
+                <a href="#" data-route="/drill" id="home-drills-link" class="hidden text-white/80 text-sm hover:text-primary">I already solve blind: go to drills</a>
+              </div>
             </div>
           </div>
         </section>
@@ -320,6 +333,7 @@
                   <option value="">Select a drill...</option>
                 </select>
                 <p id="drill-description" class="mt-2 text-sm text-gray-400"></p>
+                <p id="drill-recall-note" class="mt-2 hidden text-sm text-gray-300">At the end you will type the pairs from memory.</p>
                 <button id="show-drill-info-btn" class="mt-2 hidden text-sm text-primary hover:underline">📖 Learn More About This Drill</button>
               </div>
 
@@ -399,7 +413,7 @@
         </div>
         
         <!-- BodyText -->
-        <p class="text-text-dark-secondary text-base font-normal leading-normal pb-3 pt-1 px-4">Visualize the image, then press Next</p>
+        <p id="session-instruction" class="text-text-dark-secondary text-base font-normal leading-normal pb-3 pt-1 px-4">Visualize the image, then press Next</p>
         
         <!-- Pair Display Area -->
         <div class="px-4">
@@ -475,8 +489,13 @@
           <textarea id="notes-input" class="input-field" rows="3" placeholder="Any observations about this session..."></textarea>
         </div>
 
+        <button id="empty-recall-btn" class="btn btn-text" type="button">I don't remember any</button>
         <button id="save-btn" class="btn btn-primary">Save Session (Enter)</button>
         <button id="discard-btn" class="btn btn-text">Discard</button>
+        <div id="session-result-actions" class="hidden">
+          <button id="practice-again-btn" class="btn btn-primary" type="button">Practice again</button>
+          <button id="view-progress-btn" class="btn btn-text" type="button">View progress</button>
+        </div>
       </div>
     </div>
 
@@ -547,7 +566,12 @@
 
     <!-- Stats Screen -->
     <main id="stats-screen" class="screen hidden mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 lg:px-8">
-      <div class="flex flex-col gap-8">
+      <div id="stats-empty-state" class="hidden rounded-xl border border-white/10 bg-[#161d2b] p-8 text-center">
+        <h1 class="text-3xl font-bold text-white">No training sessions yet</h1>
+        <p class="mx-auto mt-3 max-w-2xl text-gray-400">History fills in after you practice. If you are new to blind solving, start with the course. Each lesson leads into the drill that practices it.</p>
+        <button type="button" id="stats-empty-cta" class="mt-6 inline-flex h-12 items-center justify-center rounded-lg bg-primary px-5 text-base font-bold text-white">Start learning</button>
+      </div>
+      <div id="stats-body" class="flex flex-col gap-8">
         <div class="flex flex-wrap items-end justify-between gap-4">
           <div class="flex flex-col gap-2">
             <h1 class="text-3xl font-bold tracking-tight text-white sm:text-4xl">Your Statistics Dashboard</h1>
@@ -659,6 +683,8 @@
         </div>
       </div>
     </main>
+
+    <main id="tracing-screen" class="screen hidden"></main>
 
     <!-- Playground Screen -->
     <div id="playground-screen" class="screen hidden">

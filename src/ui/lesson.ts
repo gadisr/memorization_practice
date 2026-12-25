@@ -4,6 +4,12 @@ import { applyMovesToFacelets, SOLVED_FACELETS } from '../services/cube-facelets
 import { applyLetter } from '../services/execution-tracker.js';
 import { PARITY_ALGORITHM } from '../services/move-applier.js';
 import { renderCubeDiagram } from './cube-diagram.js';
+import { initializeAnalytics, trackEvent, trackPageView } from '../services/analytics.js';
+import { LESSON_SKILL_LABEL, markLessonComplete, startCourse } from '../services/learning-path.js';
+import { startMiniSolve, startSkillMap } from './mini-solve.js';
+
+// Lesson pages have no Firebase import map, so do not import firebase-config here.
+const measurementId = 'G-0S54NJRN55';
 
 declare const AnimCube3: (params: string) => void;
 
@@ -45,7 +51,44 @@ function drawAnimations(): void {
   });
 }
 
+function currentLessonNumber(): number | null {
+  const label = document.querySelector('.lesson-top span')?.textContent ?? '';
+  const match = label.match(/Lesson\s+(\d+)\s+of\s+8/i);
+  return match ? Number(match[1]) : null;
+}
+
+function showLessonPlace(): void {
+  const span = document.querySelector('.lesson-top span');
+  const lessonNumber = currentLessonNumber();
+  if (!span || !lessonNumber) return;
+  span.textContent = `${LESSON_SKILL_LABEL[lessonNumber]}: Lesson ${lessonNumber} of 8`;
+}
+
+function trackLessonPage(): void {
+  const lessonNumber = currentLessonNumber();
+  if (!lessonNumber) return;
+
+  startCourse(localStorage);
+
+  if (measurementId) {
+    initializeAnalytics(measurementId);
+    trackPageView(window.location.pathname, document.title);
+    trackEvent('lesson_view', { lesson: lessonNumber });
+  }
+
+  document.querySelectorAll<HTMLAnchorElement>('.lesson-nav a[rel="next"], [data-finish-course]').forEach(link => {
+    link.addEventListener('click', () => {
+      markLessonComplete(localStorage, lessonNumber);
+      if (measurementId) trackEvent('lesson_complete', { lesson: lessonNumber });
+    });
+  });
+}
+
+showLessonPlace();
 drawDiagrams();
+trackLessonPage();
+startMiniSolve();
+startSkillMap();
 
 if (document.querySelector('.cube-anim')) {
   const script = document.createElement('script');

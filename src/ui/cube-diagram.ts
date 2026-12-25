@@ -38,7 +38,8 @@ export function renderCubeDiagram({ facelets, highlight = [], steps = [], showLe
       const badge = step >= 0
         ? `<circle cx="${x + 27}" cy="${y + 3}" r="9" fill="#d500f9"/><text x="${x + 27}" y="${y + 7}" text-anchor="middle" font-size="12" font-weight="bold" fill="#fff">${step + 1}</text>`
         : '';
-      return { body: `<g opacity="${opacity}">${rect}${text}</g>`, badge };
+      const letterAttr = letter !== '*' ? ` data-letter="${letter}"` : '';
+      return { body: `<g opacity="${opacity}"${letterAttr}>${rect}${text}</g>`, badge };
     })
   );
   // Badges go last so neighbouring stickers do not cover them

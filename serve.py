@@ -59,8 +59,9 @@ class MyHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
             super().do_GET()
             return
         
-        # Redirect root path to public/index.html
-        if self.path == '/' or self.path == '/public/' or self.path == '/public/index.html':
+        # Redirect root and /index.html to the SPA, keeping ?route= and other query params
+        request_path = self.path.split('?', 1)[0]
+        if request_path in ('/', '/public/', '/public/index.html', '/index.html'):
             self.path = '/public/index.html'
         
         # Check if the requested path exists as a file
