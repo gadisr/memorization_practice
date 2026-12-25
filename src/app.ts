@@ -19,6 +19,7 @@ import { formatDrillName } from './utils/drill-name-formatter.js';
 import {
   showScreen,
   renderSetupScreen,
+  renderRegistrationPrompt,
   updateDrillDescription,
   renderSessionScreen,
   renderRatingScreen,
@@ -467,7 +468,7 @@ function setupHomeDashboardListeners(): void {
     }
     
     // Registration signup button
-    if (target.id === 'registration-signup-btn' || target.closest('#registration-signup-btn')) {
+    if (target.classList.contains('registration-signup-btn') || target.closest('.registration-signup-btn')) {
       e.preventDefault();
       handleRegistrationSignup();
     }
@@ -549,6 +550,7 @@ async function loadAndRenderStatsPage(): Promise<void> {
     // Render Stats Page (refreshAuthUI is already called by showScreen, but we call it again to be safe)
     renderStatsPage(sessions, notationSessions);
     await applyStatsTimeRange('30');
+    updateStatsRegistrationPrompt(sessions.length, notationSessions.length);
     
     // Ensure auth UI is refreshed after screen is shown and DOM is ready
     setTimeout(() => {
@@ -561,6 +563,7 @@ async function loadAndRenderStatsPage(): Promise<void> {
     statsPageSessions = [];
     statsPageNotationSessions = [];
     renderStatsPage([], []);
+    updateStatsRegistrationPrompt(0, 0);
     await applyStatsTimeRange('30');
     setTimeout(() => {
       refreshAuthUI();
@@ -606,6 +609,7 @@ function setupRoutes(): void {
     renderSetupScreen(configs);
     showScreen('setup-screen');
     selectDrillFromUrl();
+    await updateFirstDrillHint();
   });
 
   // Playground route
@@ -658,6 +662,32 @@ async function handleHomeStartCta(): Promise<void> {
     return;
   }
   router.navigate('/drill');
+}
+
+async function updateFirstDrillHint(): Promise<void> {
+  const hint = document.getElementById('first-drill-hint');
+  if (!hint) return;
+
+  const requested = new URLSearchParams(window.location.search).get('drill');
+  if (requested) {
+    hint.classList.add('hidden');
+    return;
+  }
+
+  const sessions = await getAllSessions();
+  const notationSessions = await getAllNotationSessions();
+  hint.classList.toggle('hidden', sessions.length > 0 || notationSessions.length > 0);
+}
+
+function updateStatsRegistrationPrompt(sessionCount: number, notationSessionCount: number): void {
+  const container = document.getElementById('stats-registration-prompt-container');
+  if (!container) return;
+
+  if (!getAuthState().isAuthenticated && (sessionCount > 0 || notationSessionCount > 0)) {
+    renderRegistrationPrompt('stats-registration-prompt-container');
+    return;
+  }
+  container.classList.add('hidden');
 }
 
 /** Lessons link to /drill?drill=<type>&lesson=<n> to open the matching drill */

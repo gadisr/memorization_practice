@@ -33,6 +33,31 @@ export interface StreakData {
   daysSinceLastSession: number;
 }
 
+export interface DrillGroupStats {
+  sessionCount: number;
+  avgTime: number;
+  avgAccuracy: number;
+  bestTime: number;
+}
+
+/**
+ * Summarize one stats group from already-normalized time and accuracy values.
+ */
+export function calculateDrillGroupStats(
+  items: { averageTime: number; accuracy: number }[]
+): DrillGroupStats {
+  if (items.length === 0) {
+    return { sessionCount: 0, avgTime: 0, avgAccuracy: 0, bestTime: 0 };
+  }
+
+  return {
+    sessionCount: items.length,
+    avgTime: items.reduce((sum, item) => sum + item.averageTime, 0) / items.length,
+    avgAccuracy: items.reduce((sum, item) => sum + item.accuracy, 0) / items.length,
+    bestTime: Math.min(...items.map(item => item.averageTime))
+  };
+}
+
 /**
  * Calculate user statistics from sessions
  */
