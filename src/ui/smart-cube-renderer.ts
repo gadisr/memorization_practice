@@ -3,7 +3,7 @@
 import { DrillType, SessionData } from '../types.js';
 import {
   connectCube, disconnectCube, getCubeName, isSmartCubeSupported, onCubeEvent, requestFacelets, SmartCubeEvent
-} from '../services/gan-cube-service.js';
+} from '../services/smart-cube-service.js';
 import {
   addBlindLetter, applyLetter, CORNER_LETTERS, createExecutionTracker, EDGE_LETTERS,
   gradeSequence, PerformedLetter, pickLetters
@@ -97,6 +97,12 @@ function handleCubeEvent(event: SmartCubeEvent): void {
     case 'move': {
       if (current.phase !== 'execute' || !current.tracker) return;
       const letter = current.tracker.applyMove(event.move);
+      if (letter) recordLetter(current, letter);
+      break;
+    }
+    case 'facelets': {
+      if (current.phase !== 'execute' || !current.tracker) return;
+      const letter = current.tracker.sync(event.facelets);
       if (letter) recordLetter(current, letter);
       break;
     }
