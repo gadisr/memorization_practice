@@ -97,6 +97,10 @@ for (const [, link] of readFileSync('public/sitemap.xml', 'utf8').matchAll(/<loc
 }
 
 assert(examples.length >= 6, `expected worked examples, found ${examples.length}`);
+assert(existsSync('public/try-blind-solve.html'), 'missing try-blind-solve.html');
+assert(existsSync('public/guides/practice-and-troubleshooting.html'), 'missing practice-and-troubleshooting.html');
+assert(readFileSync('public/sitemap.xml', 'utf8').includes('/try-blind-solve.html'), 'sitemap missing try-blind-solve.html');
+assert(readFileSync('public/sitemap.xml', 'utf8').includes('/guides/practice-and-troubleshooting.html'), 'sitemap missing practice page');
 
 const allLetters = [...EDGE_LETTERS, ...CORNER_LETTERS].sort().join();
 const lessonSetups = ['public/guides/solving-edges.html', 'public/guides/solving-corners.html']

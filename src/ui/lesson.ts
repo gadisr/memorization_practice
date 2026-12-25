@@ -5,7 +5,7 @@ import { applyLetter } from '../services/execution-tracker.js';
 import { PARITY_ALGORITHM } from '../services/move-applier.js';
 import { renderCubeDiagram } from './cube-diagram.js';
 import { initializeAnalytics, trackEvent, trackPageView } from '../services/analytics.js';
-import { LESSON_SKILL_LABEL, markLessonComplete, markLessonVisited } from '../services/learning-path.js';
+import { COURSE_LESSONS, LESSON_SKILL_LABEL, markLessonComplete, markLessonVisited } from '../services/learning-path.js';
 import { startMiniSolve, startSkillMap } from './mini-solve.js';
 
 // Lesson pages have no Firebase import map, so do not import firebase-config here.
@@ -53,7 +53,7 @@ function drawAnimations(): void {
 
 function currentLessonNumber(): number | null {
   const label = document.querySelector('.lesson-top span')?.textContent ?? '';
-  const match = label.match(/Lesson\s+(\d+)\s+of\s+8/i);
+  const match = label.match(new RegExp(`Lesson\\s+(\\d+)\\s+of\\s+${COURSE_LESSONS.length}`, 'i'));
   return match ? Number(match[1]) : null;
 }
 
@@ -61,7 +61,7 @@ function showLessonPlace(): void {
   const span = document.querySelector('.lesson-top span');
   const lessonNumber = currentLessonNumber();
   if (!span || !lessonNumber) return;
-  span.textContent = `${LESSON_SKILL_LABEL[lessonNumber]}: Lesson ${lessonNumber} of 8`;
+  span.textContent = `${LESSON_SKILL_LABEL[lessonNumber]}: Lesson ${lessonNumber} of ${COURSE_LESSONS.length}`;
 }
 
 function trackLessonPage(): void {
@@ -79,6 +79,8 @@ function trackLessonPage(): void {
   document.querySelectorAll<HTMLAnchorElement>('.lesson-nav a[rel="next"], [data-finish-course]').forEach(link => {
     link.addEventListener('click', () => {
       markLessonComplete(localStorage, lessonNumber);
+      // The bottom Fundamentals link leaves the intro unfinished unless lesson 1 is marked too
+      if (lessonNumber === 2) markLessonComplete(localStorage, 1);
       if (measurementId) trackEvent('lesson_complete', { lesson: lessonNumber });
     });
   });

@@ -151,7 +151,7 @@
   <script>
     // Fallback for browsers that don't support onload on link tags
     (function() {
-      var link = document.querySelector('link[rel="preload"][href="styles.css"]');
+      var link = document.querySelector('link[rel="preload"][as="style"]');
       if (link && !link.onload) {
         link.rel = 'stylesheet';
       }

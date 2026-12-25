@@ -3,13 +3,13 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Solving edges - Blindfold Course, Lesson 6</title>
+  <title>Executing edges - Blindfold Course, Lesson 7</title>
   <meta name="description" content="Execute edges in blindfolded solving with the Old Pochmann method: setup move, edge swap algorithm and undo, with the full setup table.">
   <meta name="robots" content="index, follow">
   <link rel="canonical" href="https://blindfoldcubing.com/guides/solving-edges.html">
   <meta property="og:type" content="article">
   <meta property="og:url" content="https://blindfoldcubing.com/guides/solving-edges.html">
-  <meta property="og:title" content="Solving edges - Blindfold Course, Lesson 6">
+  <meta property="og:title" content="Executing edges - Blindfold Course, Lesson 7">
   <meta property="og:description" content="Execute edges in blindfolded solving with the Old Pochmann method: setup move, edge swap algorithm and undo, with the full setup table.">
   <meta property="og:image" content="https://blindfoldcubing.com/og-image.svg">
   <link rel="icon" type="image/svg+xml" href="/media/favicon.svg">
@@ -28,15 +28,25 @@
 </head>
 <body>
 <main class="lesson">
-<nav class="lesson-top"><a href="/tutorials">← All lessons</a><span>Execute: Lesson 6 of 8</span></nav>
+<nav class="lesson-top"><a href="/tutorials">← All lessons</a><span>Execution: Lesson 7 of 10</span></nav>
 <header>
-  <h1>Solving edges</h1>
+  <h1>Executing edges</h1>
   <p class="goal"><strong>Goal:</strong> solve any edge letter from your memo without looking.</p>
 </header>
 <section>
+  <h2>Safe execution rules</h2>
+  <ul>
+    <li>Keep white on top and green in front. Never rotate the cube.</li>
+    <li>Execute edges, then parity if needed, then corners.</li>
+    <li>Do one letter at a time, in memo order.</li>
+    <li>Always undo the setup.</li>
+    <li>Never execute a buffer letter: skip <code>b</code>, <code>m</code>, <code>A</code>, <code>E</code> and <code>R</code>.</li>
+  </ul>
+</section>
+<section>
   <h2>The edge swap</h2>
   <p><code>R U R' U' R' F R2 U' R' U' R U R' F'</code></p>
-  <p>It swaps the edge in the buffer <code>b</code> with the edge at <code>d</code>. It also swaps two corners, <code>B</code> and <code>C</code>. Ignore that for now: lesson 7 deals with it.</p>
+  <p>It swaps the edge in the buffer <code>b</code> with the edge at <code>d</code>. It also swaps two corners, <code>B</code> and <code>C</code>. Ignore that for now: lesson 8 deals with it.</p>
   <div class="anim-row">
     <figure data-cube="" data-highlight="b d"><figcaption>Before</figcaption></figure>
     <figure data-cube="" data-edges="d" data-highlight="b d"><figcaption>After one swap</figcaption></figure>
@@ -88,14 +98,14 @@
   <p><strong>With any cube:</strong> from solved, do the letter <code>v</code>. Compare with the picture below, then do <code>v</code> again: the cube is solved again. Repeat with other letters.</p>
   <figure data-cube="" data-edges="v" data-highlight="b v"><figcaption>After doing <code>v</code> once (the <code>B</code> and <code>C</code> corners are swapped too).</figcaption></figure>
   <p>The drill needs a Bluetooth smart cube. A normal cube is enough to practice this lesson.</p>
-  <a class="button" href="/drill?drill=LETTER_EXECUTION&lesson=6">Letter Execution drill</a>
+  <a class="button" href="/drill?drill=LETTER_EXECUTION&lesson=7">Letter Execution drill</a>
 </section>
 <section>
   <h2>Check yourself</h2>
   <details><summary>Which letter needs no setup?</summary><p><code>d</code>: it is already where the swap takes from.</p></details>
   <details><summary>What happens if you forget to undo the setup?</summary><p>The pieces moved by the setup stay displaced. Always say the setup to yourself so you can reverse it.</p></details>
 </section>
-<nav class="lesson-nav"><a rel="prev" href="/guides/improve-visualization-memory.html">← 5. Memorizing</a><a rel="next" href="/guides/solving-corners.html">7. Solving corners and parity →</a></nav>
+<nav class="lesson-nav"><a rel="prev" href="/guides/improve-visualization-memory.html">← 6. Memorization</a><a rel="next" href="/guides/solving-corners.html">8. Parity and corners →</a></nav>
 </main>
 </body>
 </html>

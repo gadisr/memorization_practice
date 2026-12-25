@@ -4,10 +4,13 @@ Simple HTTP server for BLD Memory Trainer development.
 Run: python serve.py
 """
 
+import hashlib
 import http.server
-import socketserver
 import os
+import re
+import socketserver
 import sys
+from urllib.parse import unquote, urljoin, urlsplit
 
 # Force unbuffered output for Docker logs
 sys.stdout.reconfigure(line_buffering=True)
@@ -15,59 +18,145 @@ sys.stderr.reconfigure(line_buffering=True)
 
 PORT = int(os.environ.get('PORT', '3000'))
 DIRECTORY = "."
+ROOT = os.path.dirname(os.path.abspath(__file__))
+
+# HTML is rewritten so these files load from /v/<version>/..., which can be cached for a year.
+VERSIONED_CSS = ('styles.css', 'course.css')
+VERSION_PREFIX = re.compile(r'^/v/[^/]+/')
+ASSET_REF = re.compile(r'\b(src|href)=(["\'])([^"\']+)\2', re.IGNORECASE)
+
+
+def asset_files():
+    """Compiled scripts and the two course stylesheets, relative to the project root."""
+    files = [f'public/{name}' for name in VERSIONED_CSS]
+    for folder, _, names in os.walk(os.path.join(ROOT, 'dist')):
+        for name in names:
+            if name.endswith('.js'):
+                files.append(os.path.relpath(os.path.join(folder, name), ROOT))
+    return sorted(files)
+
+
+def asset_version():
+    digest = hashlib.sha1()
+    for relative in asset_files():
+        path = os.path.join(ROOT, relative)
+        try:
+            stat = os.stat(path)
+        except FileNotFoundError:
+            continue
+        digest.update(f'{relative}:{stat.st_size}:{stat.st_mtime_ns}\n'.encode())
+    return digest.hexdigest()[:12]
+
+
+def versioned_asset_path(page_path, reference):
+    """Absolute path of a versioned asset, or None if this reference is not one."""
+    parts = urlsplit(reference)
+    if parts.scheme or parts.netloc or not parts.path:
+        return None
+    # A scheme is required: urljoin('/', '../dist/app.js') drops the leading slash
+    absolute = urlsplit(urljoin('http://local' + page_path, parts.path)).path
+    name = absolute.rsplit('/', 1)[-1]
+    is_css = absolute.count('/') == 1 and name in VERSIONED_CSS
+    is_script = absolute.startswith('/dist/') and absolute.endswith('.js')
+    if not (is_css or is_script):
+        return None
+    return absolute
+
+
+def rewrite_asset_urls(content, page_path, version):
+    def replace(match):
+        attribute, quote, reference = match.group(1), match.group(2), match.group(3)
+        absolute = versioned_asset_path(page_path, reference)
+        if not absolute:
+            return match.group(0)
+        return f'{attribute}={quote}/v/{version}{absolute}{quote}'
+
+    return ASSET_REF.sub(replace, content)
+
 
 class MyHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=DIRECTORY, **kwargs)
-    
+
     def log_message(self, format, *args):
         """Override to ensure logs are flushed immediately"""
         message = format % args
         print(f"[{self.log_date_time_string()}] {message}", flush=True)
-    
+
+    def _request_path(self):
+        path = unquote(urlsplit(self.path).path)
+        return VERSION_PREFIX.sub('/', path, count=1)
+
+    def _is_versioned_request(self):
+        if getattr(self, 'versioned_request', False):
+            return True
+        return VERSION_PREFIX.match(unquote(urlsplit(self.path).path)) is not None
+
+    def translate_path(self, path):
+        path_only, separator, query = path.partition('?')
+        stripped = VERSION_PREFIX.sub('/', path_only, count=1)
+        return super().translate_path(stripped + separator + query)
+
     def end_headers(self):
         # Allow ES modules
         self.send_header('Access-Control-Allow-Origin', '*')
+        path_lower = self._request_path().lower()
         # Serve .ts files with JavaScript MIME type for development
-        if self.path.endswith('.ts'):
+        if path_lower.endswith('.ts'):
             self.send_header('Content-Type', 'application/javascript')
         # Serve XML files with proper MIME type for SEO
-        elif self.path.endswith('.xml'):
+        elif path_lower.endswith('.xml'):
             self.send_header('Content-Type', 'application/xml; charset=utf-8')
         # Serve TXT files with proper MIME type for SEO
-        elif self.path.endswith('.txt'):
+        elif path_lower.endswith('.txt'):
             self.send_header('Content-Type', 'text/plain; charset=utf-8')
-        
+
         # Performance optimizations: Cache headers and compression hints
-        path_lower = self.path.lower()
-        if any(path_lower.endswith(ext) for ext in ['.js', '.css', '.png', '.jpg', '.jpeg', '.svg', '.woff', '.woff2', '.ico']):
+        if path_lower.endswith(('.js', '.css')):
+            if self._is_versioned_request():
+                self.send_header('Cache-Control', 'public, max-age=31536000, immutable')
+            else:
+                # Unversioned URLs must be rechecked, or a deploy can leave old scripts in place
+                self.send_header('Cache-Control', 'no-cache')
+        elif path_lower.endswith(('.png', '.jpg', '.jpeg', '.svg', '.woff', '.woff2', '.ico')):
             # Cache static assets for 1 year
             self.send_header('Cache-Control', 'public, max-age=31536000, immutable')
         elif path_lower.endswith('.html'):
             # Cache HTML for shorter period, allow revalidation
             self.send_header('Cache-Control', 'public, max-age=3600, must-revalidate')
-        
+
         # Compression hint (actual compression would need middleware)
-        if any(path_lower.endswith(ext) for ext in ['.js', '.css', '.html', '.json', '.xml']):
+        if path_lower.endswith(('.js', '.css', '.html', '.json', '.xml')):
             self.send_header('Vary', 'Accept-Encoding')
-        
+
         super().end_headers()
-    
+
     def do_GET(self):
         # Handle API routes - let them through (they should be handled by backend)
         if self.path.startswith('/api/') or self.path.startswith('/health'):
             super().do_GET()
             return
-        
+
+        query = ''
+        if '?' in self.path:
+            self.path, query = self.path.split('?', 1)
+            query = '?' + query
+
+        self.versioned_request = self._is_versioned_request()
+        if self.versioned_request:
+            self.path = VERSION_PREFIX.sub('/', self.path, count=1)
+
         # Redirect root and /index.html to the SPA, keeping ?route= and other query params
-        request_path = self.path.split('?', 1)[0]
+        request_path = self.path
+        page_path = request_path
         if request_path in ('/', '/public/', '/public/index.html', '/index.html'):
             self.path = '/public/index.html'
-        
+            page_path = '/'
+
         # Check if the requested path exists as a file
         resolved_path = self.translate_path(self.path)
         path_exists = os.path.exists(resolved_path) and os.path.isfile(resolved_path)
-        
+
         # Fallback for assets under /public
         if not path_exists:
             fallback_path = f'/public{self.path}'
@@ -75,27 +164,30 @@ class MyHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
             if os.path.exists(fallback_resolved) and os.path.isfile(fallback_resolved):
                 self.path = fallback_path
                 path_exists = True
-        
+
         # If path doesn't exist and it's not a static file request, serve index.html for SPA routing
         if not path_exists and not any(self.path.endswith(ext) for ext in ['.js', '.css', '.png', '.jpg', '.jpeg', '.gif', '.ico', '.svg', '.woff', '.woff2', '.ttf', '.eot', '.json', '.xml', '.txt']):
             # This is likely an SPA route - serve index.html
             self.path = '/public/index.html'
-        
+            page_path = '/'
+
         # Check if this is an HTML file that needs API base URL injection
         if self.path.endswith('.html') or self.path == '/public/index.html':
             # Get the API base URL from environment variable
             api_base_url = os.environ.get('API_BASE_URL', 'http://localhost:8000/api/v1')
-            
+
             # Read the HTML file
             file_path = 'public/index.html' if self.path == '/public/index.html' else self.path.lstrip('/')
-            
+
             try:
                 with open(file_path, 'r', encoding='utf-8') as f:
                     content = f.read()
-                
+
+                content = rewrite_asset_urls(content, page_path, asset_version())
+
                 # Inject the API base URL script
                 script_tag = f'<script>window.API_BASE_URL = "{api_base_url}";</script>'
-                
+
                 # Insert the script tag before the closing head tag or at the beginning of body
                 if '</head>' in content:
                     content = content.replace('</head>', f'{script_tag}\n</head>')
@@ -103,25 +195,32 @@ class MyHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
                     content = content.replace('<body>', f'<body>\n{script_tag}')
                 else:
                     content = f'{script_tag}\n{content}'
-                
+
                 # Send the modified content
                 self.send_response(200)
                 self.send_header('Content-Type', 'text/html; charset=utf-8')
                 self.end_headers()
                 self.wfile.write(content.encode('utf-8'))
                 return
-                
+
             except FileNotFoundError:
                 # If file not found, fall back to default behavior
                 pass
-        
+
+        self.path = self.path + query
         # For all other files, use the default behavior
         super().do_GET()
 
+
+class ThreadingServer(socketserver.ThreadingTCPServer):
+    daemon_threads = True
+    allow_reuse_address = True
+
+
 if __name__ == "__main__":
-    os.chdir(os.path.dirname(os.path.abspath(__file__)))
-    
-    with socketserver.TCPServer(("", PORT), MyHTTPRequestHandler) as httpd:
+    os.chdir(ROOT)
+
+    with ThreadingServer(("", PORT), MyHTTPRequestHandler) as httpd:
         print("🧠 BLD Memory Trainer development server running...", flush=True)
         print(f"📍 Server listening on port {PORT}", flush=True)
         print(f"📍 Serving files from: {os.getcwd()}", flush=True)
@@ -130,5 +229,3 @@ if __name__ == "__main__":
             httpd.serve_forever()
         except KeyboardInterrupt:
             print("\n🛑 Server stopped by user", flush=True)
-
-

@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
 import {
+  COURSE_PROGRESS_KEY,
   DRILL_CTA_LABEL,
+  FIRST_SOLVE_LESSON,
+  LEGACY_COURSE_PROGRESS_KEY,
+  PRACTICE_LESSON,
   SKILL_LESSONS,
   START_LEARNING_LABEL,
   getContinueLesson,
@@ -9,7 +13,9 @@ import {
   markLessonComplete,
   markLessonVisited,
   markSkillKnown,
+  migrateLegacyCourseProgress,
   parseCourseProgress,
+  readCourseProgress,
   skippedLessonNumbers,
   startCourse,
   unmarkSkillKnown,
@@ -26,9 +32,9 @@ function memoryStore(initial: Record<string, string> = {}): KeyValueStore {
   };
 }
 
-assert.deepEqual(SKILL_LESSONS.read, [2, 3, 4]);
-assert.deepEqual(SKILL_LESSONS.remember, [5]);
-assert.deepEqual(SKILL_LESSONS.execute, [6, 7]);
+assert.deepEqual(SKILL_LESSONS.read, [3, 4, 5]);
+assert.deepEqual(SKILL_LESSONS.remember, [6]);
+assert.deepEqual(SKILL_LESSONS.execute, [7, 8]);
 
 assert.equal(getHomeStartCta(0, 0, parseCourseProgress(null)).label, START_LEARNING_LABEL);
 assert.equal(getHomeStartCta(0, 0, parseCourseProgress(null)).kind, 'learn');
@@ -38,43 +44,82 @@ assert.equal(getHomeStartCta(0, 1, parseCourseProgress(null)).kind, 'drills');
 
 const store = memoryStore();
 startCourse(store);
-assert.equal(getHomeStartCta(0, 0, JSON.parse(store.getItem('bld_course_progress')!)).label, 'Continue: 1. How blind solving works');
+assert.equal(getHomeStartCta(0, 0, readCourseProgress(store)).label, 'Continue: 1. Introduction');
+assert.equal(store.getItem(LEGACY_COURSE_PROGRESS_KEY), null);
 
 markLessonComplete(store, 1);
 markLessonVisited(store, 2);
-assert.equal(getContinueLesson(JSON.parse(store.getItem('bld_course_progress')!))?.number, 2);
+assert.equal(getContinueLesson(readCourseProgress(store))?.number, 2);
 markLessonVisited(store, 3);
-assert.equal(getContinueLesson(JSON.parse(store.getItem('bld_course_progress')!))?.number, 3);
-assert.equal(JSON.parse(store.getItem('bld_course_progress')!).completedLessons.includes(2), false);
+assert.equal(getContinueLesson(readCourseProgress(store))?.number, 3);
+assert.equal(readCourseProgress(store).completedLessons.includes(2), false);
 
 const readStore = memoryStore();
 startCourse(readStore);
 markSkillKnown(readStore, 'read');
-assert.deepEqual(JSON.parse(readStore.getItem('bld_course_progress')!).completedLessons, []);
-assert.deepEqual(skippedLessonNumbers(JSON.parse(readStore.getItem('bld_course_progress')!)), [2, 3, 4]);
-assert.equal(getContinueLesson(JSON.parse(readStore.getItem('bld_course_progress')!))?.number, 1);
+assert.deepEqual(readCourseProgress(readStore).completedLessons, []);
+assert.deepEqual(skippedLessonNumbers(readCourseProgress(readStore)), [3, 4, 5]);
+assert.equal(getContinueLesson(readCourseProgress(readStore))?.number, 1);
 markLessonComplete(readStore, 1);
-assert.equal(getHomeStartCta(0, 0, JSON.parse(readStore.getItem('bld_course_progress')!)).href, '/guides/improve-visualization-memory.html');
+markLessonComplete(readStore, 2);
+assert.equal(getHomeStartCta(0, 0, readCourseProgress(readStore)).href, '/guides/improve-visualization-memory.html');
 unmarkSkillKnown(readStore, 'read');
-assert.equal(getContinueLesson(JSON.parse(readStore.getItem('bld_course_progress')!))?.number, 2);
+assert.equal(getContinueLesson(readCourseProgress(readStore))?.number, 3);
 
-const migrated = parseCourseProgress(JSON.stringify({
+const migrated = migrateLegacyCourseProgress(JSON.stringify({
   started: true,
   completedLessons: [1, 2, 3, 4],
-  knownSkills: ['read']
+  knownSkills: ['read'],
+  lastVisitedLesson: 4
 }));
-assert.deepEqual(migrated.completedLessons, [1]);
-assert.deepEqual(skippedLessonNumbers(migrated), [2, 3, 4]);
+assert.deepEqual(migrated.completedLessons, [1, 2]);
+assert.equal(migrated.lastVisitedLesson, 5);
+assert.deepEqual(skippedLessonNumbers(migrated), [3, 4, 5]);
+
+const legacyStore = memoryStore({
+  [LEGACY_COURSE_PROGRESS_KEY]: JSON.stringify({
+    started: true,
+    completedLessons: [1, 2, 3],
+    knownSkills: [],
+    lastVisitedLesson: 4
+  })
+});
+const converted = readCourseProgress(legacyStore);
+assert.deepEqual(converted.completedLessons, [1, 2, 3, 4]);
+assert.equal(converted.lastVisitedLesson, 5);
+assert.ok(legacyStore.getItem(COURSE_PROGRESS_KEY));
+
+legacyStore.setItem(LEGACY_COURSE_PROGRESS_KEY, JSON.stringify({
+  started: true,
+  completedLessons: [1, 2, 3, 4, 5, 6, 7, 8],
+  knownSkills: [],
+  lastVisitedLesson: 8
+}));
+assert.deepEqual(readCourseProgress(legacyStore).completedLessons, [1, 2, 3, 4]);
+assert.equal(readCourseProgress(legacyStore).lastVisitedLesson, 5);
+
+const alreadyCurrent = parseCourseProgress(JSON.stringify({
+  started: true,
+  completedLessons: [1, 2, 3],
+  knownSkills: [],
+  lastVisitedLesson: 3
+}));
+assert.deepEqual(alreadyCurrent.completedLessons, [1, 2, 3]);
+assert.equal(alreadyCurrent.lastVisitedLesson, 3);
 
 const allSkills = memoryStore();
 markSkillKnown(allSkills, 'read');
 markSkillKnown(allSkills, 'remember');
 markSkillKnown(allSkills, 'execute');
 markLessonComplete(allSkills, 1);
-assert.equal(getContinueLesson(JSON.parse(allSkills.getItem('bld_course_progress')!))?.number, 8);
+markLessonComplete(allSkills, 2);
+assert.equal(getContinueLesson(readCourseProgress(allSkills))?.number, 9);
 
-markLessonComplete(store, 8);
-assert.equal(getHomeStartCta(0, 0, JSON.parse(store.getItem('bld_course_progress')!)).kind, 'drills');
+markLessonComplete(store, FIRST_SOLVE_LESSON);
+assert.equal(getHomeStartCta(0, 0, readCourseProgress(store)).label, 'Continue: 10. Practice and troubleshooting');
+assert.equal(getHomeStartCta(0, 0, readCourseProgress(store)).href, '/guides/practice-and-troubleshooting.html');
+markLessonComplete(store, PRACTICE_LESSON);
+assert.equal(getHomeStartCta(0, 0, readCourseProgress(store)).kind, 'drills');
 
 assert.deepEqual(
   keepUnmigrated([{ id: 'a' }, { id: 'b' }], ['a']),

@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Try a tiny blind solve - Blindfold Course, Lesson 2</title>
+  <meta name="description" content="Try a tiny blindfolded solve: trace two edge letters, remember one picture, then recall the letters and watch the swaps.">
+  <meta name="robots" content="index, follow">
+  <link rel="canonical" href="https://blindfoldcubing.com/try-blind-solve.html">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://blindfoldcubing.com/try-blind-solve.html">
+  <meta property="og:title" content="Try a tiny blind solve - Blindfold Course, Lesson 2">
+  <meta property="og:description" content="Try a tiny blindfolded solve: trace two edge letters, remember one picture, then recall the letters and watch the swaps.">
+  <meta property="og:image" content="https://blindfoldcubing.com/og-image.svg">
+  <link rel="icon" type="image/svg+xml" href="/media/favicon.svg">
+  <link rel="icon" type="image/png" href="/media/favicon.png">
+  <meta name="theme-color" content="#667eea">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://blindfoldcubing.com" },
+      { "@type": "ListItem", "position": 2, "name": "Try a tiny blind solve", "item": "https://blindfoldcubing.com/try-blind-solve.html" }
+    ]
+  }
+  </script>
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-0S54NJRN55"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-0S54NJRN55', { send_page_view: false });
+  </script>
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/course.css">
+  <script type="module" src="/dist/ui/lesson.js"></script>
+</head>
+<body>
+<main class="lesson">
+<nav class="lesson-top"><a href="/tutorials">← All lessons</a><span>Try it: Lesson 2 of 10</span></nav>
+<header>
+  <h1>Try a tiny blind solve</h1>
+  <p class="goal"><strong>Goal:</strong> feel the three phases on a cube with only three edges out of place.</p>
+</header>
+<section id="mini-solve" data-phase="read">
+  <h2>Your cube</h2>
+  <p>This cube has only three edges out of place. The outlined stickers are the two sides of the piece you are looking at. Letters are shown so you can read the places; you do not need to know them yet.</p>
+  <p id="mini-solve-prompt"></p>
+  <div id="mini-solve-cube" class="mini-solve-cube"></div>
+  <p id="mini-solve-memo-row">Memo: <code id="mini-solve-memo"></code></p>
+  <div id="mini-solve-remember" class="hidden">
+    <p id="mini-solve-picture">Picture: a viking with a hat.</p>
+    <button type="button" id="mini-solve-remembered" class="button">I have the picture</button>
+  </div>
+  <form id="mini-solve-execute-form" class="hidden">
+    <label for="mini-solve-answer">Letters from memory</label>
+    <input id="mini-solve-answer" name="letters" autocomplete="off" maxlength="8">
+    <button type="submit" class="button">Solve from memory</button>
+  </form>
+  <div id="mini-solve-hints" class="hidden">
+    <button type="button" id="mini-solve-hint-picture" class="button">Show the picture</button>
+    <button type="button" id="mini-solve-hint-letters" class="button hidden">Reveal the letters</button>
+  </div>
+  <button type="button" id="mini-solve-apply-swap" class="button hidden">Apply the first swap</button>
+  <button type="button" id="mini-solve-other-pair" class="button hidden">Try a different pair</button>
+  <p id="mini-solve-feedback" role="status"></p>
+</section>
+<section id="skill-map">
+  <h2>What the course teaches</h2>
+  <p>You can solve a cube with your eyes open. That stays the starting point. The rest of the course teaches four skills.</p>
+  <div class="skill-row">
+    <h3>Tracing</h3>
+    <p>Turn the scramble into letters. Method: Speffz letters and tracing cycles. Practice: notation drills, then tracing drills. Move on when you can name a sticker and follow a short cycle.</p>
+    <button type="button" class="button" data-mark-skill="read">Skip lessons 3–5: I can already trace letters</button>
+  </div>
+  <div class="skill-row">
+    <h3>Memorization</h3>
+    <p>Hold about 20 letters in order. Method: pairs, one fixed picture per pair, then a story. Practice: Flash Pairs, then the memorization drills. Move on when you can recall a short list in order.</p>
+    <button type="button" class="button" data-mark-skill="remember">Skip lesson 6: I can already memorize</button>
+  </div>
+  <div class="skill-row">
+    <h3>Execution</h3>
+    <p>Solve each letter without looking. Method: setup, swap, undo, plus parity. Practice: any cube; the smart cube drill is optional. Move on when you can do one letter from memory.</p>
+    <button type="button" class="button" data-mark-skill="execute">Skip lessons 7–8: I can already execute</button>
+  </div>
+  <div class="skill-row">
+    <h3>First solve</h3>
+    <p>A full solve, first with your eyes open, then blind. Lesson 9 walks through that.</p>
+  </div>
+  <a id="skill-map-next" class="button" href="/lettering-system.html">Start with lesson 3: Fundamentals</a>
+</section>
+<nav class="lesson-nav"><a rel="prev" href="/intro.html">← 1. Introduction</a><a rel="next" href="/lettering-system.html">3. Fundamentals →</a></nav>
+</main>
+</body>
+</html>
