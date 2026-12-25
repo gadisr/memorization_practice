@@ -1,0 +1,69 @@
+import { test, expect } from '@playwright/test';
+
+const notationSession = {
+  id: 'seeded-notation',
+  date: new Date().toISOString(),
+  drillType: 'EDGE_NOTATION_DRILL',
+  attempts: [],
+  totalPieces: 24,
+  correctCount: 12,
+  accuracy: 50,
+  averageTime: 0.8
+};
+
+test.describe('Onboarding polish', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => {
+      if (window.sessionStorage.getItem('pw-storage-ready')) return;
+      window.localStorage.clear();
+      window.sessionStorage.clear();
+      window.sessionStorage.setItem('pw-storage-ready', '1');
+    });
+  });
+
+  test('direct /drill shows a first-drill hint only for new visitors', async ({ page }) => {
+    await page.goto('/drill');
+    await expect(page.locator('#first-drill-hint')).toBeVisible();
+    await expect(page.locator('#first-drill-hint')).toContainText('lesson 3: Fundamentals');
+    await expect(page.locator('#first-drill-hint a').nth(1)).toHaveAttribute(
+      'href',
+      '/drill?drill=EDGE_NOTATION_DRILL&lesson=3&count=5'
+    );
+
+    await page.goto('/drill?drill=EDGE_NOTATION_DRILL');
+    await expect(page.locator('#setup-screen')).not.toHaveClass(/hidden/);
+    await expect(page.locator('#first-drill-hint')).toBeHidden();
+  });
+
+  test('returning visitors with saved sessions do not see the first-drill hint', async ({ page }) => {
+    await page.addInitScript((session) => {
+      window.localStorage.setItem(`bld_notation_session_${session.id}`, JSON.stringify(session));
+    }, notationSession);
+    await page.goto('/drill');
+    await expect(page.locator('#setup-screen')).not.toHaveClass(/hidden/);
+    await expect(page.locator('#first-drill-hint')).toBeHidden();
+  });
+
+  test('stats page shows the sync banner and keeps it dismissed', async ({ page }) => {
+    await page.addInitScript((session) => {
+      window.localStorage.setItem(`bld_notation_session_${session.id}`, JSON.stringify(session));
+    }, notationSession);
+
+    await page.goto('/stats');
+    const banner = page.locator('#stats-registration-prompt-container');
+    await expect(banner).toBeVisible();
+    await expect(banner).toContainText('Sign in to sync across devices');
+    await banner.locator('.registration-close-btn').click();
+    await expect(banner).toBeHidden();
+
+    await page.goto('/stats');
+    await expect(page.locator('#stats-registration-prompt-container')).toBeHidden();
+    await page.goto('/');
+    await expect(page.locator('#registration-prompt-container')).toBeHidden();
+  });
+
+  test('app footer labels the intro page Introduction', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.locator('#main-footer a[href="intro.html"]')).toHaveText('Introduction');
+  });
+});

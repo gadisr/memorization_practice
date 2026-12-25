@@ -32,6 +32,7 @@
 <header>
   <h1>Executing edges</h1>
   <p class="goal"><strong>Goal:</strong> solve any edge letter from your memo without looking.</p>
+  <p>Need a reminder of the moves? See the <a href="/intro.html#move-notation">move reminder in lesson 1</a>.</p>
 </header>
 <section>
   <h2>Safe execution rules</h2>
@@ -48,8 +49,8 @@
   <p><code>R U R' U' R' F R2 U' R' U' R U R' F'</code></p>
   <p>It swaps the edge in the buffer <code>b</code> with the edge at <code>d</code>. It also swaps two corners, <code>B</code> and <code>C</code>. Ignore that for now: lesson 8 deals with it.</p>
   <div class="anim-row">
-    <figure data-cube="" data-highlight="b d"><figcaption>Before</figcaption></figure>
-    <figure data-cube="" data-edges="d" data-highlight="b d"><figcaption>After one swap</figcaption></figure>
+    <figure data-cube="" data-highlight="b m d e"><figcaption>Before. Both stickers of the buffer edge (<code>b</code> and <code>m</code>) and the target edge (<code>d</code> and <code>e</code>) are outlined.</figcaption></figure>
+    <figure data-cube="" data-edges="d" data-highlight="b m d e"><figcaption>After one swap. The pieces that sat at <code>b</code>/<code>m</code> and <code>d</code>/<code>e</code> have traded places. The two swapped corners are not outlined.</figcaption></figure>
   </div>
   <div class="anim-row"><figure><div class="cube-anim" data-moves="R U R' U' R' F R2 U' R' U' R U R' F'"></div><figcaption>Play or step through the swap.</figcaption></figure></div>
 </section>
@@ -96,7 +97,7 @@
 <section>
   <h2>Practice</h2>
   <p><strong>With any cube:</strong> from solved, do the letter <code>v</code>. Compare with the picture below, then do <code>v</code> again: the cube is solved again. Repeat with other letters.</p>
-  <figure data-cube="" data-edges="v" data-highlight="b v"><figcaption>After doing <code>v</code> once (the <code>B</code> and <code>C</code> corners are swapped too).</figcaption></figure>
+  <figure data-cube="" data-edges="v" data-highlight="b m v o"><figcaption>After doing <code>v</code> once. The buffer edge (<code>b</code>/<code>m</code>) and the <code>v</code>/<code>o</code> edge have traded places. The <code>B</code> and <code>C</code> corners are swapped too.</figcaption></figure>
   <p>The drill needs a Bluetooth smart cube. A normal cube is enough to practice this lesson.</p>
   <a class="button" href="/drill?drill=LETTER_EXECUTION&lesson=7">Letter Execution drill</a>
 </section>

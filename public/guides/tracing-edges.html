@@ -44,11 +44,12 @@
 <section data-example-scramble="F R2 B D' F' B'">
   <h2>Worked example</h2>
   <p>Start with a solved cube, white up and green front, and scramble it: <code>F R2 B D' F' B'</code></p>
+  <div class="anim-row"><figure><div class="cube-anim" data-moves="F R2 B D' F' B'"></div><figcaption>Play the scramble from a solved cube.</figcaption></figure></div>
   <h3>First cycle, from the buffer</h3>
   <figure data-cube="F R2 B D' F' B'" data-highlight="b" data-steps="v h x p"><figcaption>The numbers show the order the letters are written. The outlined <code>b</code> is where you start.</figcaption></figure>
   <div class="table-scroll"><table><tr><th>Look at</th><th>Colors there (that sticker first)</th><th>Result</th></tr><tr><td><code>b</code></td><td>yellow / red</td><td>write <code>v</code></td></tr><tr><td><code>v</code></td><td>orange / blue</td><td>write <code>h</code></td></tr><tr><td><code>h</code></td><td>yellow / orange</td><td>write <code>x</code></td></tr><tr><td><code>x</code></td><td>red / green</td><td>write <code>p</code></td></tr></table></div>
   <p>At <code>p</code> you find white / red: that is the buffer piece, so the first cycle ends. So far: <code>v h x p</code>.</p>
-  <h3>Circuit breaking: start a new cycle</h3>
+  <h3>Start a new cycle (circuit breaking)</h3>
   <p>Some edges are still not home and not visited. This is called <strong>circuit breaking</strong>: pick one of them, here <code>c</code>. This time <strong>write the starting letter</strong>, follow the pieces, and <strong>write the letter that brings you back</strong> to the same piece.</p>
   <figure data-cube="F R2 B D' F' B'" data-steps="c n"><figcaption>The second cycle runs through two edge pieces.</figcaption></figure>
   <p>Write <code>c</code> to start, then:</p>

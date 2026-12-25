@@ -19,6 +19,7 @@ import { formatDrillName } from './utils/drill-name-formatter.js';
 import {
   showScreen,
   renderSetupScreen,
+  renderRegistrationPrompt,
   updateDrillDescription,
   renderSessionScreen,
   renderRatingScreen,
@@ -94,6 +95,8 @@ let currentTimer = 0;
 let currentPieceIndex = 0;
 let currentNotationTimer = 0;
 let timerInterval: number | null = null;
+let isNotationSubmitting = false;
+let notationAdvanceTimeout: number | null = null;
 
 // Tracing drill state
 let tracingRenderer: TracingRenderer | null = null;
@@ -465,7 +468,7 @@ function setupHomeDashboardListeners(): void {
     }
     
     // Registration signup button
-    if (target.id === 'registration-signup-btn' || target.closest('#registration-signup-btn')) {
+    if (target.classList.contains('registration-signup-btn') || target.closest('.registration-signup-btn')) {
       e.preventDefault();
       handleRegistrationSignup();
     }
@@ -547,6 +550,7 @@ async function loadAndRenderStatsPage(): Promise<void> {
     // Render Stats Page (refreshAuthUI is already called by showScreen, but we call it again to be safe)
     renderStatsPage(sessions, notationSessions);
     await applyStatsTimeRange('30');
+    updateStatsRegistrationPrompt(sessions.length, notationSessions.length);
     
     // Ensure auth UI is refreshed after screen is shown and DOM is ready
     setTimeout(() => {
@@ -559,6 +563,7 @@ async function loadAndRenderStatsPage(): Promise<void> {
     statsPageSessions = [];
     statsPageNotationSessions = [];
     renderStatsPage([], []);
+    updateStatsRegistrationPrompt(0, 0);
     await applyStatsTimeRange('30');
     setTimeout(() => {
       refreshAuthUI();
@@ -604,6 +609,7 @@ function setupRoutes(): void {
     renderSetupScreen(configs);
     showScreen('setup-screen');
     selectDrillFromUrl();
+    await updateFirstDrillHint();
   });
 
   // Playground route
@@ -656,6 +662,32 @@ async function handleHomeStartCta(): Promise<void> {
     return;
   }
   router.navigate('/drill');
+}
+
+async function updateFirstDrillHint(): Promise<void> {
+  const hint = document.getElementById('first-drill-hint');
+  if (!hint) return;
+
+  const requested = new URLSearchParams(window.location.search).get('drill');
+  if (requested) {
+    hint.classList.add('hidden');
+    return;
+  }
+
+  const sessions = await getAllSessions();
+  const notationSessions = await getAllNotationSessions();
+  hint.classList.toggle('hidden', sessions.length > 0 || notationSessions.length > 0);
+}
+
+function updateStatsRegistrationPrompt(sessionCount: number, notationSessionCount: number): void {
+  const container = document.getElementById('stats-registration-prompt-container');
+  if (!container) return;
+
+  if (!getAuthState().isAuthenticated && (sessionCount > 0 || notationSessionCount > 0)) {
+    renderRegistrationPrompt('stats-registration-prompt-container');
+    return;
+  }
+  container.classList.add('hidden');
 }
 
 /** Lessons link to /drill?drill=<type>&lesson=<n> to open the matching drill */
@@ -1095,6 +1127,8 @@ async function handleStartNotationSession(
       persist: options.persist ?? (count ? false : true)
     });
     currentPieceIndex = 0;
+    isNotationSubmitting = false;
+    clearNotationAdvanceTimeout();
     
     // Track training session start
     trackEvent('training_session_start', {
@@ -1441,6 +1475,8 @@ function displayCurrentPiece(): void {
     renderCornerSquares((piece as CornerPiece).colors);
   }
   
+  isNotationSubmitting = false;
+
   // Clear input and focus
   const input = document.getElementById('notation-input') as HTMLInputElement;
   if (input) {
@@ -1480,7 +1516,16 @@ function updateTimerDisplay(): void {
   }
 }
 
+function clearNotationAdvanceTimeout(): void {
+  if (notationAdvanceTimeout !== null) {
+    clearTimeout(notationAdvanceTimeout);
+    notationAdvanceTimeout = null;
+  }
+}
+
 async function handleNotationSubmit(): Promise<void> {
+  if (isNotationSubmitting) return;
+
   const session = getActiveNotationSession();
   if (!session) return;
   
@@ -1489,6 +1534,9 @@ async function handleNotationSubmit(): Promise<void> {
   
   const input = document.getElementById('notation-input') as HTMLInputElement;
   const userAnswer = input?.value.trim() || '';
+  if (!userAnswer) return;
+
+  isNotationSubmitting = true;
   
   // Stop timer
   if (timerInterval) {
@@ -1508,6 +1556,7 @@ async function handleNotationSubmit(): Promise<void> {
   } catch (error) {
     console.error('Error validating answer:', error);
     showNotification('Error validating answer', 'error');
+    isNotationSubmitting = false;
     return;
   }
   
@@ -1542,7 +1591,9 @@ async function handleNotationSubmit(): Promise<void> {
   }
   
   // Wait 1 second, then show next piece or results
-  setTimeout(() => {
+  clearNotationAdvanceTimeout();
+  notationAdvanceTimeout = window.setTimeout(() => {
+    notationAdvanceTimeout = null;
     currentPieceIndex++;
     
     if (currentPieceIndex < session.totalPieces) {
@@ -1593,6 +1644,9 @@ function showNotationLessonActions(session: NotationSessionData): void {
 function showNotationResults(): void {
   const session = getActiveNotationSession();
   if (!session) return;
+
+  isNotationSubmitting = false;
+  clearNotationAdvanceTimeout();
   
   // Stop any running timer
   if (timerInterval) {
@@ -1684,6 +1738,8 @@ async function retryNotationMistakes(): Promise<void> {
 
 function handleDiscardNotation(): void {
   if (confirm('Are you sure you want to discard this notation training session?')) {
+    isNotationSubmitting = false;
+    clearNotationAdvanceTimeout();
     cancelNotationSession();
     router.navigate('/drill');
     clearKeyboardCallbacks();
@@ -1696,6 +1752,8 @@ function handleCancelNotation(): void {
       clearInterval(timerInterval);
       timerInterval = null;
     }
+    isNotationSubmitting = false;
+    clearNotationAdvanceTimeout();
     cancelNotationSession();
     router.navigate('/drill');
     clearKeyboardCallbacks();

@@ -7,7 +7,7 @@ import { getQualityScaleLabel, getQualityScaleMax } from '../services/quality-ad
 import { formatTime } from '../services/timer.js';
 import { isOrderRequired } from '../services/recall-validator.js';
 import { formatDrillName } from '../utils/drill-name-formatter.js';
-import { calculateUserStats, UserStats, getUnderPracticedDrills } from '../services/stats-calculator.js';
+import { calculateUserStats, calculateDrillGroupStats, UserStats, getUnderPracticedDrills } from '../services/stats-calculator.js';
 import { calculateUserPercentiles, getPerformanceBadge, generateValueIndicators, formatPercentile, compareToAverage, PopulationStats } from '../services/population-stats-service.js';
 import { getAllDrillConfigs, isSmartCubeDrill } from '../config/drill-config.js';
 import { getAuthState } from '../services/auth-service.js';
@@ -555,26 +555,32 @@ function renderStatsPageSessionsTable(
   }
 }
 
+function renderStatsGroupCards(
+  prefix: 'solve' | 'notation',
+  items: { averageTime: number; accuracy: number }[]
+): void {
+  const group = calculateDrillGroupStats(items);
+  const hasData = group.sessionCount > 0;
+  const avgTimeEl = document.getElementById(`${prefix}-avg-time`);
+  const accuracyEl = document.getElementById(`${prefix}-accuracy`);
+  const bestTimeEl = document.getElementById(`${prefix}-best-time`);
+  const sessionsEl = document.getElementById(`${prefix}-sessions`);
+
+  if (avgTimeEl) avgTimeEl.textContent = hasData ? formatTime(group.avgTime) : 'N/A';
+  if (accuracyEl) accuracyEl.textContent = hasData ? `${group.avgAccuracy.toFixed(1)}%` : 'N/A';
+  if (bestTimeEl) bestTimeEl.textContent = hasData ? formatTime(group.bestTime) : 'N/A';
+  if (sessionsEl) sessionsEl.textContent = group.sessionCount.toString();
+}
+
 export function renderDashboardStats(sessions: SessionData[], notationSessions: any[] = []): void {
-  const userStats = calculateUserStats(sessions, notationSessions);
-
-  const avgSolveTimeEl = document.getElementById('avg-solve-time');
-  const successRateEl = document.getElementById('success-rate');
-  const bestTimeEl = document.getElementById('best-time');
-  const totalSessionsEl = document.getElementById('total-sessions');
-  const totalPairsEl = document.getElementById('total-pairs');
-  const avgAccuracyEl = document.getElementById('avg-accuracy');
-  const avgSpeedEl = document.getElementById('avg-speed');
-
-  if (avgSolveTimeEl) avgSolveTimeEl.textContent = formatTime(userStats.avgSpeed);
-  if (successRateEl) successRateEl.textContent = `${userStats.avgAccuracy.toFixed(1)}%`;
-  if (bestTimeEl) {
-    bestTimeEl.textContent = userStats.bestSpeed > 0 ? formatTime(userStats.bestSpeed) : 'N/A';
-  }
-  if (totalSessionsEl) totalSessionsEl.textContent = userStats.totalSessions.toString();
-  if (totalPairsEl) totalPairsEl.textContent = userStats.totalPairs.toString();
-  if (avgAccuracyEl) avgAccuracyEl.textContent = `${userStats.avgAccuracy.toFixed(1)}%`;
-  if (avgSpeedEl) avgSpeedEl.textContent = formatTime(userStats.avgSpeed);
+  renderStatsGroupCards('solve', sessions.map(session => ({
+    averageTime: session.averageTime,
+    accuracy: session.recallAccuracy
+  })));
+  renderStatsGroupCards('notation', notationSessions.map(session => ({
+    averageTime: session.averageTime,
+    accuracy: session.accuracy
+  })));
 }
 
 function renderSessionsTable(sessions: SessionData[], notationSessions: any[] = []): void {
@@ -1061,17 +1067,17 @@ export function renderNavigation(): void {
 /**
  * Render registration prompt banner
  */
-export function renderRegistrationPrompt(): void {
-  const container = document.getElementById('registration-prompt-container');
+export function renderRegistrationPrompt(containerId = 'registration-prompt-container'): void {
+  const container = document.getElementById(containerId);
   if (!container) return;
-  
+
   // Check if user has dismissed the prompt
   const dismissed = localStorage.getItem('registration-prompt-dismissed');
   if (dismissed === 'true') {
     container.classList.add('hidden');
     return;
   }
-  
+
   container.classList.remove('hidden');
   container.innerHTML = `
     <div class="registration-prompt">
@@ -1081,22 +1087,22 @@ export function renderRegistrationPrompt(): void {
           <span class="registration-benefits">Sessions are saved in this browser. Sign in to keep them on your account.</span>
         </div>
         <div class="registration-prompt-actions">
-          <button id="registration-signup-btn" class="btn btn-primary btn-large">
+          <button type="button" class="btn btn-primary btn-large registration-signup-btn">
             Sign in to sync
           </button>
         </div>
       </div>
-      <button id="registration-close-btn" class="registration-close-btn">&times;</button>
+      <button type="button" class="registration-close-btn">&times;</button>
     </div>
   `;
-  
-  // Add event listeners
-  const closeBtn = document.getElementById('registration-close-btn');
-  
+
+  const closeBtn = container.querySelector('.registration-close-btn');
+
   if (closeBtn) {
     closeBtn.addEventListener('click', () => {
       localStorage.setItem('registration-prompt-dismissed', 'true');
-      container.classList.add('hidden');
+      document.querySelectorAll('#registration-prompt-container, #stats-registration-prompt-container')
+        .forEach(prompt => prompt.classList.add('hidden'));
       // Refresh auth UI when prompt is dismissed to show header button
       import('./auth-ui.js').then(({ refreshAuthUI }) => {
         refreshAuthUI();
