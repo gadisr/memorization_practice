@@ -66,4 +66,20 @@ test.describe('Onboarding polish', () => {
     await page.goto('/');
     await expect(page.locator('#main-footer a[href="intro.html"]')).toHaveText('Introduction');
   });
+
+  test('lessons 2 and 8 link to the help in lesson 1', async ({ page }) => {
+    await page.goto('/try-blind-solve.html');
+    await page.getByRole('link', { name: 'beginner guides in lesson 1' }).click();
+    await expect(page).toHaveURL(/intro\.html#learn-to-solve/);
+    await expect(page.locator('#learn-to-solve')).toBeInViewport();
+    await page.goto('/guides/solving-corners.html');
+    await page.getByRole('link', { name: 'move reminder in lesson 1' }).click();
+    await expect(page).toHaveURL(/intro\.html#move-notation/);
+  });
+
+  test('favicon.ico is served', async ({ request }) => {
+    const response = await request.get('/favicon.ico');
+    expect(response.status()).toBe(200);
+    expect(response.headers()['content-type']).toContain('icon');
+  });
 });

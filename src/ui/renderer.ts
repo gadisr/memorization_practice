@@ -1101,7 +1101,7 @@ export function renderRegistrationPrompt(containerId = 'registration-prompt-cont
   if (closeBtn) {
     closeBtn.addEventListener('click', () => {
       localStorage.setItem('registration-prompt-dismissed', 'true');
-      document.querySelectorAll('#registration-prompt-container, #stats-registration-prompt-container')
+      document.querySelectorAll('#registration-prompt-container, #stats-registration-prompt-container, #notation-registration-prompt-container')
         .forEach(prompt => prompt.classList.add('hidden'));
       // Refresh auth UI when prompt is dismissed to show header button
       import('./auth-ui.js').then(({ refreshAuthUI }) => {
