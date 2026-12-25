@@ -11,6 +11,8 @@ export interface CubeDiagramOptions {
   /** Stickers that get a numbered badge, in this order */
   steps?: string[];
   showLetters?: boolean;
+  /** Fade stickers that are not highlighted or numbered. Default true. */
+  fadeOthers?: boolean;
 }
 
 const STICKER = 32;
@@ -20,8 +22,8 @@ const NET_POSITION: Record<Face, [number, number]> = {
   U: [1, 0], L: [0, 1], F: [1, 1], R: [2, 1], B: [3, 1], D: [1, 2]
 };
 
-export function renderCubeDiagram({ facelets, highlight = [], steps = [], showLetters = true }: CubeDiagramOptions): string {
-  const isFocused = highlight.length > 0 || steps.length > 0;
+export function renderCubeDiagram({ facelets, highlight = [], steps = [], showLetters = true, fadeOthers = true }: CubeDiagramOptions): string {
+  const isFocused = fadeOthers && (highlight.length > 0 || steps.length > 0);
   const stickers = FACE_ORDER.flatMap((face, faceIndex) =>
     POSITION_LETTERS[face].flat().map((letter, i) => {
       const x = NET_POSITION[face][0] * FACE + (i % 3) * STICKER + 3;

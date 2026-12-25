@@ -22,7 +22,10 @@ const PRACTICE_SCREENS = new Set([
 
 export function captureLessonFromUrl(): void {
   const lessonParam = new URLSearchParams(window.location.search).get('lesson');
-  if (lessonParam === null) return;
+  if (lessonParam === null) {
+    writeActiveLesson(sessionStorage, null);
+    return;
+  }
   const lessonNumber = Number(lessonParam);
   if (getLesson(lessonNumber)) {
     writeActiveLesson(sessionStorage, lessonNumber);

@@ -173,7 +173,12 @@
   <h2>What you need first</h2>
   <ul>
     <li>You can solve the cube with your eyes open.</li>
-    <li>You read move notation: <code>R</code> is the right face clockwise, <code>R'</code> counter-clockwise, <code>R2</code> twice. <code>Lw</code> and <code>Dw</code> turn two layers together.</li>
+    <li>You read move notation: <code>R</code> is the right face clockwise, <code>R'</code> counter-clockwise, <code>R2</code> twice. <code>Lw</code> and <code>Dw</code> turn two layers together.
+      <details>
+        <summary>Need a short reminder of the moves?</summary>
+        <p>Hold the cube with white on top and green in front. A letter turns that face a quarter turn clockwise as you look at it. A prime (<code>'</code>) turns it the other way. A 2 turns it halfway. <code>Lw</code> turns the left face and the slice next to it. <code>Dw</code> turns the bottom face and the slice above it.</p>
+      </details>
+    </li>
     <li>A cube. A Bluetooth smart cube is only needed for the two execution drills.</li>
     <li>Patience. Learning the parts takes days to weeks, and the first solve can take 20 minutes.</li>
   </ul>
@@ -182,7 +187,7 @@
   <h2>The idea: one piece at a time</h2>
   <p>A normal solve works in layers and needs you to look after every few moves. A blindfolded solve works differently: you move <strong>one piece at a time</strong> to its home and leave the rest where it was.</p>
   <p>To do that you pick one fixed spot, the <strong>buffer</strong>. Whatever sits in the buffer gets swapped with the spot where it belongs. The piece that was there lands in the buffer, and you swap it to <em>its</em> home, and so on.</p>
-  <figure data-cube="" data-highlight="b v"><figcaption>A swap works between the buffer (<code>b</code>) and one target, here <code>v</code>. Everything faded stays put.</figcaption></figure>
+  <figure data-cube="" data-highlight="b v"><figcaption>A swap works between the buffer (<code>b</code>) and one target, here <code>v</code>. Everything faded stays put. This diagram is simplified: the real edge algorithm also moves two corners, which lesson 6 explains.</figcaption></figure>
 </section>
 <section>
   <h2>Three phases</h2>
@@ -196,12 +201,12 @@
 </section>
 <section id="mini-solve" data-phase="read">
   <h2>Try a tiny blind solve</h2>
-  <p>This cube has only three edges out of place. The outlined sticker is the buffer. Letters are shown so you can read the places; you do not need to know them yet.</p>
+  <p>This cube has only three edges out of place. The outlined stickers are the two sides of the piece you are looking at. Letters are shown so you can read the places; you do not need to know them yet.</p>
   <p id="mini-solve-prompt"></p>
   <div id="mini-solve-cube" class="mini-solve-cube"></div>
-  <p>Memo: <code id="mini-solve-memo"></code></p>
+  <p id="mini-solve-memo-row">Memo: <code id="mini-solve-memo"></code></p>
   <div id="mini-solve-remember" class="hidden">
-    <p>Picture: a viking with a hat.</p>
+    <p id="mini-solve-picture">Picture: a viking with a hat.</p>
     <button type="button" id="mini-solve-remembered" class="button">I have the picture</button>
   </div>
   <form id="mini-solve-execute-form" class="hidden">
@@ -209,6 +214,12 @@
     <input id="mini-solve-answer" name="letters" autocomplete="off" maxlength="8">
     <button type="submit" class="button">Solve from memory</button>
   </form>
+  <div id="mini-solve-hints" class="hidden">
+    <button type="button" id="mini-solve-hint-picture" class="button">Show the picture</button>
+    <button type="button" id="mini-solve-hint-letters" class="button hidden">Reveal the letters</button>
+  </div>
+  <button type="button" id="mini-solve-apply-swap" class="button hidden">Apply the first swap</button>
+  <button type="button" id="mini-solve-other-pair" class="button hidden">Try a different pair</button>
   <p id="mini-solve-feedback" role="status"></p>
 </section>
 <section id="skill-map">
@@ -217,17 +228,17 @@
   <div class="skill-row">
     <h3>Read</h3>
     <p>Turn the scramble into letters. Method: Speffz letters and tracing cycles. Practice: notation drills, then tracing drills. Move on when you can name a sticker and follow a short cycle.</p>
-    <button type="button" class="button" data-mark-skill="read">I can already do this</button>
+    <button type="button" class="button" data-mark-skill="read">Skip lessons 2–4: I can already read letters</button>
   </div>
   <div class="skill-row">
     <h3>Remember</h3>
     <p>Hold about 20 letters in order. Method: pairs, one fixed picture per pair, then a story. Practice: Flash Pairs, then the memorization drills. Move on when you can recall a short list in order.</p>
-    <button type="button" class="button" data-mark-skill="remember">I can already do this</button>
+    <button type="button" class="button" data-mark-skill="remember">Skip lesson 5: I can already memorize</button>
   </div>
   <div class="skill-row">
     <h3>Execute</h3>
     <p>Solve each letter without looking. Method: setup, swap, undo, plus parity. Practice: any cube; the smart cube drill is optional. Move on when you can do one letter from memory.</p>
-    <button type="button" class="button" data-mark-skill="execute">I can already do this</button>
+    <button type="button" class="button" data-mark-skill="execute">Skip lessons 6–7: I can already execute</button>
   </div>
   <div class="skill-row">
     <h3>Combine</h3>

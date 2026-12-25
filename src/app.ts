@@ -39,7 +39,9 @@ import { initializeKeyboardHandler, setKeyboardCallbacks, clearKeyboardCallbacks
 import {
   createNotationSession,
   getActiveNotationSession,
+  getActivePieces,
   getCurrentPiece,
+  notationSessionPersists,
   recordAttempt,
   finalizeNotationSession,
   cancelNotationSession
@@ -68,11 +70,13 @@ import {
   BLIND_SOLVER_DRILLS_LABEL,
   GO_TO_DRILLS_LABEL,
   getHomeStartCta,
+  getLesson,
+  getNextLesson,
   readCourseProgress,
   startCourse,
   type HomeStartCta
 } from './services/learning-path.js';
-import { captureLessonFromUrl, getActiveLessonNumber, updateLessonPracticeBar } from './ui/lesson-practice.js';
+import { captureLessonFromUrl, clearActiveLesson, getActiveLessonNumber } from './ui/lesson-practice.js';
 import { measurementId } from './config/firebase-config.js';
 import { router } from './services/router.js';
 import { initializeDarkMode, toggleDarkMode } from './services/dark-mode.js';
@@ -106,6 +110,9 @@ let homeStartCta: HomeStartCta = { label: 'Start learning', kind: 'learn', href:
 let lastStartedDrill: DrillType | null = null;
 let sessionSaved = false;
 let allowEmptyRecall = false;
+let notationLessonFirstAnswer = false;
+let lastNotationMistakes: (EdgePiece | CornerPiece)[] = [];
+let lastNotationWasShort = false;
 
 const STATS_TIME_RANGE_LABELS: Record<StatsTimeRangeKey, string> = {
   '7': 'Last 7 Days',
@@ -366,6 +373,13 @@ function attachEventListeners(): void {
   if (discardNotationBtn) {
     discardNotationBtn.addEventListener('click', handleDiscardNotation);
   }
+
+  document.getElementById('notation-retry-btn')?.addEventListener('click', () => {
+    void retryNotationMistakes();
+  });
+  document.getElementById('notation-view-stats-btn')?.addEventListener('click', () => {
+    router.navigate('/stats');
+  });
   
   // Chart controls
   const timeRangeSelect = document.getElementById('time-range-select') as HTMLSelectElement;
@@ -571,6 +585,7 @@ async function loadAndRenderPlayground(): Promise<void> {
 function setupRoutes(): void {
   // Home route
   router.register('/', async () => {
+    clearActiveLesson();
     // Always reload data when navigating to dashboard to ensure fresh data
     // This is especially important when coming back from static pages
     await loadAndRenderHomeDashboard();
@@ -578,6 +593,7 @@ function setupRoutes(): void {
 
   // Stats route
   router.register('/stats', async () => {
+    clearActiveLesson();
     await loadAndRenderStatsPage();
   });
 
@@ -1064,10 +1080,20 @@ function handleClearAll(): void {
 }
 
 // Notation Training Handlers
-async function handleStartNotationSession(drillType: DrillType.EDGE_NOTATION_DRILL | DrillType.CORNER_NOTATION_DRILL): Promise<void> {
+async function handleStartNotationSession(
+  drillType: DrillType.EDGE_NOTATION_DRILL | DrillType.CORNER_NOTATION_DRILL,
+  options: { pieces?: (EdgePiece | CornerPiece)[]; persist?: boolean } = {}
+): Promise<void> {
   try {
     lastStartedDrill = drillType;
-    const session = await createNotationSession(drillType);
+    notationLessonFirstAnswer = false;
+    if (!options.pieces) lastNotationWasShort = Boolean(notationCountFromUrl());
+    const count = options.pieces ? undefined : notationCountFromUrl();
+    const session = await createNotationSession(drillType, {
+      count,
+      pieces: options.pieces,
+      persist: options.persist ?? (count ? false : true)
+    });
     currentPieceIndex = 0;
     
     // Track training session start
@@ -1428,14 +1454,21 @@ function displayCurrentPiece(): void {
     feedback.classList.add('hidden');
   }
   
+  const timerEl = document.getElementById('notation-timer');
+  const untimed = !notationSessionPersists();
+  timerEl?.classList.toggle('hidden', untimed);
+
   // Start timer
   currentNotationTimer = startTimer();
   
   // Start visual timer update
   if (timerInterval) {
     clearInterval(timerInterval);
+    timerInterval = null;
   }
-  timerInterval = window.setInterval(updateTimerDisplay, 100);
+  if (!untimed) {
+    timerInterval = window.setInterval(updateTimerDisplay, 100);
+  }
 }
 
 function updateTimerDisplay(): void {
@@ -1489,6 +1522,11 @@ async function handleNotationSubmit(): Promise<void> {
   
   // Record attempt
   recordAttempt(attempt);
+  const lessonNumber = getActiveLessonNumber();
+  if (lessonNumber && !notationLessonFirstAnswer) {
+    notationLessonFirstAnswer = true;
+    trackEvent('lesson_drill_first_answer', { lesson: lessonNumber, drill_type: session.drillType });
+  }
   
   // Show feedback
   const feedback = document.getElementById('notation-feedback');
@@ -1515,6 +1553,43 @@ async function handleNotationSubmit(): Promise<void> {
   }, 1000);
 }
 
+function notationCountFromUrl(): number | undefined {
+  const count = Number(new URLSearchParams(window.location.search).get('count'));
+  return Number.isInteger(count) && count > 0 && count < 24 ? count : undefined;
+}
+
+function missedNotationPieces(session: NotationSessionData, pieces: (EdgePiece | CornerPiece)[]): (EdgePiece | CornerPiece)[] {
+  return session.attempts.flatMap((attempt, index) => attempt.isCorrect ? [] : [pieces[index]]).filter(Boolean);
+}
+
+function showNotationLessonActions(session: NotationSessionData): void {
+  const actions = document.getElementById('notation-lesson-actions');
+  const lessonNumber = getActiveLessonNumber();
+  const lesson = lessonNumber ? getLesson(lessonNumber) : undefined;
+  if (!actions || !lesson) {
+    actions?.classList.add('hidden');
+    return;
+  }
+
+  const continueBtn = document.getElementById('notation-continue-btn') as HTMLAnchorElement | null;
+  const backBtn = document.getElementById('notation-back-lesson-btn') as HTMLAnchorElement | null;
+  const retryBtn = document.getElementById('notation-retry-btn');
+  const countQuery = lastNotationWasShort ? '&count=5' : '';
+  if (continueBtn) {
+    if (session.drillType === DrillType.EDGE_NOTATION_DRILL) {
+      continueBtn.href = `/drill?drill=CORNER_NOTATION_DRILL&lesson=${lesson.number}${countQuery}`;
+      continueBtn.textContent = 'Continue to corner notation';
+    } else {
+      const next = getNextLesson(lesson.number);
+      continueBtn.href = next?.href ?? '/tutorials';
+      continueBtn.textContent = next ? 'Next lesson' : 'Finish course';
+    }
+  }
+  if (backBtn) backBtn.href = lesson.href;
+  retryBtn?.classList.toggle('hidden', lastNotationMistakes.length === 0);
+  actions.classList.remove('hidden');
+}
+
 function showNotationResults(): void {
   const session = getActiveNotationSession();
   if (!session) return;
@@ -1532,9 +1607,31 @@ function showNotationResults(): void {
     const totalTime = session.attempts.reduce((sum, attempt) => sum + attempt.timeSeconds, 0);
     session.averageTime = totalTime / totalAttempts;
   }
+
+  lastNotationMistakes = missedNotationPieces(session, getActivePieces());
+  lastNotationWasShort = Boolean(notationCountFromUrl()) || lastNotationWasShort;
   
   renderNotationResults(session);
   showScreen('notation-results-screen');
+
+  const saveBtn = document.getElementById('save-notation-btn');
+  const discardBtn = document.getElementById('discard-notation-btn');
+  const milestone = document.getElementById('notation-short-milestone');
+  const unsaved = !notationSessionPersists();
+  milestone?.classList.toggle('hidden', !(lastNotationWasShort && session.totalPieces === 5));
+  if (unsaved) {
+    saveBtn?.classList.add('hidden');
+    discardBtn?.classList.add('hidden');
+    showNotationLessonActions(session);
+    if (!getActiveLessonNumber()) {
+      document.getElementById('notation-lesson-actions')?.classList.add('hidden');
+      discardBtn?.classList.remove('hidden');
+    }
+  } else {
+    saveBtn?.classList.remove('hidden');
+    discardBtn?.classList.remove('hidden');
+    document.getElementById('notation-lesson-actions')?.classList.add('hidden');
+  }
   
   // Clear keyboard callbacks
   clearKeyboardCallbacks();
@@ -1557,17 +1654,32 @@ async function handleSaveNotation(): Promise<void> {
       session_id: completedSession.id
     });
     
+    const lessonNumber = getActiveLessonNumber();
+    if (lessonNumber) {
+      showNotification('Notation training saved.', 'success');
+      document.getElementById('save-notation-btn')?.classList.add('hidden');
+      document.getElementById('discard-notation-btn')?.classList.add('hidden');
+      showNotationLessonActions(completedSession);
+      return;
+    }
+
     // Calculate and display ranking
     const rankInfo = await getNotationSessionRank(completedSession);
     showNotification(`Notation training saved successfully! ${rankInfo.message}`, 'success');
     
     // Navigate to dashboard
-    const sessions = await getAllSessions();
     router.navigate('/stats');
   } catch (error) {
     console.error('Error saving notation session:', error);
     showNotification('Error saving notation session', 'error');
   }
+}
+
+async function retryNotationMistakes(): Promise<void> {
+  const drillType = lastStartedDrill;
+  if (!lastNotationMistakes.length || (drillType !== DrillType.EDGE_NOTATION_DRILL && drillType !== DrillType.CORNER_NOTATION_DRILL)) return;
+  const pieces = lastNotationMistakes;
+  await handleStartNotationSession(drillType, { pieces, persist: false });
 }
 
 function handleDiscardNotation(): void {
