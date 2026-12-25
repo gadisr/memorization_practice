@@ -1,3 +1,6 @@
+# Local nginx override — NOT used with edge-proxy.
+# For edge-proxy local dev, use: ./scripts/dev-edge-up.sh
+# (That script uses docker-compose.yml only, skipping this override.)
 services:
   nginx:
     build: 

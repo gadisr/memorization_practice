@@ -15,3 +15,7 @@ src/**/*.js.map
 backend/firebase-credentials.json
 *.pyc
 venv/
+data/prod-dump.sql
+.attractor/
+eval_runs.jsonl
+.cursor/skills/remote-ops/
