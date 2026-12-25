@@ -54,16 +54,31 @@ class MyHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
         super().end_headers()
     
     def do_GET(self):
+        # Handle API routes - let them through (they should be handled by backend)
+        if self.path.startswith('/api/') or self.path.startswith('/health'):
+            super().do_GET()
+            return
+        
         # Redirect root path to public/index.html
         if self.path == '/' or self.path == '/public/' or self.path == '/public/index.html':
             self.path = '/public/index.html'
         
-        # Fallback for assets under /public
+        # Check if the requested path exists as a file
         resolved_path = self.translate_path(self.path)
-        if not os.path.exists(resolved_path):
+        path_exists = os.path.exists(resolved_path) and os.path.isfile(resolved_path)
+        
+        # Fallback for assets under /public
+        if not path_exists:
             fallback_path = f'/public{self.path}'
-            if os.path.exists(self.translate_path(fallback_path)):
+            fallback_resolved = self.translate_path(fallback_path)
+            if os.path.exists(fallback_resolved) and os.path.isfile(fallback_resolved):
                 self.path = fallback_path
+                path_exists = True
+        
+        # If path doesn't exist and it's not a static file request, serve index.html for SPA routing
+        if not path_exists and not any(self.path.endswith(ext) for ext in ['.js', '.css', '.png', '.jpg', '.jpeg', '.gif', '.ico', '.svg', '.woff', '.woff2', '.ttf', '.eot', '.json', '.xml', '.txt']):
+            # This is likely an SPA route - serve index.html
+            self.path = '/public/index.html'
         
         # Check if this is an HTML file that needs API base URL injection
         if self.path.endswith('.html') or self.path == '/public/index.html':

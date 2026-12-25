@@ -19,6 +19,7 @@ services:
   backend:
     build: ./backend
     container_name: bld_trainer_api
+    restart: unless-stopped
     environment:
       DATABASE_URL: ${DATABASE_URL:-postgresql://bld_user:bld_password@postgres:5432/bld_trainer}
       FIREBASE_PROJECT_ID: ${FIREBASE_PROJECT_ID:-cube-trainer-ce95a}
@@ -41,6 +42,7 @@ services:
       context: .
       dockerfile: ./frontend/Dockerfile
     container_name: bld_trainer_frontend
+    restart: unless-stopped
     environment:
       API_BASE_URL: /api/v1
     expose:
