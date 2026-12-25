@@ -19,6 +19,10 @@ async function completeMiniSolve(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Solve from memory' }).click();
   await expect(page.locator('#mini-solve-prompt')).toContainText('You remembered two targets');
   await page.locator('#mini-solve-apply-swap').click();
+  await expect(page.locator('#mini-solve-feedback')).toContainText('corners');
+  for (const letter of ['b', 'm', 'v', 'o']) {
+    await expect(page.locator(`#mini-solve-cube [data-letter="${letter}"] rect`)).toHaveAttribute('stroke', '#d500f9');
+  }
   await page.locator('#mini-solve-apply-swap').click();
 }
 
