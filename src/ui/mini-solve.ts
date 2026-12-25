@@ -1,4 +1,4 @@
-// Lesson 1 mini blind solve: read two letters, remember one picture, execute, then reveal.
+// Lesson 2 mini blind solve: read two letters, remember one picture, execute, then reveal.
 
 import { EDGE_PIECES, FACE_COLORS, POSITION_LETTERS } from '../models/cube-models.js';
 import { SOLVED_FACELETS } from '../services/cube-facelets.js';
@@ -28,9 +28,9 @@ export const MINI_SOLVE_ROUNDS: { memo: MiniSolveMemo; picture: string }[] = [
 ];
 
 const SKILL_SKIP_LABEL: Record<CourseSkill, string> = {
-  read: 'Skip lessons 2–4: I can already read letters',
-  remember: 'Skip lesson 5: I can already memorize',
-  execute: 'Skip lessons 6–7: I can already execute'
+  read: 'Skip lessons 3–5: I can already trace letters',
+  remember: 'Skip lesson 6: I can already memorize',
+  execute: 'Skip lessons 7–8: I can already execute'
 };
 
 const FACE_NAME: Record<string, string> = {
@@ -252,7 +252,7 @@ export function startMiniSolve(): void {
         return;
       }
       setHidden('mini-solve-apply-swap', true);
-      setText('mini-solve-feedback', 'On a real cube each letter is a move sequence. Lessons 6 and 7 teach those moves.');
+      setText('mini-solve-feedback', 'On a real cube each letter is a move sequence. Lessons 7 and 8 teach those moves.');
       setText('mini-solve-memo', memo.join(' '));
       setHidden('mini-solve-memo-row', false);
       if (roundIndex === 0) setHidden('mini-solve-other-pair', false);
@@ -306,11 +306,11 @@ function nextLessonButton(): void {
   const button = document.getElementById('skill-map-next') as HTMLAnchorElement | null;
   if (!button) return;
   const progress = readCourseProgress(localStorage);
-  const withoutLessonOne = {
+  const withoutIntro = {
     ...progress,
-    completedLessons: progress.completedLessons.includes(1) ? progress.completedLessons : [...progress.completedLessons, 1]
+    completedLessons: [...new Set([...progress.completedLessons, 1, 2])]
   };
-  const next = getContinueLesson(withoutLessonOne);
+  const next = getContinueLesson(withoutIntro);
   if (!next) {
     button.href = '/drill';
     button.textContent = 'Go to drills';
@@ -355,5 +355,6 @@ export function startSkillMap(): void {
 
   document.getElementById('skill-map-next')?.addEventListener('click', () => {
     markLessonComplete(localStorage, 1);
+    markLessonComplete(localStorage, 2);
   });
 }

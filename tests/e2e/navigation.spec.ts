@@ -87,6 +87,15 @@ test.describe('Navigation and Link Tests', () => {
       await expect(introHeader).toBeVisible({ timeout: 5000 });
     });
 
+    test('should load try-blind-solve.html', async ({ page }) => {
+      await page.goto('/try-blind-solve.html');
+      await page.waitForLoadState('networkidle');
+
+      const tryHeader = page.locator('h1').filter({ hasText: /tiny blind solve/i });
+      await expect(tryHeader).toBeVisible({ timeout: 5000 });
+      await expect(page.locator('#mini-solve')).toBeVisible();
+    });
+
     test('should load features.html', async ({ page }) => {
       await page.goto('/features.html');
       await page.waitForLoadState('networkidle');
@@ -99,7 +108,7 @@ test.describe('Navigation and Link Tests', () => {
       await page.goto('/lettering-system.html');
       await page.waitForLoadState('networkidle');
       
-      const letteringHeader = page.locator('h1').filter({ hasText: /letters|lettering|speffz/i });
+      const letteringHeader = page.locator('h1').filter({ hasText: /fundamental|letters|lettering|speffz/i });
       await expect(letteringHeader).toBeVisible({ timeout: 5000 });
     });
 
@@ -200,7 +209,7 @@ test.describe('Navigation and Link Tests', () => {
       await page.waitForLoadState('networkidle');
       
       // Click link to intro.html (use first() to handle multiple links)
-      const introLink = page.locator('a[href="intro.html"]').filter({ hasText: /how blind solving works/i }).first();
+      const introLink = page.locator('a[href="intro.html"]').filter({ hasText: /introduction/i }).first();
       await introLink.click();
       await page.waitForLoadState('networkidle');
       

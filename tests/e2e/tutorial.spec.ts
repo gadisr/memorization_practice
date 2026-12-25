@@ -30,10 +30,15 @@ test.describe('Tutorials Page', () => {
     // Verify it's the SPA route
     expect(page.url()).toContain('/tutorials');
     expect(page.url()).not.toContain('.html');
-    await expect(page.locator('#tutorials-guides-grid')).toContainText('Read');
-    await expect(page.locator('#tutorials-guides-grid')).toContainText('Remember');
-    await expect(page.locator('#tutorials-guides-grid')).toContainText('Execute');
-    await expect(page.locator('#tutorials-guides-grid')).toContainText('Combine');
+    await expect(page.locator('#tutorials-guides-grid')).toContainText('Tracing');
+    await expect(page.locator('#tutorials-guides-grid')).toContainText('Memorization');
+    await expect(page.locator('#tutorials-guides-grid')).toContainText('Execution');
+    await expect(page.locator('#tutorials-guides-grid')).toContainText('First solve');
+
+    const memorizationCard = page.locator('#tutorials-guides-grid a').filter({ hasText: '6. Memorization' });
+    await expect(memorizationCard.locator('span', { hasText: /^Memorization$/ })).toHaveCount(1);
+    const executionCard = page.locator('#tutorials-guides-grid a').filter({ hasText: '7. Executing edges' });
+    await expect(executionCard.locator('span', { hasText: /^Execution$/ })).toHaveCount(1);
   });
 });
 

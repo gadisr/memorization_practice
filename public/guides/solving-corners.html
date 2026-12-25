@@ -3,14 +3,14 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Solving corners and parity - Blindfold Course, Lesson 7</title>
-  <meta name="description" content="Execute corners in blindfolded solving with the Old Pochmann method and fix parity, with the full corner setup table.">
+  <title>Parity and corners - Blindfold Course, Lesson 8</title>
+  <meta name="description" content="Fix parity when the edge memo is odd, then execute corners in blindfolded solving with the Old Pochmann method and the full corner setup table.">
   <meta name="robots" content="index, follow">
   <link rel="canonical" href="https://blindfoldcubing.com/guides/solving-corners.html">
   <meta property="og:type" content="article">
   <meta property="og:url" content="https://blindfoldcubing.com/guides/solving-corners.html">
-  <meta property="og:title" content="Solving corners and parity - Blindfold Course, Lesson 7">
-  <meta property="og:description" content="Execute corners in blindfolded solving with the Old Pochmann method and fix parity, with the full corner setup table.">
+  <meta property="og:title" content="Parity and corners - Blindfold Course, Lesson 8">
+  <meta property="og:description" content="Fix parity when the edge memo is odd, then execute corners in blindfolded solving with the Old Pochmann method and the full corner setup table.">
   <meta property="og:image" content="https://blindfoldcubing.com/og-image.svg">
   <link rel="icon" type="image/svg+xml" href="/media/favicon.svg">
   <link rel="icon" type="image/png" href="/media/favicon.png">
@@ -28,11 +28,18 @@
 </head>
 <body>
 <main class="lesson">
-<nav class="lesson-top"><a href="/tutorials">← All lessons</a><span>Execute: Lesson 7 of 8</span></nav>
+<nav class="lesson-top"><a href="/tutorials">← All lessons</a><span>Execution: Lesson 8 of 10</span></nav>
 <header>
-  <h1>Solving corners and parity</h1>
-  <p class="goal"><strong>Goal:</strong> solve any corner letter, and know when and how to fix parity.</p>
+  <h1>Parity and corners</h1>
+  <p class="goal"><strong>Goal:</strong> fix parity when needed, then solve any corner letter.</p>
 </header>
+<section>
+  <h2>Parity</h2>
+  <p>You already counted the edge letters in lesson 6. If that count is <strong>odd</strong>, run the parity algorithm once, after the last edge and before the first corner. If it is even, skip it. No setup is needed.</p>
+  <p><code>R U R' F' R U2 R' U2 R' F R U R U2 R' U'</code></p>
+  <p>Why: every swap also moves two pieces of the other kind. After an even number of swaps they are back. After an odd number of edge swaps, corners <code>B</code> and <code>C</code> are still swapped. Parity swaps them back, and also swaps edges <code>a</code> and <code>d</code>, which your odd number of corner swaps will swap back again.</p>
+  <div class="anim-row"><figure><div class="cube-anim" data-moves="R U R' F' R U2 R' U2 R' F R U R U2 R' U'"></div><figcaption>The parity algorithm.</figcaption></figure></div>
+</section>
 <section>
   <h2>The corner swap</h2>
   <p><code>R U' R' U' R U R' F' R U R' U' R' F R</code></p>
@@ -72,24 +79,17 @@
 </table></div>
 </section>
 <section>
-  <h2>Parity</h2>
-  <p>Count your edge letters. If the number is <strong>odd</strong>, run the parity algorithm once, after the last edge and before the first corner. If it is even, skip it.</p>
-  <p><code>R U R' F' R U2 R' U2 R' F R U R U2 R' U'</code></p>
-  <p>Why: every swap also moves two pieces of the other kind. After an even number of swaps they are back. After an odd number of edge swaps, corners <code>B</code> and <code>C</code> are still swapped. Parity swaps them back, and also swaps edges <code>a</code> and <code>d</code>, which your odd number of corner swaps will swap back again.</p>
-  <div class="anim-row"><figure><div class="cube-anim" data-moves="R U R' F' R U2 R' U2 R' F R U R U2 R' U'"></div><figcaption>The parity algorithm.</figcaption></figure></div>
-</section>
-<section>
   <h2>Practice</h2>
   <p><strong>With any cube:</strong> from solved, do the edge letter <code>d</code>, then parity, then the corner letter <code>P</code>. One edge letter and one corner letter is the smallest parity case. Then run the same three in reverse order (<code>P</code>, parity, <code>d</code>) to get back to solved.</p>
   <p>The drill needs a Bluetooth smart cube. A normal cube is enough to practice this lesson.</p>
-  <a class="button" href="/drill?drill=LETTER_EXECUTION&lesson=7">Letter Execution drill</a>
+  <a class="button" href="/drill?drill=LETTER_EXECUTION&lesson=8">Letter Execution drill</a>
 </section>
 <section>
   <h2>Check yourself</h2>
   <details><summary>Your edge memo has 7 letters. What do you do between edges and corners?</summary><p>Run the parity algorithm once.</p></details>
   <details><summary>Which letter needs no setup?</summary><p><code>P</code>.</p></details>
 </section>
-<nav class="lesson-nav"><a rel="prev" href="/guides/solving-edges.html">← 6. Solving edges</a><a rel="next" href="/guides/first-blind-solve.html">8. Your first blind solve →</a></nav>
+<nav class="lesson-nav"><a rel="prev" href="/guides/solving-edges.html">← 7. Executing edges</a><a rel="next" href="/guides/first-blind-solve.html">9. Your first blind solve →</a></nav>
 </main>
 </body>
 </html>

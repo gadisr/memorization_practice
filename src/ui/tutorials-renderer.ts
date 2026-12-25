@@ -2,7 +2,7 @@
  * Tutorials screen: guide cards, search, and category filters.
  */
 
-import { LESSON_SKILL_LABEL, getContinueLesson, readCourseProgress, skippedLessonNumbers } from '../services/learning-path.js';
+import { COURSE_LESSONS, LESSON_SKILL_LABEL, getContinueLesson, readCourseProgress, skippedLessonNumbers } from '../services/learning-path.js';
 
 type TutorialCategory = 'beginner' | 'memorization' | 'execution' | 'advanced';
 
@@ -16,63 +16,77 @@ interface TutorialGuide {
   icon: string;
 }
 
-// The eight course lessons in order, then the reference pages
+// The ten course lessons in order, then the reference pages
 export const TUTORIAL_GUIDES: TutorialGuide[] = [
   {
-    title: '1. How blind solving works',
-    description: 'The buffer idea, the three phases, and what you need first.',
+    title: '1. Introduction',
+    description: 'What blind solving is, the three phases, and what you need first.',
     href: 'intro.html',
     categories: ['beginner'],
     icon: 'school',
   },
   {
-    title: '2. Letters',
-    description: 'Stickers, buffers and how to hold the cube.',
+    title: '2. Try a tiny blind solve',
+    description: 'A short cube with three edges out of place, then a map of the course.',
+    href: 'try-blind-solve.html',
+    categories: ['beginner'],
+    icon: 'play_circle',
+  },
+  {
+    title: '3. Fundamentals',
+    description: 'Pieces, orientation, buffers and letters.',
     href: 'lettering-system.html',
     categories: ['beginner'],
     icon: 'abc',
   },
   {
-    title: '3. Tracing edges',
-    description: 'Follow cycles, start new ones, handle flipped edges.',
+    title: '4. Tracing edges',
+    description: 'Follow cycles, circuit-break, handle flipped edges.',
     href: 'guides/tracing-edges.html',
     categories: ['memorization'],
     icon: 'route',
   },
   {
-    title: '4. Tracing corners',
+    title: '5. Tracing corners',
     description: 'The same with three stickers, and twisted corners.',
     href: 'guides/tracing-corners.html',
     categories: ['memorization'],
     icon: 'route',
   },
   {
-    title: '5. Memorizing',
-    description: 'Letter pairs, pictures and stories.',
+    title: '6. Memorization',
+    description: 'Letter pairs, pictures, stories, and the parity check.',
     href: 'guides/improve-visualization-memory.html',
     categories: ['memorization'],
     icon: 'psychology',
   },
   {
-    title: '6. Solving edges',
+    title: '7. Executing edges',
     description: 'Setup, swap, undo.',
     href: 'guides/solving-edges.html',
     categories: ['execution'],
     icon: 'swap_horiz',
   },
   {
-    title: '7. Solving corners and parity',
-    description: 'The corner swap and when to fix parity.',
+    title: '8. Parity and corners',
+    description: 'When to run the parity fix, then the corner swap.',
     href: 'guides/solving-corners.html',
     categories: ['execution'],
     icon: 'sync_alt',
   },
   {
-    title: '8. Your first blind solve',
-    description: 'One full solve, a checklist and troubleshooting.',
+    title: '9. Your first blind solve',
+    description: 'One full solve and a checklist.',
     href: 'guides/first-blind-solve.html',
     categories: ['beginner', 'execution'],
     icon: 'visibility_off',
+  },
+  {
+    title: '10. Practice and troubleshooting',
+    description: 'Practice stages, a daily routine, and what to check when a solve fails.',
+    href: 'guides/practice-and-troubleshooting.html',
+    categories: ['beginner', 'execution'],
+    icon: 'fitness_center',
   },
   {
     title: 'Speffz reference sheet',
@@ -140,7 +154,7 @@ function filterGuides(guides: TutorialGuide[]): TutorialGuide[] {
 
   return guides.filter((guide) => {
     const lessonNumber = Number(guide.title.match(/^(\d+)\./)?.[1] ?? '');
-    const isCourseLesson = Number.isInteger(lessonNumber) && lessonNumber >= 1 && lessonNumber <= 8;
+    const isCourseLesson = Number.isInteger(lessonNumber) && lessonNumber >= 1 && lessonNumber <= COURSE_LESSONS.length;
     const matchesFilter =
       currentFilter === 'all' || isCourseLesson || guide.categories.includes(currentFilter);
 
@@ -183,6 +197,8 @@ function renderGuideCard(guide: TutorialGuide): string {
   const skillBadge = skill
     ? `<span class="text-xs font-semibold uppercase tracking-wider text-white/70">${skill}</span>`
     : '';
+  // Numbered lessons already show the phase name; category badges would repeat it
+  const categoryBadges = skill ? '' : renderCategoryBadges(guide.categories);
 
   return `
     <a href="${guide.href}" class="bg-[#161d2b] rounded-lg p-6 flex flex-col gap-4 border ${borderClass} hover:border-primary/50 transition-all duration-300">
@@ -190,7 +206,7 @@ function renderGuideCard(guide: TutorialGuide): string {
         <span class="material-symbols-outlined text-4xl text-slate-500">${guide.icon}</span>
       </div>
       <div class="flex flex-col gap-2 flex-1">
-        <div class="flex flex-wrap gap-2">${skillBadge}${renderCategoryBadges(guide.categories)}${status}</div>
+        <div class="flex flex-wrap gap-2">${skillBadge}${categoryBadges}${status}</div>
         <h3 class="text-lg font-bold text-white">${guide.title}</h3>
         <p class="text-sm text-white/60">${guide.description}</p>
       </div>

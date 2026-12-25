@@ -95,32 +95,32 @@
     "step": [
       {
         "@type": "HowToStep",
-        "name": "Master Regular Solving",
-        "text": "You need to be proficient at solving a Rubik's cube sighted first. This means being comfortable with basic algorithms and understanding cube mechanics.",
+        "name": "Learn the idea",
+        "text": "A blindfolded solve traces pieces, memorizes letters, then executes swaps through a fixed buffer.",
         "position": 1
       },
       {
         "@type": "HowToStep",
-        "name": "Learn Letter Notation",
-        "text": "Study the Speffz lettering system to understand how each piece position is assigned a letter. This is your foundation for creating letter pairs.",
+        "name": "Learn the fundamentals",
+        "text": "Hold the cube white up and green front, learn the Speffz letters, and find the edge and corner buffers.",
         "position": 2
       },
       {
         "@type": "HowToStep",
-        "name": "Practice Memory Techniques",
-        "text": "Start with 2-3 letter pairs and develop your own imagery system. Practice until you can consistently recall these pairs.",
+        "name": "Trace the cube",
+        "text": "Follow edge and corner cycles and write the letters that describe where each piece belongs.",
         "position": 3
       },
       {
         "@type": "HowToStep",
-        "name": "Build Up Complexity",
-        "text": "Gradually increase to 5-10 pairs, then work toward the full 20 or so letters needed for a complete solve.",
+        "name": "Memorize and check parity",
+        "text": "Turn the letters into pairs and a story, then count the edge letters to see whether parity is needed.",
         "position": 4
       },
       {
         "@type": "HowToStep",
-        "name": "Execute Your First BLD Solve",
-        "text": "Once you can memorize and recall about 20 letters, attempt your first full blindfolded solve!",
+        "name": "Execute the first blind solve",
+        "text": "Solve edges, run parity if the edge count is odd, then solve corners, using setup, swap and undo.",
         "position": 5
       }
     ]
@@ -164,96 +164,63 @@
 </head>
 <body>
 <main class="lesson">
-<nav class="lesson-top"><a href="/tutorials">← All lessons</a><span>The idea: Lesson 1 of 8</span></nav>
+<nav class="lesson-top"><a href="/tutorials">← All lessons</a><span>Introduction: Lesson 1 of 10</span></nav>
 <header>
   <h1>How to Solve a Rubik's Cube Blindfolded</h1>
-  <p class="goal"><strong>Goal:</strong> understand the idea behind a blindfolded solve before learning any detail.</p>
+  <p class="goal"><strong>Goal:</strong> understand how a blindfolded solve works, and what you need before the first attempt.</p>
 </header>
+<section>
+  <h2>A learnable process</h2>
+  <p>Solving a cube blindfolded looks impossible. It is a logical process that anyone who already solves the cube can learn with patience and practice.</p>
+  <p>This course uses the <strong>Old Pochmann</strong> method. You need only:</p>
+  <ul>
+    <li>one algorithm for edges (the T-perm)</li>
+    <li>one algorithm for corners (a modified Y-perm)</li>
+    <li>one parity algorithm (the R-perm), used only when needed</li>
+    <li>setup moves that bring each letter to the swap position</li>
+  </ul>
+  <p>Blindfold solving is about <strong>understanding where each piece belongs</strong>, remembering that as letters, and executing fixed swaps. It is not about memorizing dozens of algorithms.</p>
+</section>
+<section>
+  <h2>The idea: one piece at a time</h2>
+  <p>A normal solve works in layers and needs you to look after every few moves. A blindfolded solve works differently: you track where each piece belongs, remember that as letters, and move <strong>one piece at a time</strong> to its home.</p>
+  <p>To do that you pick one fixed spot, the <strong>buffer</strong>. Whatever sits in the buffer gets swapped with the spot where it belongs. The piece that was there lands in the buffer, and you swap it to <em>its</em> home, and so on.</p>
+  <p>This works because every swap goes through the same buffer, and you follow the letter list instead of reacting to the cube. The edge swap also moves two corners; they are put back before the corner phase.</p>
+  <figure data-cube="" data-highlight="b v"><figcaption>A swap works between the buffer (<code>b</code>) and one target, here <code>v</code>. The faded stickers are not part of this swap. The real edge algorithm also moves two corners, which lesson 8 explains.</figcaption></figure>
+</section>
+<section>
+  <h2>Three phases</h2>
+  <p>Unlike a layer-by-layer solve, a blindfolded solve always has three phases, in this order:</p>
+  <div class="table-scroll"><table>
+    <tr><th>Phase</th><th>What you do</th><th>Share of time</th></tr>
+    <tr><td><strong>Tracing</strong></td><td>Look at the scramble and write where every piece belongs, as letters.</td><td>40–50%</td></tr>
+    <tr><td><strong>Memorization</strong></td><td>Store those letters as pictures or a short story.</td><td>30–40%</td></tr>
+    <tr><td><strong>Execution</strong></td><td>Put the blindfold on and swap pieces through the buffer.</td><td>20–30%</td></tr>
+  </table></div>
+  <p>You cannot skip or reorder them. In official attempts there is one 10-minute limit that includes both memorization and solving. Ignore the clock for your first solves.</p>
+</section>
 <section>
   <h2>What you need first</h2>
   <ul>
-    <li>You can solve the cube with your eyes open.</li>
+    <li>You can solve the cube with your eyes open, using any method. Speed does not matter.</li>
     <li>You read move notation: <code>R</code> is the right face clockwise, <code>R'</code> counter-clockwise, <code>R2</code> twice. <code>Lw</code> and <code>Dw</code> turn two layers together.
       <details>
         <summary>Need a short reminder of the moves?</summary>
         <p>Hold the cube with white on top and green in front. A letter turns that face a quarter turn clockwise as you look at it. A prime (<code>'</code>) turns it the other way. A 2 turns it halfway. <code>Lw</code> turns the left face and the slice next to it. <code>Dw</code> turns the bottom face and the slice above it.</p>
       </details>
     </li>
-    <li>A cube. A Bluetooth smart cube is only needed for the two execution drills.</li>
-    <li>Patience. Learning the parts takes days to weeks, and the first solve can take 20 minutes.</li>
+    <li>A cube, a blindfold or towel, and paper for practice. A Bluetooth smart cube is only needed for the two execution drills.</li>
+    <li>Patience. The first success usually comes after 5 to 20 attempts. Early solves often take 10 minutes or more. Short daily sessions work better than marathons.</li>
   </ul>
-</section>
-<section>
-  <h2>The idea: one piece at a time</h2>
-  <p>A normal solve works in layers and needs you to look after every few moves. A blindfolded solve works differently: you move <strong>one piece at a time</strong> to its home and leave the rest where it was.</p>
-  <p>To do that you pick one fixed spot, the <strong>buffer</strong>. Whatever sits in the buffer gets swapped with the spot where it belongs. The piece that was there lands in the buffer, and you swap it to <em>its</em> home, and so on.</p>
-  <figure data-cube="" data-highlight="b v"><figcaption>A swap works between the buffer (<code>b</code>) and one target, here <code>v</code>. Everything faded stays put. This diagram is simplified: the real edge algorithm also moves two corners, which lesson 6 explains.</figcaption></figure>
-</section>
-<section>
-  <h2>Three phases</h2>
-  <ol>
-    <li><strong>Read</strong> (eyes open): follow the pieces and turn the scramble into a short list.</li>
-    <li><strong>Remember</strong> (eyes open): turn that list into pictures.</li>
-    <li><strong>Execute</strong> (blindfolded): carry the list out, one piece at a time, through the buffer.</li>
-  </ol>
-  <p>The method is called <strong>Old Pochmann</strong>. It is slow but simple: one edge algorithm, one corner algorithm and one parity algorithm. A full solve is usually about 20 letters.</p>
-  <p>In official attempts there is one 10-minute limit that includes both memorization and solving. Ignore the clock for your first solves.</p>
-</section>
-<section id="mini-solve" data-phase="read">
-  <h2>Try a tiny blind solve</h2>
-  <p>This cube has only three edges out of place. The outlined stickers are the two sides of the piece you are looking at. Letters are shown so you can read the places; you do not need to know them yet.</p>
-  <p id="mini-solve-prompt"></p>
-  <div id="mini-solve-cube" class="mini-solve-cube"></div>
-  <p id="mini-solve-memo-row">Memo: <code id="mini-solve-memo"></code></p>
-  <div id="mini-solve-remember" class="hidden">
-    <p id="mini-solve-picture">Picture: a viking with a hat.</p>
-    <button type="button" id="mini-solve-remembered" class="button">I have the picture</button>
-  </div>
-  <form id="mini-solve-execute-form" class="hidden">
-    <label for="mini-solve-answer">Letters from memory</label>
-    <input id="mini-solve-answer" name="letters" autocomplete="off" maxlength="8">
-    <button type="submit" class="button">Solve from memory</button>
-  </form>
-  <div id="mini-solve-hints" class="hidden">
-    <button type="button" id="mini-solve-hint-picture" class="button">Show the picture</button>
-    <button type="button" id="mini-solve-hint-letters" class="button hidden">Reveal the letters</button>
-  </div>
-  <button type="button" id="mini-solve-apply-swap" class="button hidden">Apply the first swap</button>
-  <button type="button" id="mini-solve-other-pair" class="button hidden">Try a different pair</button>
-  <p id="mini-solve-feedback" role="status"></p>
-</section>
-<section id="skill-map">
-  <h2>What you just used</h2>
-  <p>You can solve a cube with your eyes open. That stays the starting point. The rest of the course teaches four skills.</p>
-  <div class="skill-row">
-    <h3>Read</h3>
-    <p>Turn the scramble into letters. Method: Speffz letters and tracing cycles. Practice: notation drills, then tracing drills. Move on when you can name a sticker and follow a short cycle.</p>
-    <button type="button" class="button" data-mark-skill="read">Skip lessons 2–4: I can already read letters</button>
-  </div>
-  <div class="skill-row">
-    <h3>Remember</h3>
-    <p>Hold about 20 letters in order. Method: pairs, one fixed picture per pair, then a story. Practice: Flash Pairs, then the memorization drills. Move on when you can recall a short list in order.</p>
-    <button type="button" class="button" data-mark-skill="remember">Skip lesson 5: I can already memorize</button>
-  </div>
-  <div class="skill-row">
-    <h3>Execute</h3>
-    <p>Solve each letter without looking. Method: setup, swap, undo, plus parity. Practice: any cube; the smart cube drill is optional. Move on when you can do one letter from memory.</p>
-    <button type="button" class="button" data-mark-skill="execute">Skip lessons 6–7: I can already execute</button>
-  </div>
-  <div class="skill-row">
-    <h3>Combine</h3>
-    <p>A full solve, first with your eyes open, then blind. Lesson 8 walks through that.</p>
-  </div>
-  <a id="skill-map-next" class="button" href="/lettering-system.html">Start with lesson 2: Letters</a>
 </section>
 <section>
   <h2>Check yourself</h2>
   <details><summary>What is the buffer for?</summary><p>It is the fixed spot every swap goes through, so you only ever need to say where the other piece is.</p></details>
-  <details><summary>Which phases are done with eyes open?</summary><p>Reading and remembering. Only the execution is done without looking.</p></details>
+  <details><summary>Which phases are done with eyes open?</summary><p>Tracing and memorization. Only execution is done without looking.</p></details>
   <p>Prefer video for a first overview? <a href="https://www.youtube.com/watch?v=fqIU6Plcjr0" target="_blank" rel="noopener">This YouTube series</a> is an optional extra.</p>
-  <p>This lesson has no drill. Start practicing after lesson 2.</p>
+  <p>This lesson has no drill. The next lesson is a tiny practice solve, then the fundamentals.</p>
 </section>
-<nav class="lesson-nav"><span></span><a rel="next" href="/lettering-system.html">2. Letters →</a></nav>
+<nav class="lesson-nav"><span></span><a rel="next" href="/try-blind-solve.html">2. Try a tiny blind solve →</a></nav>
 </main>
 </body>
 </html>

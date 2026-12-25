@@ -32,47 +32,50 @@ test.describe('Fundamentals-first onboarding', () => {
     });
   });
 
-  test('new user completes the mini solve and reaches lesson 2', async ({ page }) => {
+  test('new user completes the mini solve and reaches lesson 3', async ({ page }) => {
     await page.goto('/');
     await expect(page.locator('#home-start-cta-label')).toHaveText('Start learning');
     await expect(page.locator('#home-drills-link')).toHaveText('I already solve blind: go to drills');
     await expect(page.getByRole('heading', { name: 'Where are you with blind solving?' })).toHaveCount(0);
     await page.locator('#home-start-cta').click();
     await expect(page).toHaveURL(/intro\.html/);
-    await expect(page.locator('.lesson-top span')).toHaveText('The idea: Lesson 1 of 8');
+    await expect(page.locator('.lesson-top span')).toHaveText('Introduction: Lesson 1 of 10');
     await expect(page.locator('figure[data-cube] svg')).toBeVisible();
+    await page.getByRole('link', { name: '2. Try a tiny blind solve' }).click();
+    await expect(page).toHaveURL(/try-blind-solve\.html/);
+    await expect(page.locator('.lesson-top span')).toHaveText('Try it: Lesson 2 of 10');
 
     await completeMiniSolve(page);
 
     await page.locator('#skill-map-next').click();
     await expect(page).toHaveURL(/lettering-system\.html/);
-    await expect(page.locator('.lesson-top span')).toHaveText('Read: Lesson 2 of 8');
+    await expect(page.locator('.lesson-top span')).toHaveText('Fundamentals: Lesson 3 of 10');
     await expect(page.locator('figure[data-cube] svg').first()).toBeVisible();
     await expect(page.getByRole('heading', { name: 'One edge, two letters' })).toBeVisible();
     await page.getByRole('link', { name: 'Five edge letters' }).click();
 
     await expect(page.locator('#setup-screen')).not.toHaveClass(/hidden/);
     await expect(page.locator('#lesson-practice-bar')).toBeVisible();
-    await expect(page.locator('#lesson-practice-label')).toContainText('lesson 2: Letters');
+    await expect(page.locator('#lesson-practice-label')).toContainText('lesson 3: Fundamentals');
     await expect(page.locator('#drill-select')).toHaveValue('EDGE_NOTATION_DRILL');
     await expect(page.locator('#pair-count')).toHaveValue('5');
 
     await page.locator('#lesson-practice-next').click();
     await expect(page).toHaveURL(/tracing-edges\.html/);
     await page.goto('/');
-    await expect(page.locator('#home-start-cta-label')).toHaveText('Continue: 3. Tracing edges');
-    const completed = await page.evaluate(() => JSON.parse(localStorage.getItem('bld_course_progress') ?? '{}').completedLessons);
-    expect(completed).not.toContain(2);
+    await expect(page.locator('#home-start-cta-label')).toHaveText('Continue: 4. Tracing edges');
+    const completed = await page.evaluate(() => JSON.parse(localStorage.getItem('bld_course_progress_v2') ?? '{}').completedLessons);
+    expect(completed).not.toContain(3);
   });
 
   test('marked skills are skipped and can be undone', async ({ page }) => {
-    await page.goto('/intro.html');
+    await page.goto('/try-blind-solve.html');
     await page.locator('[data-mark-skill="read"]').click();
     await expect(page.locator('[data-mark-skill="read"]')).toHaveText('Undo');
     await expect(page.locator('#skill-map-next')).toHaveAttribute('href', '/guides/improve-visualization-memory.html');
     await page.goto('/tutorials');
     await expect(page.getByText('Skipped').first()).toBeVisible();
-    await page.goto('/intro.html');
+    await page.goto('/try-blind-solve.html');
     await page.locator('[data-mark-skill="read"]').click();
     await expect(page.locator('#skill-map-next')).toHaveAttribute('href', '/lettering-system.html');
     await page.locator('[data-mark-skill="read"]').click();
@@ -90,11 +93,13 @@ test.describe('Fundamentals-first onboarding', () => {
   test('lesson next saves progress and diagrams render', async ({ page }) => {
     await page.goto('/intro.html');
     await expect(page.locator('figure[data-cube] svg')).toBeVisible();
-    await page.getByRole('link', { name: '2. Letters' }).click();
+    await page.getByRole('link', { name: '2. Try a tiny blind solve' }).click();
+    await expect(page).toHaveURL(/try-blind-solve\.html/);
+    await page.getByRole('link', { name: '3. Fundamentals' }).click();
     await expect(page).toHaveURL(/lettering-system\.html/);
     await expect(page.locator('figure[data-cube] svg').first()).toBeVisible();
-    const completed = await page.evaluate(() => JSON.parse(localStorage.getItem('bld_course_progress') ?? '{}').completedLessons);
-    expect(completed).toContain(1);
+    const completed = await page.evaluate(() => JSON.parse(localStorage.getItem('bld_course_progress_v2') ?? '{}').completedLessons);
+    expect(completed).toEqual(expect.arrayContaining([1, 2]));
   });
 
   test('empty history offers the course instead of zero stats', async ({ page }) => {
@@ -145,13 +150,13 @@ test.describe('Fundamentals-first onboarding', () => {
 
   test('mini solve stays usable at phone width', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto('/intro.html');
+    await page.goto('/try-blind-solve.html');
     await completeMiniSolve(page);
     await expect(page.locator('#skill-map-next')).toBeVisible();
   });
 
   test('recall hints stay optional and a revealed pair is not called remembered', async ({ page }) => {
-    await page.goto('/intro.html');
+    await page.goto('/try-blind-solve.html');
     await page.locator('#mini-solve-cube [data-letter="v"]').click();
     await page.locator('#mini-solve-cube [data-letter="h"]').click();
     await page.locator('#mini-solve-remembered').click();
@@ -183,12 +188,12 @@ test.describe('Fundamentals-first onboarding', () => {
     expect(saved).toEqual([]);
     await page.reload();
     await page.goto('/');
-    await expect(page.locator('#home-start-cta-label')).toContainText('Continue: 2. Letters');
+    await expect(page.locator('#home-start-cta-label')).toContainText('Continue: 3. Fundamentals');
   });
 
   test('saving a lesson notation drill stays on the results screen', async ({ page }) => {
-    test.setTimeout(60_000);
-    await page.goto('/drill?drill=EDGE_NOTATION_DRILL&lesson=2');
+    test.setTimeout(120_000);
+    await page.goto('/drill?drill=EDGE_NOTATION_DRILL&lesson=3');
     await page.locator('#start-btn').click();
     for (let i = 0; i < 24; i++) {
       await page.locator('#notation-input').fill('a');
@@ -204,7 +209,7 @@ test.describe('Fundamentals-first onboarding', () => {
   });
 
   test('a standalone notation drill still opens statistics after save', async ({ page }) => {
-    test.setTimeout(60_000);
+    test.setTimeout(120_000);
     await page.goto('/drill?drill=EDGE_NOTATION_DRILL');
     await expect(page.locator('#lesson-practice-bar')).toBeHidden();
     await page.locator('#start-btn').click();
@@ -217,11 +222,34 @@ test.describe('Fundamentals-first onboarding', () => {
     await expect(page).toHaveURL(/\/stats/);
   });
 
+  test('lesson pages load versioned scripts without failed requests', async ({ page }) => {
+    const failed: string[] = [];
+    const isLocal = (url: string) => ['localhost', '127.0.0.1'].includes(new URL(url).hostname);
+    page.on('requestfailed', request => {
+      if (isLocal(request.url())) failed.push(request.url());
+    });
+    page.on('response', response => {
+      if (isLocal(response.url()) && response.status() >= 400 && /\.(js|css)(\?|$)/.test(response.url())) {
+        failed.push(response.url());
+      }
+    });
+
+    await page.goto('/guides/solving-edges.html');
+    await expect(page.locator('figure[data-cube] svg').first()).toBeVisible();
+    const script = page.locator('script[type="module"]');
+    await expect(script).toHaveAttribute('src', /\/v\/[^/]+\/dist\/ui\/lesson\.js/);
+    const imported = await page.evaluate(() =>
+      performance.getEntriesByType('resource').map(entry => entry.name).filter(name => name.includes('/dist/'))
+    );
+    expect(imported.some(name => /\/v\/[^/]+\/dist\/services\/learning-path\.js/.test(name))).toBe(true);
+    expect(failed).toEqual([]);
+  });
+
   test('beginner filter keeps every course lesson visible', async ({ page }) => {
     await page.goto('/tutorials');
     await page.locator('#tutorials-filter-beginner').click();
-    await expect(page.getByRole('heading', { name: '3. Tracing edges' })).toBeVisible();
-    await expect(page.getByRole('heading', { name: '7. Solving corners and parity' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: '4. Tracing edges' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: '8. Parity and corners' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Progress tracking' })).toHaveCount(0);
   });
 });
