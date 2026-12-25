@@ -237,15 +237,10 @@ export class MoveApplier {
         throw new Error(`No setup move found for letter: ${letter}. Valid corner letters are: ${Array.from(this.cornerSetupMoves.keys()).join(', ')}`);
       }
       
-      // Skip if setup move is empty (like buffer position)
-      if (setupMove.trim() === '') {
-        continue;
-      }
-      
-      // Add: setup move + corner swap algorithm + inverse setup move
-      moves.push(setupMove);
+      // An empty setup (d, P) means the swap alone
+      if (setupMove) moves.push(setupMove);
       moves.push(CORNER_SWAP_ALGORITHM);
-      moves.push(this.getInverseMove(setupMove));
+      if (setupMove) moves.push(this.getInverseMove(setupMove));
     }
     
     return moves.join(' ');
@@ -271,15 +266,10 @@ export class MoveApplier {
         throw new Error(`No setup move found for letter: ${letter}. Valid edge letters are: ${Array.from(this.setupMoves.keys()).join(', ')}`);
       }
       
-      // Skip if setup move is empty (like buffer position)
-      if (setupMove.trim() === '') {
-        continue;
-      }
-      
-      // Add: setup move + edge swap algorithm + inverse setup move
-      moves.push(setupMove);
+      // An empty setup (d, P) means the swap alone
+      if (setupMove) moves.push(setupMove);
       moves.push(EDGE_SWAP_ALGORITHM);
-      moves.push(this.getInverseMove(setupMove));
+      if (setupMove) moves.push(this.getInverseMove(setupMove));
     }
     
     return moves.join(' ');

@@ -91,9 +91,9 @@ export class CornerTracer {
       }
     }
     
-    // If no exact match, try with color rotation matching
+    // Otherwise the other two colors are in a different order: the first color picks the sticker
     for (const [notation, cornerColors] of this.cornerNotation.entries()) {
-      if (this.areColorsEqual(colors, cornerColors)) {
+      if (cornerColors[0] === colors[0] && this.areColorsEqual(colors, cornerColors)) {
         return notation;
       }
     }
@@ -289,13 +289,15 @@ export class CornerTracer {
     const cornersInPosition = lettersNotTraced.filter(letter => this.is_in_position(letter, cube));
     console.log('✅ Corners already in position:', cornersInPosition);
     
-    lettersNotTraced = lettersNotTraced.filter(letter => !this.is_in_position(letter, cube));
+    // A twisted corner sits in its position but still has to be traced
+    lettersNotTraced = lettersNotTraced.filter(letter =>
+      this.get_corner_solved_position_by_colors(this.get_colors_by_letter(letter, cube)) !== letter);
     console.log('📝 Letters remaining to trace:', lettersNotTraced);
     
     let tracingString = "";
     let includeLastLetter = false; // Only for the first cycle
     let cycleCount = 0;
-    const maxCycles = 6; // Prevent infinite loops
+    const maxCycles = 24; // Prevent infinite loops
     
     while (lettersNotTraced.length > 0 && cycleCount < maxCycles) {
       cycleCount++;
@@ -338,7 +340,7 @@ export class CornerTracer {
     }
     
     console.log('✅ Full corner trace completed:', tracingString);
-    return tracingString;
+    return tracingString.trim().replace(/\s+/g, ' ');
   }
 
   // Helper method to create a solved cube state for testing

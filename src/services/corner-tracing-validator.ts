@@ -2,15 +2,13 @@
 
 import { CornerTracer, CornerState } from './corner-tracer.js';
 import { MoveApplier } from './move-applier.js';
-import { scramble_cube, apply_move } from './cube-scrambler.js';
-import { CubeState, FullMove } from '../models/cube-models.js';
+import { applyTrace, inspectPieces } from './tracing-grader.js';
+import { scramble_cube } from './cube-scrambler.js';
+import { CubeState } from '../models/cube-models.js';
 
-// Corner swap algorithm - fixed sequence
-const CORNER_SWAP_ALGORITHM = "R U' R' U' R U R' F' R U R' U' R' F R";
 import { 
   SequenceValidationInput, 
   CornerDrillValidationResult, 
-  CornerValidationResult,
   MoveApplicationStep 
 } from '../models/sequence-validation.js';
 
@@ -71,25 +69,25 @@ export class CornerTracingValidator {
       // Step 4: Get expected sequence from CornerTracer
       const expectedSequence = this.cornerTracer.do_full_trace(initialCornerTracerCube);
       
-      // Step 5: Apply user sequence to the cube using cube-scrambler
+      // Step 5: Apply user sequence to the scrambled cube
       const finalCube = this.applySequenceToCube(scrambledCube, input.userTracingSequence);
       
-      // Step 6: Convert final cube state and validate
-      const finalCornerTracerCube = this.moveApplier.convertToCornerTracerState(finalCube);
-      const validationResult = this.validateCornerCubeState(finalCornerTracerCube);
+      // Step 6: Check which pieces are solved
+      const grade = inspectPieces(finalCube, 'corner');
+      const isValid = grade.isSolved && errors.length === 0;
       
-      // Step 7: Calculate score
-      const score = this.calculateSequenceScore(expectedSequence, input.userTracingSequence);
+      // Step 7: Any sequence that solves the pieces is fully correct
+      const score = isValid ? 100 : this.calculateSequenceScore(expectedSequence, input.userTracingSequence);
       
       // Step 8: Return comprehensive result
       const result: CornerDrillValidationResult = {
-        isValid: validationResult.isValid && errors.length === 0,
+        isValid,
         expectedSequence,
         userSequence: input.userTracingSequence,
-        finalCubeState: finalCornerTracerCube,
-        edgesInPosition: validationResult.cornersInPosition, // Map corners to edges for compatibility
-        flippedEdges: validationResult.twistedCorners, // Map twisted to flipped for compatibility
-        errors: [...errors, ...validationResult.errors],
+        finalCubeState: this.moveApplier.convertToCornerTracerState(finalCube),
+        edgesInPosition: grade.inPosition, // Map corners to edges for compatibility
+        flippedEdges: grade.wrongOrientation, // Map twisted to flipped for compatibility
+        errors,
         score
       };
       
@@ -121,119 +119,10 @@ export class CornerTracingValidator {
   }
 
   /**
-   * Apply a sequence to a cube and return the result using cube-scrambler
+   * Apply a traced letter sequence to a cube
    */
-  public applySequenceToCube(
-    cube: CubeState,
-    sequence: string
-  ): CubeState {
-    // Use MoveApplier's corner sequence application
-    const result = this.moveApplier.applyCornerSequenceToCube(cube, sequence);
-    
-    if (!result.success) {
-      throw new Error(`Failed to apply corner sequence: ${result.errors.join(', ')}`);
-    }
-    
-    return result.finalState;
-  }
-
-  /**
-   * Convert a sequence of corner letters to a sequence of cube moves
-   */
-  private convertLetterSequenceToMoves(sequence: string): string {
-    // Use the MoveApplier's corner sequence conversion
-    return this.moveApplier.convertCornerLetterSequenceToMoves(sequence);
-  }
-
-
-  /**
-   * Get the inverse of a move
-   */
-  private getInverseMove(move: string): string {
-    if (move.endsWith('\'')) {
-      return move.slice(0, -1);
-    } else if (move.endsWith('2')) {
-      return move; // 180-degree moves are their own inverse
-    } else {
-      return move + '\'';
-    }
-  }
-
-
-  /**
-   * Validate the final corner cube state
-   */
-  private validateCornerCubeState(cubeState: CornerState): CornerValidationResult {
-    const errors: string[] = [];
-    const cornersInPosition: string[] = [];
-    const twistedCorners: string[] = [];
-    
-    // Check each corner position
-    for (const [position, corner] of Object.entries(cubeState)) {
-      if (corner && typeof corner === 'object' && 'colors' in corner) {
-        const cornerData = corner as any;
-        
-        // Check if corner is in correct position
-        if (this.isCornerInCorrectPosition(position, cornerData.colors)) {
-          cornersInPosition.push(position);
-        }
-        
-        // Check if corner is twisted (wrong orientation)
-        if (this.isCornerTwisted(position, cornerData.colors)) {
-          twistedCorners.push(position);
-        }
-      }
-    }
-    
-    const isValid = cornersInPosition.length === 8 && twistedCorners.length === 0;
-    
-    return {
-      isValid,
-      finalCubeState: cubeState,
-      cornersInPosition,
-      twistedCorners,
-      errors
-    };
-  }
-
-  /**
-   * Check if a corner is in the correct position
-   */
-  private isCornerInCorrectPosition(position: string, colors: [string, string, string]): boolean {
-    try {
-      // Use CornerTracer to get the expected position for these colors
-      const expectedPosition = this.cornerTracer.get_corner_solved_position_by_colors(colors);
-      
-      // Check if the corner piece should be in this position
-      return expectedPosition === position;
-    } catch (error) {
-      console.log(`Error checking corner position: ${error}`);
-      return false;
-    }
-  }
-
-  /**
-   * Check if a corner is twisted (wrong orientation)
-   */
-  private isCornerTwisted(position: string, colors: [string, string, string]): boolean {
-    try {
-      // Use CornerTracer to check if the corner is in the correct position but twisted
-      const expectedPosition = this.cornerTracer.get_corner_solved_position_by_colors(colors);
-      
-      // If the corner is in the right position but the colors don't match exactly,
-      // it might be twisted
-      if (expectedPosition === position) {
-        // Check if the colors are in the correct order
-        // This is a simplified check - in a full implementation, you'd check
-        // the exact color orientation
-        return false; // For now, assume no twisting
-      }
-      
-      return false;
-    } catch (error) {
-      console.log(`Error checking if corner is twisted: ${error}`);
-      return false;
-    }
+  public applySequenceToCube(cube: CubeState, sequence: string): CubeState {
+    return applyTrace(cube, sequence, 'corner');
   }
 
   /**

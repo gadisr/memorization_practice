@@ -539,6 +539,7 @@ function setupRoutes(): void {
     const configs = getAllDrillConfigs();
     renderSetupScreen(configs);
     showScreen('setup-screen');
+    selectDrillFromUrl();
   });
 
   // Playground route
@@ -563,6 +564,14 @@ function setupRoutes(): void {
     }
     showScreen('settings-screen');
   });
+}
+
+/** Lessons link to /drill?drill=<type> to open the matching drill */
+function selectDrillFromUrl(): void {
+  const requested = new URLSearchParams(window.location.search).get('drill') as DrillType | null;
+  if (!requested || !getDrillConfig(requested)) return;
+  (document.getElementById('drill-select') as HTMLSelectElement).value = requested;
+  handleDrillChange();
 }
 
 /**

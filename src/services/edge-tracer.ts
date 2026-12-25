@@ -270,13 +270,15 @@ export class EdgeTracer {
     const edgesInPosition = lettersNotTraced.filter(letter => this.is_in_position(letter, cube));
     console.log('✅ Edges already in position:', edgesInPosition);
     
-    lettersNotTraced = lettersNotTraced.filter(letter => !this.is_in_position(letter, cube));
+    // A flipped edge sits in its position but still has to be traced
+    lettersNotTraced = lettersNotTraced.filter(letter =>
+      this.get_edge_solved_position_by_colors(this.get_colors_by_letter(letter, cube)) !== letter);
     console.log('📝 Letters remaining to trace:', lettersNotTraced);
     
     let tracingString = "";
     let includeLastLetter = false; // Only for the first cycle
     let cycleCount = 0;
-    const maxCycles = 6; // Prevent infinite loops
+    const maxCycles = 24; // Prevent infinite loops
     
     while (lettersNotTraced.length > 0 && cycleCount < maxCycles) {
       cycleCount++;
@@ -317,7 +319,7 @@ export class EdgeTracer {
     }
     
     console.log('✅ Full edge trace completed:', tracingString);
-    return tracingString.trim();
+    return tracingString.trim().replace(/\s+/g, ' ');
   }
 
   // Helper method to create a solved cube state for testing
