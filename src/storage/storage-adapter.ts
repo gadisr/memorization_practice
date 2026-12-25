@@ -4,6 +4,7 @@
 
 import { SessionData, NotationSessionData } from '../types.js';
 import { getAuthState, waitForAuthInit } from '../services/auth-service.js';
+import { keepUnmigrated } from '../services/learning-path.js';
 import * as apiClient from '../services/api-client.js';
 import * as localSessionStorage from './session-storage.js';
 import * as localNotationStorage from './notation-storage.js';
@@ -67,29 +68,30 @@ export async function migrateLocalDataToAPI(): Promise<void> {
   }
   
   console.log(`Migrating ${localSessions.length} sessions and ${localNotationSessions.length} notation sessions...`);
-  
-  // Migrate regular sessions
+
+  const uploadedSessionIds: string[] = [];
   for (const session of localSessions) {
     try {
       await apiClient.createSession(session);
+      uploadedSessionIds.push(session.id);
     } catch (error) {
       console.error('Failed to migrate session:', session.id, error);
     }
   }
-  
-  // Migrate notation sessions
+
+  const uploadedNotationIds: string[] = [];
   for (const session of localNotationSessions) {
     try {
       await apiClient.createNotationSession(session);
+      uploadedNotationIds.push(session.id);
     } catch (error) {
       console.error('Failed to migrate notation session:', session.id, error);
     }
   }
-  
-  // Clear local storage after successful migration
-  localSessionStorage.clearAllSessions();
-  localNotationStorage.clearAllNotationSessions();
-  
+
+  localSessionStorage.saveAllSessions(keepUnmigrated(localSessions, uploadedSessionIds));
+  localNotationStorage.saveAllNotationSessions(keepUnmigrated(localNotationSessions, uploadedNotationIds));
+
   console.log('Migration complete!');
 }
 

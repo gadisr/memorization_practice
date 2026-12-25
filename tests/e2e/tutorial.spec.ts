@@ -30,6 +30,10 @@ test.describe('Tutorials Page', () => {
     // Verify it's the SPA route
     expect(page.url()).toContain('/tutorials');
     expect(page.url()).not.toContain('.html');
+    await expect(page.locator('#tutorials-guides-grid')).toContainText('Read');
+    await expect(page.locator('#tutorials-guides-grid')).toContainText('Remember');
+    await expect(page.locator('#tutorials-guides-grid')).toContainText('Execute');
+    await expect(page.locator('#tutorials-guides-grid')).toContainText('Combine');
   });
 });
 

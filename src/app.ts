@@ -64,6 +64,15 @@ import {
   renderColorMemorizationRatingScreen
 } from './ui/color-memorization-renderer.js';
 import { initializeAnalytics, trackPageView, trackEvent } from './services/analytics.js';
+import {
+  BLIND_SOLVER_DRILLS_LABEL,
+  GO_TO_DRILLS_LABEL,
+  getHomeStartCta,
+  readCourseProgress,
+  startCourse,
+  type HomeStartCta
+} from './services/learning-path.js';
+import { captureLessonFromUrl, getActiveLessonNumber, updateLessonPracticeBar } from './ui/lesson-practice.js';
 import { measurementId } from './config/firebase-config.js';
 import { router } from './services/router.js';
 import { initializeDarkMode, toggleDarkMode } from './services/dark-mode.js';
@@ -93,6 +102,10 @@ type StatsTimeRangeKey = '7' | '30' | 'year' | 'all';
 
 let statsPageSessions: SessionData[] = [];
 let statsPageNotationSessions: NotationSessionData[] = [];
+let homeStartCta: HomeStartCta = { label: 'Start learning', kind: 'learn', href: '/intro.html' };
+let lastStartedDrill: DrillType | null = null;
+let sessionSaved = false;
+let allowEmptyRecall = false;
 
 const STATS_TIME_RANGE_LABELS: Record<StatsTimeRangeKey, string> = {
   '7': 'Last 7 Days',
@@ -299,7 +312,9 @@ function attachEventListeners(): void {
   const discardBtn = document.getElementById('discard-btn');
   
   if (saveBtn) {
-    saveBtn.addEventListener('click', handleSaveSession);
+    saveBtn.addEventListener('click', () => {
+      void saveCurrentRatingSession();
+    });
   }
   
   if (discardBtn) {
@@ -360,7 +375,7 @@ function attachEventListeners(): void {
   }
 
   setupStatsTimeRangeListeners();
-  
+
   // Home dashboard event listeners
   setupHomeDashboardListeners();
   
@@ -383,9 +398,34 @@ function setupHomeDashboardListeners(): void {
   // Primary CTA button - start training
   document.addEventListener('click', (e) => {
     const target = e.target as HTMLElement;
-    if (target.id === 'start-training-btn' || target.closest('#start-training-btn')) {
+    if (
+      target.id === 'start-training-btn' ||
+      target.closest('#start-training-btn') ||
+      target.id === 'home-start-cta' ||
+      target.closest('#home-start-cta') ||
+      target.id === 'stats-empty-cta' ||
+      target.closest('#stats-empty-cta')
+    ) {
       e.preventDefault();
-      router.navigate('/drill');
+      void handleHomeStartCta();
+    }
+
+    if (target.id === 'empty-recall-btn' || target.closest('#empty-recall-btn')) {
+      e.preventDefault();
+      allowEmptyRecall = true;
+      const recallTextInput = document.getElementById('recall-text-input') as HTMLTextAreaElement | null;
+      if (recallTextInput) recallTextInput.value = '';
+      void saveCurrentRatingSession();
+    }
+
+    if (target.id === 'practice-again-btn' || target.closest('#practice-again-btn')) {
+      e.preventDefault();
+      practiceAgain();
+    }
+
+    if (target.id === 'view-progress-btn' || target.closest('#view-progress-btn')) {
+      e.preventDefault();
+      router.navigate('/stats');
     }
     
     // View stats page button
@@ -450,14 +490,20 @@ async function loadAndRenderHomeDashboard(): Promise<void> {
     
     // Render home dashboard
     renderHomeDashboard(sessions, notationSessions, populationStats);
+    updateHomeStartCta(sessions.length, notationSessions.length);
     
-    // Always show home dashboard screen when navigating to home route
-    showScreen('home-dashboard-screen');
+    // Skip if the user already left home
+    if (router.getCurrentRoute() === '/') {
+      showScreen('home-dashboard-screen');
+    }
   } catch (error) {
     console.error('Error loading dashboard:', error);
     // Show dashboard with empty data
     renderHomeDashboard([], [], null);
-    showScreen('home-dashboard-screen');
+    updateHomeStartCta(0, 0);
+    if (router.getCurrentRoute() === '/') {
+      showScreen('home-dashboard-screen');
+    }
   }
 }
 
@@ -479,6 +525,7 @@ async function loadAndRenderStatsPage(): Promise<void> {
 
     statsPageSessions = sessions;
     statsPageNotationSessions = notationSessions;
+    updateHomeStartCta(sessions.length, notationSessions.length);
 
     // Show Stats screen first (this will trigger refreshAuthUI via showScreen)
     showScreen('stats-screen');
@@ -537,6 +584,7 @@ function setupRoutes(): void {
   // Drill route
   router.register('/drill', async () => {
     const configs = getAllDrillConfigs();
+    captureLessonFromUrl();
     renderSetupScreen(configs);
     showScreen('setup-screen');
     selectDrillFromUrl();
@@ -566,12 +614,44 @@ function setupRoutes(): void {
   });
 }
 
-/** Lessons link to /drill?drill=<type> to open the matching drill */
+function updateHomeStartCta(sessionCount: number, notationSessionCount: number): void {
+  homeStartCta = getHomeStartCta(sessionCount, notationSessionCount, readCourseProgress(localStorage));
+  const label = document.getElementById('home-start-cta-label');
+  if (label) label.textContent = homeStartCta.label;
+
+  const drillsLink = document.getElementById('home-drills-link');
+  if (drillsLink) {
+    drillsLink.classList.toggle('hidden', homeStartCta.kind === 'drills');
+    drillsLink.textContent = homeStartCta.kind === 'learn' ? BLIND_SOLVER_DRILLS_LABEL : GO_TO_DRILLS_LABEL;
+  }
+
+  const statsCta = document.getElementById('stats-empty-cta');
+  if (statsCta) statsCta.textContent = homeStartCta.kind === 'drills' ? homeStartCta.label : homeStartCta.label;
+}
+
+async function handleHomeStartCta(): Promise<void> {
+  const sessions = await getAllSessions();
+  const notationSessions = await getAllNotationSessions();
+  homeStartCta = getHomeStartCta(sessions.length, notationSessions.length, readCourseProgress(localStorage));
+
+  if ((homeStartCta.kind === 'learn' || homeStartCta.kind === 'continue') && homeStartCta.href) {
+    if (homeStartCta.kind === 'learn') startCourse(localStorage);
+    window.location.href = homeStartCta.href;
+    return;
+  }
+  router.navigate('/drill');
+}
+
+/** Lessons link to /drill?drill=<type>&lesson=<n> to open the matching drill */
 function selectDrillFromUrl(): void {
   const requested = new URLSearchParams(window.location.search).get('drill') as DrillType | null;
   if (!requested || !getDrillConfig(requested)) return;
   (document.getElementById('drill-select') as HTMLSelectElement).value = requested;
   handleDrillChange();
+  const lessonNumber = getActiveLessonNumber();
+  if (lessonNumber) {
+    trackEvent('lesson_drill_start', { lesson: lessonNumber, drill_type: requested });
+  }
 }
 
 /**
@@ -619,6 +699,11 @@ function handleDrillChange(): void {
   
   if (config) {
     updateDrillDescription(config);
+    const recallNote = document.getElementById('drill-recall-note');
+    const needsRecall = drillType === DrillType.FLASH_PAIRS
+      || drillType === DrillType.EDGE_MEMORIZATION
+      || drillType === DrillType.CORNER_MEMORIZATION;
+    recallNote?.classList.toggle('hidden', !needsRecall);
     clearPairCountWarning();
     // Track drill selection
     trackEvent('drill_selected', {
@@ -704,6 +789,13 @@ async function handleStartSession(): Promise<void> {
       session_id: session.id
     });
     
+    lastStartedDrill = drillType;
+    sessionSaved = false;
+    allowEmptyRecall = false;
+    const instruction = document.getElementById('session-instruction');
+    if (instruction) {
+      instruction.textContent = 'Picture each pair. At the end you will type them from memory.';
+    }
     showScreen('session-screen');
     displayCurrentPair();
     
@@ -790,7 +882,9 @@ function handleNextPair(): void {
     
     // Set keyboard callbacks for rating screen
     setKeyboardCallbacks({
-      enter: handleSaveSession,
+      enter: () => {
+        void saveCurrentRatingSession();
+      },
       escape: handleDiscardSession,
       numbers: handleQuickRating
     });
@@ -814,7 +908,40 @@ function handleQuickRating(num: number): void {
   }
 }
 
+async function saveCurrentRatingSession(): Promise<void> {
+  if (getActiveColorMemorizationSession()) {
+    await handleSaveColorMemorizationSession();
+    return;
+  }
+  await handleSaveSession();
+}
+
+function showSavedSessionResult(message: string): void {
+  sessionSaved = true;
+  document.getElementById('save-btn')?.classList.add('hidden');
+  document.getElementById('discard-btn')?.classList.add('hidden');
+  document.getElementById('empty-recall-btn')?.classList.add('hidden');
+  document.getElementById('session-result-actions')?.classList.remove('hidden');
+  showNotification(message, 'success');
+  clearKeyboardCallbacks();
+}
+
+function practiceAgain(): void {
+  const lessonNumber = getActiveLessonNumber();
+  const drill = lastStartedDrill;
+  if (drill && lessonNumber) {
+    window.location.href = `/drill?drill=${drill}&lesson=${lessonNumber}`;
+    return;
+  }
+  if (drill) {
+    window.location.href = `/drill?drill=${drill}`;
+    return;
+  }
+  router.navigate('/drill');
+}
+
 async function handleSaveSession(): Promise<void> {
+  if (sessionSaved) return;
   const session = getActiveSession();
   if (!session) return;
   
@@ -829,8 +956,8 @@ async function handleSaveSession(): Promise<void> {
   
   const userRecall = recallTextInput.value.trim();
   
-  if (!userRecall) {
-    showNotification('Please enter your recalled pairs', 'error');
+  if (!userRecall && !allowEmptyRecall) {
+    showNotification('Please enter your recalled pairs, or choose I don\'t remember any', 'error');
     return;
   }
   
@@ -844,6 +971,8 @@ async function handleSaveSession(): Promise<void> {
   }
   
   try {
+    const saveBtn = document.getElementById('save-btn') as HTMLButtonElement | null;
+    if (saveBtn) saveBtn.disabled = true;
     const completedSession = await finalizeSession(userRecall, quality, notes || undefined);
     
     // Track training session completion
@@ -859,24 +988,15 @@ async function handleSaveSession(): Promise<void> {
     // Calculate and display ranking
     const rankInfo = await getSessionRank(completedSession);
     
-    // Show validation feedback
+    // Show validation feedback and keep it on screen
     if (completedSession.recallValidation) {
       renderRecallFeedback(completedSession.recallValidation);
-      
-      // Delay navigation to let user see results
-      setTimeout(async () => {
-        showNotification(`Session saved successfully! ${rankInfo.message}`, 'success');
-        router.navigate('/stats');
-        clearKeyboardCallbacks();
-      }, 3000);
-    } else {
-      // Fallback if validation not available
-      showNotification(`Session saved successfully! ${rankInfo.message}`, 'success');
-      router.navigate('/stats');
-      clearKeyboardCallbacks();
     }
+    showSavedSessionResult(`Session saved. ${rankInfo.message}`);
   } catch (error) {
     console.error('Error saving session:', error);
+    const saveBtn = document.getElementById('save-btn') as HTMLButtonElement | null;
+    if (saveBtn) saveBtn.disabled = false;
     showNotification('Error saving session', 'error');
   }
 }
@@ -946,6 +1066,7 @@ function handleClearAll(): void {
 // Notation Training Handlers
 async function handleStartNotationSession(drillType: DrillType.EDGE_NOTATION_DRILL | DrillType.CORNER_NOTATION_DRILL): Promise<void> {
   try {
+    lastStartedDrill = drillType;
     const session = await createNotationSession(drillType);
     currentPieceIndex = 0;
     
@@ -975,6 +1096,7 @@ async function handleStartNotationSession(drillType: DrillType.EDGE_NOTATION_DRI
 }
 
 async function handleStartTracingSession(drillType: DrillType.CORNER_TRACING_DRILL | DrillType.EDGE_TRACING_DRILL): Promise<void> {
+  lastStartedDrill = drillType;
   try {
     // Initialize tracing renderer if not already done
     if (!tracingRenderer) {
@@ -989,6 +1111,7 @@ async function handleStartTracingSession(drillType: DrillType.CORNER_TRACING_DRI
     
     // Render the tracing screen
     tracingRenderer.renderTracingScreen(drillType);
+    showScreen('tracing-screen');
     
     // Set keyboard callbacks
     setKeyboardCallbacks({
@@ -1020,6 +1143,7 @@ function handleStartSmartCubeDrill(
     showNotification('Invalid letter count', 'error');
     return;
   }
+  lastStartedDrill = drillType;
   showScreen('smart-cube-screen');
   startSmartCubeDrill({ drillType, letterCount, onExit: () => router.navigate('/drill') });
 }
@@ -1042,6 +1166,9 @@ async function handleStartColorMemorizationSession(drillType: DrillType.EDGE_MEM
       session_id: session.id
     });
     
+    lastStartedDrill = drillType;
+    sessionSaved = false;
+    allowEmptyRecall = false;
     showScreen('session-screen');
     displayCurrentColorMemorizationPiece();
     
@@ -1195,6 +1322,7 @@ function handleQuickColorMemorizationRating(num: number): void {
 }
 
 async function handleSaveColorMemorizationSession(): Promise<void> {
+  if (sessionSaved) return;
   const session = getActiveColorMemorizationSession();
   if (!session) return;
   
@@ -1209,8 +1337,8 @@ async function handleSaveColorMemorizationSession(): Promise<void> {
   
   const userRecall = recallTextInput.value.trim();
   
-  if (!userRecall) {
-    showNotification('Please enter your recalled letters', 'error');
+  if (!userRecall && !allowEmptyRecall) {
+    showNotification('Please enter your recalled letters, or choose I don\'t remember any', 'error');
     return;
   }
   
@@ -1243,19 +1371,8 @@ async function handleSaveColorMemorizationSession(): Promise<void> {
     // Show validation feedback
     if (completedSession.recallValidation) {
       renderRecallFeedback(completedSession.recallValidation);
-      
-      // Delay navigation to let user see results
-      setTimeout(async () => {
-        showNotification(`Session saved successfully! ${rankInfo.message}`, 'success');
-        const sessions = await getAllSessions();
-        router.navigate('/stats');
-        clearKeyboardCallbacks();
-      }, 3000);
-    } else {
-      showNotification(`Session saved successfully! ${rankInfo.message}`, 'success');
-      router.navigate('/stats');
-      clearKeyboardCallbacks();
     }
+    showSavedSessionResult(`Session saved. ${rankInfo.message}`);
   } catch (error) {
     console.error('Error saving color memorization session:', error);
     showNotification('Error saving session', 'error');

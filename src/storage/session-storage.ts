@@ -41,6 +41,14 @@ export function clearAllSessions(): void {
   localStorage.removeItem(SESSION_KEY);
 }
 
+export function saveAllSessions(sessions: SessionData[]): void {
+  if (sessions.length === 0) {
+    clearAllSessions();
+    return;
+  }
+  localStorage.setItem(SESSION_KEY, JSON.stringify(sessions));
+}
+
 export function getStorageSize(): number {
   const data = localStorage.getItem(SESSION_KEY);
   return data ? new Blob([data]).size : 0;

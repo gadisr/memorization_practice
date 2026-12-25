@@ -22,9 +22,9 @@ test.describe('Navigation and Link Tests', () => {
       await page.goto('/stats');
       await page.waitForLoadState('networkidle');
       
-      const statsHeader = page.locator('#stats-screen h1');
-      await expect(statsHeader).toBeVisible({ timeout: 5000 });
-      await expect(statsHeader).toContainText(/statistics/i);
+      const emptyStats = page.locator('#stats-empty-state');
+      await expect(emptyStats).toBeVisible({ timeout: 5000 });
+      await expect(emptyStats).toContainText(/no training sessions yet/i);
       
       expect(page.url()).toContain('/stats');
     });
@@ -99,7 +99,7 @@ test.describe('Navigation and Link Tests', () => {
       await page.goto('/lettering-system.html');
       await page.waitForLoadState('networkidle');
       
-      const letteringHeader = page.locator('h1').filter({ hasText: /lettering|speffz/i });
+      const letteringHeader = page.locator('h1').filter({ hasText: /letters|lettering|speffz/i });
       await expect(letteringHeader).toBeVisible({ timeout: 5000 });
     });
 
@@ -160,9 +160,9 @@ test.describe('Navigation and Link Tests', () => {
       await statsLink.click();
       await page.waitForLoadState('networkidle');
       
-      const statsHeader = page.locator('#stats-screen h1');
-      await expect(statsHeader).toBeVisible({ timeout: 5000 });
-      await expect(statsHeader).toContainText(/statistics/i);
+      const emptyStats = page.locator('#stats-empty-state');
+      await expect(emptyStats).toBeVisible({ timeout: 5000 });
+      await expect(emptyStats).toContainText(/no training sessions yet/i);
       expect(page.url()).toContain('/stats');
     });
 
@@ -200,7 +200,7 @@ test.describe('Navigation and Link Tests', () => {
       await page.waitForLoadState('networkidle');
       
       // Click link to intro.html (use first() to handle multiple links)
-      const introLink = page.locator('a[href="intro.html"]').filter({ hasText: /beginner.*guide/i }).first();
+      const introLink = page.locator('a[href="intro.html"]').filter({ hasText: /how blind solving works/i }).first();
       await introLink.click();
       await page.waitForLoadState('networkidle');
       
@@ -382,7 +382,7 @@ test.describe('Navigation and Link Tests', () => {
         
         // Click and wait for navigation to index.html
         await Promise.all([
-          page.waitForURL(/\/index\.html|\/$/, { timeout: 10000 }),
+          page.waitForURL(/\/drill|index\.html/, { timeout: 10000 }),
           navLink.click()
         ]);
         

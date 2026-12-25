@@ -75,6 +75,17 @@
 
 .lesson .lesson-nav { margin: 30px 0 10px; }
 
+.mini-solve-cube { max-width: 560px; margin: 12px auto; }
+.mini-solve-cube svg { display: block; width: 100%; height: auto; }
+.mini-solve-cube [data-letter] { cursor: pointer; }
+#mini-solve-execute-form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 12px 0; }
+#mini-solve-execute-form.hidden, #mini-solve-remember.hidden, .mini-solve-cube.hidden { display: none; }
+#mini-solve .hidden { display: none; }
+#mini-solve-answer { min-width: 8rem; padding: 8px; }
+.skill-row { border-top: 1px solid var(--bg-muted); padding-top: 12px; margin-top: 12px; }
+.skill-row .button { margin-top: 4px; }
+.skill-row .button:disabled { opacity: 0.7; cursor: default; }
+
 @media (max-width: 600px) {
   .lesson { padding: 10px; }
   .lesson section { padding: 14px; }
