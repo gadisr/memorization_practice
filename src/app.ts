@@ -3,7 +3,7 @@
  */
 
 import { DrillType, SessionData, NotationSessionData, NotationAttempt, EdgePiece, CornerPiece, ColorMemorizationSessionData } from './types.js';
-import { getAllDrillConfigs, getDrillConfig, BLD_TECHNIQUE_INTRO } from './config/drill-config.js';
+import { getAllDrillConfigs, getDrillConfig, isSmartCubeDrill, BLD_TECHNIQUE_INTRO } from './config/drill-config.js';
 import { createSession, getActiveSession, recordPairTiming, finalizeSession, cancelSession } from './services/session-manager.js';
 import { startTimer, stopTimer } from './services/timer.js';
 import { getQualityMetric } from './services/quality-adapter.js';
@@ -631,7 +631,7 @@ function handlePairCountChange(): void {
   const validation = validatePairCount(count, drillType);
   
   if (!validation.valid) {
-    showPairCountWarning('Invalid pair count (must be between 1 and 50)');
+    showPairCountWarning(`Invalid ${isSmartCubeDrill(drillType) ? 'letter' : 'pair'} count (must be between 1 and 50)`);
   } else if (validation.warning) {
     showPairCountWarning(validation.warning);
   } else {
@@ -669,7 +669,7 @@ async function handleStartSession(): Promise<void> {
   }
   
   // Check if it's a smart cube drill
-  if (drillType === DrillType.LETTER_EXECUTION || drillType === DrillType.BLIND_SEQUENCE) {
+  if (isSmartCubeDrill(drillType)) {
     handleStartSmartCubeDrill(drillType, parseInt(input.value, 10));
     return;
   }
@@ -1008,7 +1008,7 @@ function handleStartSmartCubeDrill(
   letterCount: number
 ): void {
   if (!validatePairCount(letterCount, drillType).valid) {
-    showNotification('Invalid pair count', 'error');
+    showNotification('Invalid letter count', 'error');
     return;
   }
   showScreen('smart-cube-screen');

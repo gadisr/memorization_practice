@@ -16,7 +16,7 @@ const listeners = new Set<(event: SmartCubeEvent) => void>();
 const stateWaiters = new Set<(event: Extract<GanCubeEvent, { type: 'FACELETS' }>) => void>();
 
 /** The library needs the cube's MAC address for decryption and cannot always read it itself */
-export function createMacProvider() {
+function createMacProvider() {
   let device: BluetoothDevice | null = null;
   let typedMac: string | null = null;
   const storageKey = () => `gan-mac:${device?.name}`;
@@ -34,7 +34,6 @@ export function createMacProvider() {
 
   return {
     provide,
-    getDevice: () => device,
     /** Call once the cube state decrypted correctly */
     remember: () => { if (typedMac) localStorage.setItem(storageKey(), typedMac); },
     forget: () => localStorage.removeItem(storageKey())
