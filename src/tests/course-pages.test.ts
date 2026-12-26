@@ -16,8 +16,8 @@ function assert(condition: unknown, message: string): void {
   if (!condition) throw new Error(message);
 }
 
-const pages = ['public', 'public/guides'].flatMap(dir =>
-  readdirSync(dir).filter(name => name.endsWith('.html')).map(name => join(dir, name))
+const pages = ['public', 'public/guides', 'public/practice'].flatMap(dir =>
+  existsSync(dir) ? readdirSync(dir).filter(name => name.endsWith('.html')).map(name => join(dir, name)) : []
 );
 const words = (value = ''): string[] => value.split(' ').filter(Boolean);
 const applyLetters = (facelets: string, letters: string[]): string => letters.reduce(applyLetter, facelets);
@@ -63,6 +63,7 @@ function checkSetupRows(page: string, html: string): string[] {
 function checkLink(from: string, link: string): void {
   if (link.startsWith(SITE)) link = link.slice(SITE.length) || '/';
   if (/^(https?:|mailto:|data:)/.test(link)) return;
+  if (link.startsWith('/api/')) return;
   assert(link !== '#', `${from}: link goes nowhere`);
   if (link.startsWith('#') || link.includes('${')) return;
 
@@ -125,6 +126,15 @@ assert(unique.size === titled.length, 'page titles must be unique');
 
 assert(readFileSync('public/sitemap.xml', 'utf8').includes('/guides/parity.html'), 'sitemap missing parity page');
 assert(readFileSync('public/sitemap.xml', 'utf8').includes('/guides/practice-and-troubleshooting.html'), 'sitemap missing practice page');
+for (const path of [
+  '/practice/speffz-trainer.html',
+  '/practice/letter-pairs.html',
+  '/practice/edge-tracing.html',
+  '/guides/gear.html'
+]) {
+  assert(readFileSync('public/sitemap.xml', 'utf8').includes(path), `sitemap missing ${path}`);
+  assert(existsSync(join('public', path.slice(1))), `missing ${path}`);
+}
 
 const evenScramble = readFileSync('public/guides/solving-edges.html', 'utf8');
 const oddScramble = readFileSync('public/guides/parity.html', 'utf8');

@@ -27,7 +27,7 @@ def test_alembic_upgrade_head_and_downgrade_attribution():
     assert "first_utm_source" in columns
     assert "first_landing_path" in columns
     assert "activated_at" in columns
-    command.downgrade(config, "-1")
+    command.downgrade(config, "005")
     columns = {col["name"] for col in inspect(engine).get_columns("users")}
     assert "first_utm_source" not in columns
     command.upgrade(config, "head")

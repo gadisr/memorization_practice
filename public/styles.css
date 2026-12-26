@@ -2616,4 +2616,60 @@ tr:hover {
   }
 }
 
+.lead-capture-form,
+.lead-capture-confirm {
+  background: #161d2b;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 12px;
+  padding: 22px;
+  color: #fff;
+  max-width: 40rem;
+  margin: 0 auto;
+}
+.lead-capture-form h3,
+.lead-capture-confirm h3,
+.lead-capture-confirm h4 {
+  margin: 0 0 8px;
+}
+.lead-capture-form label,
+.lead-capture-consent {
+  display: block;
+  margin: 12px 0;
+}
+.lead-capture-form input[type="email"],
+.lead-capture-form select {
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: #101622;
+  color: #fff;
+}
+.lead-capture-consent {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+}
+.lead-capture-error {
+  color: #fca5a5;
+  font-size: 0.95em;
+  margin: 4px 0 8px;
+}
+.lead-capture-form button {
+  display: inline-block;
+  background: var(--color-primary, #4c8bf5);
+  color: #fff;
+  border: 0;
+  border-radius: 8px;
+  padding: 10px 18px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.lead-capture-plan {
+  padding-left: 1.25rem;
+  list-style: decimal;
+}
+
 

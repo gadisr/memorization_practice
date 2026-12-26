@@ -93,6 +93,7 @@ export async function signInWithPopup() {
   throw new Error('Google sign-in is not used in this test');
 }
 export async function sendPasswordResetEmail() {}
+export function getAdditionalUserInfo() { return { isNewUser: false }; }
 window.__pwSignIn = (user) => {
   state.user = user;
   sessionStorage.setItem('pw-auth-user', JSON.stringify(user));
@@ -259,12 +260,14 @@ export async function installFakeAccounts(
 }
 
 export async function signIn(page: Page, user: FakeUser): Promise<void> {
+  await page.waitForFunction(() => typeof (window as unknown as { __pwSignIn?: unknown }).__pwSignIn === 'function');
   await page.evaluate((next) => {
     (window as unknown as { __pwSignIn: (user: FakeUser) => void }).__pwSignIn(next);
   }, user);
 }
 
 export async function signOut(page: Page): Promise<void> {
+  await page.waitForFunction(() => typeof (window as unknown as { __pwSignOut?: unknown }).__pwSignOut === 'function');
   await page.evaluate(() => {
     (window as unknown as { __pwSignOut: () => void }).__pwSignOut();
   });

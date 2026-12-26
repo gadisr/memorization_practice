@@ -24,7 +24,7 @@ test.describe('Onboarding polish', () => {
   test('direct /drill shows a first-drill hint only for new visitors', async ({ page }) => {
     await page.goto('/drill');
     await expect(page.locator('#first-drill-hint')).toBeVisible();
-    await expect(page.locator('#first-drill-hint')).toContainText('lesson 2: Letters');
+    await expect(page.locator('#first-drill-hint')).toContainText('lesson 1: How a blind solve works');
     await expect(page.locator('#first-drill-hint a').nth(1)).toHaveAttribute(
       'href',
       '/drill?drill=EDGE_NOTATION_DRILL&lesson=2&count=5'

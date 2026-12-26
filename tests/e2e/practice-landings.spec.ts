@@ -1,0 +1,45 @@
+import { expect, test } from '@playwright/test';
+
+const pages = [
+  {
+    path: '/practice/speffz-trainer.html',
+    title: 'Speffz Letter Trainer: Practice Edge and Corner Notation for 3BLD',
+    drills: ['EDGE_NOTATION_DRILL', 'CORNER_NOTATION_DRILL']
+  },
+  {
+    path: '/practice/letter-pairs.html',
+    title: 'Letter Pair Practice: Flash Pairs and 3BLD Memorization Drills',
+    drills: ['FLASH_PAIRS', 'EDGE_MEMORIZATION', 'CORNER_MEMORIZATION']
+  },
+  {
+    path: '/practice/edge-tracing.html',
+    title: 'Edge Tracing Practice: Learn to Trace Edges for Blindfold Cubing',
+    drills: ['EDGE_TRACING_DRILL']
+  }
+];
+
+for (const landing of pages) {
+  test(`${landing.path} is 200 with SEO tags and drill deep links`, async ({ page, request }) => {
+    const response = await request.get(landing.path);
+    expect(response.status()).toBe(200);
+    await page.goto(landing.path);
+    await expect(page).toHaveTitle(landing.title);
+    const canonical = page.locator('link[rel="canonical"]');
+    await expect(canonical).toHaveAttribute('href', `https://blindfoldcubing.com${landing.path}`);
+    await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(
+      'content',
+      'https://blindfoldcubing.com/og-image.jpg'
+    );
+    for (const drill of landing.drills) {
+      await expect(page.locator(`a[href*="drill=${drill}"]`)).toBeVisible();
+    }
+    await expect(page.locator('[data-lead-form]')).toHaveCount(1);
+  });
+}
+
+test('Speffz trainer drill deep link preselects the drill', async ({ page }) => {
+  await page.goto('/practice/speffz-trainer.html');
+  await page.locator('a[href*="drill=EDGE_NOTATION_DRILL"]').click();
+  await expect(page).toHaveURL(/drill=EDGE_NOTATION_DRILL/);
+  await expect(page.locator('#drill-select')).toHaveValue('EDGE_NOTATION_DRILL');
+});

@@ -16,7 +16,7 @@ from pathlib import Path
 sys.path.append(str(Path(__file__).parent.parent))
 
 from src.core.database import Base
-from src.models import User, Session, NotationSession, CourseProgress
+from src.models import User, Session, NotationSession, CourseProgress, Lead
 
 # this is the Alembic Config object
 config = context.config
