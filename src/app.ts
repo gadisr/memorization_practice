@@ -3,13 +3,12 @@
  */
 
 import { DrillType, SessionData, NotationSessionData, NotationAttempt, EdgePiece, CornerPiece, ColorMemorizationSessionData } from './types.js';
-import { getAllDrillConfigs, getDrillConfig, isSmartCubeDrill, BLD_TECHNIQUE_INTRO } from './config/drill-config.js';
+import { getAllDrillConfigs, isSmartCubeDrill, BLD_TECHNIQUE_INTRO } from './config/drill-config.js';
 import { createSession, getActiveSession, recordPairTiming, finalizeSession, cancelSession } from './services/session-manager.js';
 import { startTimer, stopTimer } from './services/timer.js';
 import { getQualityMetric } from './services/quality-adapter.js';
-import { getAllSessions } from './storage/storage-adapter.js';
-import { getAllNotationSessions } from './storage/storage-adapter.js';
-import { getAuthState, waitForAuthInit } from './services/auth-service.js';
+import { getAllSessions, getAllNotationSessions, migrateLocalDataToAPI } from './storage/storage-adapter.js';
+import { getAuthState, getIdentityVersion, waitForAuthInit, type IdentityChangeDetail } from './services/auth-service.js';
 import { getUserStats, getPopulationStats } from './services/api-client.js';
 import { clearAllSessions } from './storage/session-storage.js';
 import { generateCSV, downloadCSV } from './services/csv-exporter.js';
@@ -28,6 +27,7 @@ import {
   renderHomeDashboard,
   renderStatsPage,
   renderDashboardStats,
+  clearAccountDependentView,
   showNotification,
   showPairCountWarning,
   clearPairCountWarning,
@@ -70,14 +70,26 @@ import {
 import { initializeAnalytics, trackPageView, trackEvent } from './services/analytics.js';
 import {
   BLIND_SOLVER_DRILLS_LABEL,
+  CHOOSE_DRILL_LABEL,
   GO_TO_DRILLS_LABEL,
   getHomeStartCta,
   getLesson,
   getNextLesson,
-  readCourseProgress,
-  startCourse,
+  guestProgressOfferKey,
+  hasCourseProgress,
+  lessonNumberForHref,
+  mergeCourseProgress,
   type HomeStartCta
 } from './services/learning-path.js';
+import {
+  readActiveCourseProgress,
+  readGuestCourseProgress,
+  startActiveCourse,
+  writeActiveAccountId,
+  writeActiveCourseProgress
+} from './storage/course-progress-local.js';
+import { syncAccountCourseProgress } from './services/course-progress-sync.js';
+import { getDrillConfig } from './config/drill-config.js';
 import { captureLessonFromUrl, clearActiveLesson, getActiveLessonNumber } from './ui/lesson-practice.js';
 import { measurementId } from './config/firebase-config.js';
 import { router } from './services/router.js';
@@ -399,14 +411,59 @@ function attachEventListeners(): void {
   
   // Back to dashboard button removed - using header navigation instead
   
-  // Listen for auth state changes to refresh dashboard
-  window.addEventListener('auth-state-changed', async () => {
-    // Refresh home dashboard when auth state changes
-    const homeDashboardScreen = document.getElementById('home-dashboard-screen');
-    if (homeDashboardScreen && !homeDashboardScreen.classList.contains('hidden')) {
-      await loadAndRenderHomeDashboard();
-    }
+  window.addEventListener('identity-changed', (event) => {
+    const detail = (event as CustomEvent<IdentityChangeDetail>).detail;
+    void handleIdentityChange(detail);
   });
+}
+
+async function ensureGuestSessionsMigrated(): Promise<void> {
+  await waitForAuthInit();
+  writeActiveAccountId(getAuthState().user?.uid ?? null);
+  if (!getAuthState().isAuthenticated) return;
+  try {
+    await migrateLocalDataToAPI();
+  } catch (error) {
+    console.error('Migration failed:', error);
+  }
+}
+
+function cancelUnsavedPractice(): void {
+  cancelSession();
+  cancelNotationSession();
+  cancelColorMemorizationSession();
+  tracingRenderer = null;
+  if (timerInterval) {
+    clearInterval(timerInterval);
+    timerInterval = null;
+  }
+  clearKeyboardCallbacks();
+}
+
+async function handleIdentityChange(detail: IdentityChangeDetail): Promise<void> {
+  writeActiveAccountId(detail.uid);
+  clearAccountDependentView();
+  statsPageSessions = [];
+  statsPageNotationSessions = [];
+
+  // Leaving an account must not leave an unsaved drill that the next person could save.
+  if (detail.previousUid) {
+    cancelUnsavedPractice();
+    const practiceScreens = ['setup-screen', 'session-screen', 'rating-screen', 'notation-screen', 'notation-results-screen', 'tracing-screen', 'smart-cube-screen', 'settings-screen'];
+    const visible = document.querySelector('.screen:not(.hidden)')?.id;
+    if (visible && practiceScreens.includes(visible)) {
+      router.navigate('/');
+      return;
+    }
+  }
+
+  await ensureGuestSessionsMigrated();
+  if (getIdentityVersion() !== detail.version) return;
+
+  const route = router.getCurrentRoute();
+  if (route === '/' || route === '/stats' || route === '/tutorials' || route === '/settings') {
+    router.navigate(route, true);
+  }
 }
 
 /**
@@ -439,6 +496,16 @@ function setupHomeDashboardListeners(): void {
     if (target.id === 'practice-again-btn' || target.closest('#practice-again-btn')) {
       e.preventDefault();
       practiceAgain();
+    }
+
+    if (target.id === 'import-guest-progress' || target.closest('#import-guest-progress')) {
+      e.preventDefault();
+      void importGuestProgress();
+    }
+
+    if (target.id === 'keep-guest-progress' || target.closest('#keep-guest-progress')) {
+      e.preventDefault();
+      keepGuestProgressSeparate();
     }
 
     if (target.id === 'view-progress-btn' || target.closest('#view-progress-btn')) {
@@ -488,6 +555,8 @@ async function loadAndRenderHomeDashboard(): Promise<void> {
   try {
     // Wait for auth to initialize
     await waitForAuthInit();
+    await ensureGuestSessionsMigrated();
+    const version = getIdentityVersion();
     const authState = getAuthState();
     const isAuthenticated = authState.isAuthenticated;
     
@@ -495,6 +564,9 @@ async function loadAndRenderHomeDashboard(): Promise<void> {
     // Load sessions (from API if authenticated, from localStorage if not)
     const sessions = await getAllSessions();
     const notationSessions = await getAllNotationSessions();
+    if (getIdentityVersion() !== version) return;
+    if (isAuthenticated) await syncAccountCourseProgress();
+    if (getIdentityVersion() !== version) return;
     console.log('Loaded sessions:', sessions.length, 'notation sessions:', notationSessions.length);
     
     // Load population stats (available for all users - public endpoint)
@@ -508,7 +580,8 @@ async function loadAndRenderHomeDashboard(): Promise<void> {
     
     // Render home dashboard
     renderHomeDashboard(sessions, notationSessions, populationStats);
-    updateHomeStartCta(sessions.length, notationSessions.length);
+    updateHomeStartCta(sessions.length, notationSessions.length, sessions, notationSessions);
+    renderGuestProgressOffer();
     
     // Skip if the user already left home
     if (router.getCurrentRoute() === '/') {
@@ -536,10 +609,13 @@ async function loadAndRenderStatsPage(): Promise<void> {
   try {
     // Wait for auth to initialize
     await waitForAuthInit();
+    await ensureGuestSessionsMigrated();
+    const version = getIdentityVersion();
     
     // Load sessions (from API if authenticated, from localStorage if not)
     const sessions = await getAllSessions();
     const notationSessions = await getAllNotationSessions();
+    if (getIdentityVersion() !== version) return;
 
     statsPageSessions = sessions;
     statsPageNotationSessions = notationSessions;
@@ -620,6 +696,9 @@ function setupRoutes(): void {
 
   // Tutorials route
   router.register('/tutorials', async () => {
+    await waitForAuthInit();
+    writeActiveAccountId(getAuthState().user?.uid ?? null);
+    if (getAuthState().isAuthenticated) await syncAccountCourseProgress();
     showScreen('tutorials-screen');
     renderTutorialsGrid();
   });
@@ -637,15 +716,27 @@ function setupRoutes(): void {
   });
 }
 
-function updateHomeStartCta(sessionCount: number, notationSessionCount: number): void {
-  homeStartCta = getHomeStartCta(sessionCount, notationSessionCount, readCourseProgress(localStorage));
+function updateHomeStartCta(
+  sessionCount: number,
+  notationSessionCount: number,
+  _sessions: unknown[] = [],
+  _notationSessions: unknown[] = []
+): void {
+  homeStartCta = getHomeStartCta(
+    sessionCount,
+    notationSessionCount,
+    readActiveCourseProgress(),
+    getAuthState().isAuthenticated
+  );
   const label = document.getElementById('home-start-cta-label');
   if (label) label.textContent = homeStartCta.label;
 
   const drillsLink = document.getElementById('home-drills-link');
   if (drillsLink) {
     drillsLink.classList.toggle('hidden', homeStartCta.kind === 'drills');
-    drillsLink.textContent = homeStartCta.kind === 'learn' ? BLIND_SOLVER_DRILLS_LABEL : GO_TO_DRILLS_LABEL;
+    if (homeStartCta.kind === 'learn') drillsLink.textContent = BLIND_SOLVER_DRILLS_LABEL;
+    else if (homeStartCta.kind === 'find-lesson') drillsLink.textContent = CHOOSE_DRILL_LABEL;
+    else drillsLink.textContent = GO_TO_DRILLS_LABEL;
   }
 
   const statsCta = document.getElementById('stats-empty-cta');
@@ -655,14 +746,71 @@ function updateHomeStartCta(sessionCount: number, notationSessionCount: number):
 async function handleHomeStartCta(): Promise<void> {
   const sessions = await getAllSessions();
   const notationSessions = await getAllNotationSessions();
-  homeStartCta = getHomeStartCta(sessions.length, notationSessions.length, readCourseProgress(localStorage));
+  homeStartCta = getHomeStartCta(
+    sessions.length,
+    notationSessions.length,
+    readActiveCourseProgress(),
+    getAuthState().isAuthenticated
+  );
+
+  if (homeStartCta.kind === 'find-lesson') {
+    const latest = [...sessions, ...notationSessions].sort((a, b) => Date.parse(b.date) - Date.parse(a.date))[0];
+    const lessonUrl = latest ? getDrillConfig(latest.drillType)?.lessonUrl : undefined;
+    const lessonNumber = lessonUrl ? lessonNumberForHref(lessonUrl) : undefined;
+    if (lessonNumber) sessionStorage.setItem('bld_suggested_lesson', String(lessonNumber));
+    router.navigate('/tutorials');
+    return;
+  }
 
   if ((homeStartCta.kind === 'learn' || homeStartCta.kind === 'continue') && homeStartCta.href) {
-    if (homeStartCta.kind === 'learn') startCourse(localStorage);
+    if (homeStartCta.kind === 'learn') startActiveCourse();
+    if (getAuthState().isAuthenticated) void syncAccountCourseProgress();
     window.location.href = homeStartCta.href;
     return;
   }
   router.navigate('/drill');
+}
+
+function renderGuestProgressOffer(): void {
+  const container = document.getElementById('guest-progress-offer');
+  if (!container) return;
+  const uid = getAuthState().user?.uid;
+  const guest = readGuestCourseProgress();
+  const decided = uid ? localStorage.getItem(guestProgressOfferKey(uid)) : null;
+  if (!uid || !hasCourseProgress(guest) || decided) {
+    container.classList.add('hidden');
+    container.innerHTML = '';
+    return;
+  }
+
+  container.classList.remove('hidden');
+  container.innerHTML = `
+    <div class="rounded-xl border border-white/10 bg-[#161d2b] p-4 text-left">
+      <p class="text-white font-medium">This browser has course progress from before you signed in.</p>
+      <p class="mt-1 text-sm text-white/70">Import it into this account, or keep it separate for the next guest.</p>
+      <div class="mt-3 flex flex-wrap gap-3">
+        <button type="button" id="import-guest-progress" class="btn btn-primary">Import</button>
+        <button type="button" id="keep-guest-progress" class="btn btn-secondary">Keep separate</button>
+      </div>
+    </div>
+  `;
+}
+
+async function importGuestProgress(): Promise<void> {
+  const uid = getAuthState().user?.uid;
+  if (!uid) return;
+  const merged = mergeCourseProgress(readActiveCourseProgress(), readGuestCourseProgress());
+  writeActiveCourseProgress(merged);
+  localStorage.setItem(guestProgressOfferKey(uid), 'imported');
+  await syncAccountCourseProgress();
+  await loadAndRenderHomeDashboard();
+}
+
+function keepGuestProgressSeparate(): void {
+  const uid = getAuthState().user?.uid;
+  if (!uid) return;
+  localStorage.setItem(guestProgressOfferKey(uid), 'kept');
+  renderGuestProgressOffer();
 }
 
 async function updateFirstDrillHint(): Promise<void> {

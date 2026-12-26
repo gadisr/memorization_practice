@@ -30,6 +30,32 @@ async function getAuthHeaders(): Promise<HeadersInit> {
   };
 }
 
+export interface CourseProgressPayload {
+  course_version: number;
+  started: boolean;
+  completed_lessons: number[];
+  last_visited_lesson: number | null;
+  last_visited_at: string | null;
+}
+
+export async function getCourseProgress(): Promise<CourseProgressPayload> {
+  const headers = await getAuthHeaders();
+  const response = await fetch(`${finalApiBaseUrl}/users/me/course-progress`, { headers });
+  if (!response.ok) throw new Error('Failed to fetch course progress');
+  return response.json();
+}
+
+export async function putCourseProgress(progress: CourseProgressPayload): Promise<CourseProgressPayload> {
+  const headers = await getAuthHeaders();
+  const response = await fetch(`${finalApiBaseUrl}/users/me/course-progress`, {
+    method: 'PUT',
+    headers,
+    body: JSON.stringify(progress)
+  });
+  if (!response.ok) throw new Error('Failed to save course progress');
+  return response.json();
+}
+
 export async function getCurrentUserProfile(): Promise<any> {
   const headers = await getAuthHeaders();
   const response = await fetch(`${finalApiBaseUrl}/users/me`, { headers });

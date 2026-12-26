@@ -12,6 +12,7 @@ export interface CourseProgress {
   started: boolean;
   completedLessons: number[];
   lastVisitedLesson: number | null;
+  lastVisitedAt: string | null;
 }
 
 export interface KeyValueStore {
@@ -21,7 +22,7 @@ export interface KeyValueStore {
 
 export interface HomeStartCta {
   label: string;
-  kind: 'learn' | 'continue' | 'drills';
+  kind: 'learn' | 'continue' | 'drills' | 'find-lesson';
   href?: string;
 }
 
@@ -32,7 +33,11 @@ export const PREVIOUS_COURSE_PROGRESS_KEY = 'bld_course_progress_v2';
 export const COURSE_PROGRESS_KEY = 'bld_course_progress_v3';
 export const ACTIVE_LESSON_KEY = 'bld_active_lesson';
 export const DRILL_CTA_LABEL = 'Start Your Drills Now';
+export const FIND_LESSON_LABEL = 'Find my lesson';
+export const CHOOSE_DRILL_LABEL = 'Choose a drill';
 export const START_LEARNING_LABEL = 'Start learning';
+export const ACTIVE_ACCOUNT_KEY = 'bld_active_account';
+export const COURSE_PROGRESS_VERSION = 3;
 export const BLIND_SOLVER_DRILLS_LABEL = 'I already solve blind: go to drills';
 export const GO_TO_DRILLS_LABEL = 'Go to drills';
 
@@ -121,7 +126,7 @@ export function lessonIsOpen(progress: CourseProgress, lessonNumber: number): bo
 }
 
 function readProgressFields(raw: string, lessonMap: Record<number, number[]> | null): CourseProgress {
-  const empty: CourseProgress = { started: false, completedLessons: [], lastVisitedLesson: null };
+  const empty: CourseProgress = { started: false, completedLessons: [], lastVisitedLesson: null, lastVisitedAt: null };
   try {
     const parsed = JSON.parse(raw) as Partial<CourseProgress> & { level?: unknown; courseVersion?: unknown };
     const completedLessons = lessonMap
@@ -130,10 +135,12 @@ function readProgressFields(raw: string, lessonMap: Record<number, number[]> | n
     const lastVisitedLesson = lessonMap
       ? migrateLastVisited(parsed.lastVisitedLesson, lessonMap)
       : (isLessonNumber(parsed.lastVisitedLesson) ? parsed.lastVisitedLesson : null);
+    const lastVisitedAt = typeof parsed.lastVisitedAt === 'string' ? parsed.lastVisitedAt : null;
     return {
       started: parsed.started === true || parsed.level != null || completedLessons.length > 0 || lastVisitedLesson != null,
       completedLessons: uniqueLessons(completedLessons),
-      lastVisitedLesson
+      lastVisitedLesson,
+      lastVisitedAt
     };
   } catch {
     return empty;
@@ -141,7 +148,7 @@ function readProgressFields(raw: string, lessonMap: Record<number, number[]> | n
 }
 
 export function parseCourseProgress(raw: string | null): CourseProgress {
-  if (!raw) return { started: false, completedLessons: [], lastVisitedLesson: null };
+  if (!raw) return { started: false, completedLessons: [], lastVisitedLesson: null, lastVisitedAt: null };
   return readProgressFields(raw, null);
 }
 
@@ -180,7 +187,8 @@ export function getContinueLesson(progress: CourseProgress): CourseLesson | unde
 export function getHomeStartCta(
   sessionCount: number,
   notationSessionCount: number,
-  progress: CourseProgress
+  progress: CourseProgress,
+  isAuthenticated = false
 ): HomeStartCta {
   if (hasCourseProgress(progress)) {
     if (progress.completedLessons.includes(PRACTICE_LESSON)) return { label: DRILL_CTA_LABEL, kind: 'drills' };
@@ -204,6 +212,7 @@ export function getHomeStartCta(
   }
 
   if (sessionCount > 0 || notationSessionCount > 0) {
+    if (isAuthenticated) return { label: FIND_LESSON_LABEL, kind: 'find-lesson', href: '/tutorials' };
     return { label: DRILL_CTA_LABEL, kind: 'drills' };
   }
 
@@ -240,12 +249,13 @@ export function startCourse(store: KeyValueStore): CourseProgress {
   return progress;
 }
 
-export function markLessonVisited(store: KeyValueStore, lessonNumber: number): CourseProgress {
+export function markLessonVisited(store: KeyValueStore, lessonNumber: number, visitedAt = new Date().toISOString()): CourseProgress {
   const current = readCourseProgress(store);
   const progress: CourseProgress = {
     ...current,
     started: true,
-    lastVisitedLesson: lessonNumber
+    lastVisitedLesson: lessonNumber,
+    lastVisitedAt: visitedAt
   };
   writeCourseProgress(store, progress);
   return progress;
@@ -286,4 +296,67 @@ export function lessonPracticeHref(drill: string, lessonNumber: number): string 
 export function keepUnmigrated<T extends { id: string }>(items: T[], uploadedIds: Iterable<string>): T[] {
   const uploaded = new Set(uploadedIds);
   return items.filter(item => !uploaded.has(item.id));
+}
+
+export function accountProgressKey(uid: string): string {
+  return `${COURSE_PROGRESS_KEY}:${uid}`;
+}
+
+export function guestProgressOfferKey(uid: string): string {
+  return `bld_guest_progress_offer:${uid}`;
+}
+
+function visitTime(value: string | null): number {
+  if (!value) return 0;
+  const time = Date.parse(value);
+  return Number.isNaN(time) ? 0 : time;
+}
+
+/** Keep every completed lesson and the later intentional visit. A visit is not completion. */
+export function mergeCourseProgress(left: CourseProgress, right: CourseProgress): CourseProgress {
+  const completedLessons = uniqueLessons([...left.completedLessons, ...right.completedLessons]);
+  const leftTime = visitTime(left.lastVisitedAt);
+  const rightTime = visitTime(right.lastVisitedAt);
+  const chosen = rightTime > leftTime || (rightTime === leftTime && right.lastVisitedLesson != null) ? right : left;
+  const fallback = chosen.lastVisitedLesson != null ? chosen : (left.lastVisitedLesson != null ? left : right);
+  return {
+    started: left.started || right.started || completedLessons.length > 0 || fallback.lastVisitedLesson != null,
+    completedLessons,
+    lastVisitedLesson: fallback.lastVisitedLesson,
+    lastVisitedAt: fallback.lastVisitedAt
+  };
+}
+
+export function progressFromApi(payload: {
+  started?: boolean;
+  completed_lessons?: number[];
+  last_visited_lesson?: number | null;
+  last_visited_at?: string | null;
+}): CourseProgress {
+  return parseCourseProgress(JSON.stringify({
+    started: payload.started === true,
+    completedLessons: payload.completed_lessons ?? [],
+    lastVisitedLesson: payload.last_visited_lesson ?? null,
+    lastVisitedAt: payload.last_visited_at ?? null
+  }));
+}
+
+export function progressToApi(progress: CourseProgress): {
+  course_version: number;
+  started: boolean;
+  completed_lessons: number[];
+  last_visited_lesson: number | null;
+  last_visited_at: string | null;
+} {
+  return {
+    course_version: COURSE_PROGRESS_VERSION,
+    started: progress.started,
+    completed_lessons: progress.completedLessons,
+    last_visited_lesson: progress.lastVisitedLesson,
+    last_visited_at: progress.lastVisitedAt
+  };
+}
+
+export function lessonNumberForHref(href: string): number | undefined {
+  return COURSE_LESSONS.find(lesson => lesson.href === href)?.number;
 }

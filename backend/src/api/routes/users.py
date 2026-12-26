@@ -7,7 +7,8 @@ from ...core.auth import get_current_user
 from ...core.database import get_db
 from ...models.user import User
 from ...schemas.user import UserResponse, UserUpdate
-from ...repositories import user_repository
+from ...schemas.course_progress import CourseProgressResponse, CourseProgressUpdate
+from ...repositories import user_repository, course_progress_repository
 
 router = APIRouter(prefix="/users", tags=["users"])
 
@@ -29,4 +30,27 @@ async def update_current_user_profile(
     """Update current user profile."""
     updated_user = user_repository.update_user(db, current_user.id, user_update)
     return updated_user
+
+
+@router.get("/me/course-progress", response_model=CourseProgressResponse)
+async def get_course_progress(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> CourseProgressResponse:
+    """Return the signed-in learner's course progress."""
+    progress = course_progress_repository.get_course_progress(db, current_user.id)
+    return CourseProgressResponse(**progress)
+
+
+@router.put("/me/course-progress", response_model=CourseProgressResponse)
+async def put_course_progress(
+    progress_update: CourseProgressUpdate,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> CourseProgressResponse:
+    """Merge one device's course progress into the account."""
+    progress = course_progress_repository.merge_and_save_course_progress(
+        db, current_user.id, progress_update.model_dump()
+    )
+    return CourseProgressResponse(**progress)
 
