@@ -4,6 +4,8 @@ import { DrillType } from '../types.js';
 import { SequenceValidator } from '../services/sequence-validator.js';
 import { CornerTracingValidator } from '../services/corner-tracing-validator.js';
 import { generate_scramble_sequence, scramble_cube_with_tracing } from '../services/cube-scrambler.js';
+import { trackTrainingSessionComplete } from '../services/analytics.js';
+import { getAuthState } from '../services/auth-service.js';
 import { AnimCubeJSViewer } from './animcubejs-viewer.js';
 
 export class TracingRenderer {
@@ -12,6 +14,7 @@ export class TracingRenderer {
   private currentScramble: string = '';
   private startTime: number = 0;
   private isActive: boolean = false;
+  private hasGradedAttempt: boolean = false;
   private animCubeJSViewer: AnimCubeJSViewer | null = null;
 
   constructor() {
@@ -30,6 +33,7 @@ export class TracingRenderer {
     this.currentScramble = generate_scramble_sequence(6); // 6 moves
     this.startTime = Date.now();
     this.isActive = true;
+    this.hasGradedAttempt = false;
 
     const isCornerDrill = drillType === DrillType.CORNER_TRACING_DRILL;
     const drillName = isCornerDrill ? 'Corner Tracing' : 'Edge Tracing';
@@ -194,8 +198,10 @@ export class TracingRenderer {
       this.showNotification('Please enter a sequence before submitting.', 'error');
       return;
     }
+    if (this.hasGradedAttempt) return;
 
     this.isActive = false;
+    this.hasGradedAttempt = true;
     const endTime = Date.now();
     const totalTime = Math.round((endTime - this.startTime) / 1000);
 
@@ -215,7 +221,11 @@ export class TracingRenderer {
       }
 
       this.displayTracingResults(validationResult, totalTime, drillType);
-      
+      trackTrainingSessionComplete(drillType, {
+        session_type: 'tracing',
+        accuracy: validationResult.score ?? 0,
+        total_time: totalTime
+      }, getAuthState().isAuthenticated);
     } catch (error) {
       this.showNotification(`Validation error: ${error}`, 'error');
     }
@@ -330,6 +340,7 @@ export class TracingRenderer {
     this.currentScramble = generate_scramble_sequence(6);
     this.startTime = Date.now();
     this.isActive = true;
+    this.hasGradedAttempt = false;
 
     const scrambleElement = document.getElementById('scramble-string');
     const sequenceInput = document.getElementById('tracing-sequence') as HTMLTextAreaElement;
@@ -364,6 +375,8 @@ export class TracingRenderer {
    * Clear results and reset for new attempt
    */
   private clearResults(): void {
+    this.hasGradedAttempt = false;
+    this.isActive = true;
     const resultsDiv = document.getElementById('tracing-results');
     const sequenceInput = document.getElementById('tracing-sequence') as HTMLTextAreaElement;
 

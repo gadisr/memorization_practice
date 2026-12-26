@@ -56,6 +56,31 @@ export async function putCourseProgress(progress: CourseProgressPayload): Promis
   return response.json();
 }
 
+export interface AttributionPayload {
+  first_utm_source: string | null;
+  first_utm_medium: string | null;
+  first_utm_campaign: string | null;
+  first_utm_content: string | null;
+  first_utm_term: string | null;
+  first_referrer: string | null;
+  first_landing_path: string;
+  first_touch_at: string;
+  activated_at: string | null;
+  first_visit_at: string | null;
+  activation_client_id: string | null;
+}
+
+export async function putUserAttribution(payload: AttributionPayload): Promise<AttributionPayload> {
+  const headers = await getAuthHeaders();
+  const response = await fetch(`${finalApiBaseUrl}/users/me/attribution`, {
+    method: 'PUT',
+    headers,
+    body: JSON.stringify(payload)
+  });
+  if (!response.ok) throw new Error('Failed to save attribution');
+  return response.json();
+}
+
 export async function getCurrentUserProfile(): Promise<any> {
   const headers = await getAuthHeaders();
   const response = await fetch(`${finalApiBaseUrl}/users/me`, { headers });

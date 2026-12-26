@@ -10,7 +10,7 @@ import { inspectPieces } from '../services/tracing-grader.js';
 import { TUTORIAL_GUIDES } from '../ui/tutorials-renderer.js';
 
 const SITE = 'https://blindfoldcubing.com';
-const APP_ROUTES = ['/', '/tutorials', '/drill', '/stats', '/playground', '/login', '/register'];
+const APP_ROUTES = ['/', '/tutorials', '/drill', '/stats', '/playground', '/settings', '/login', '/register'];
 
 function assert(condition: unknown, message: string): void {
   if (!condition) throw new Error(message);
@@ -101,7 +101,28 @@ assert(existsSync('public/try-blind-solve.html'), 'missing try-blind-solve.html 
 assert(readFileSync('public/try-blind-solve.html', 'utf8').includes('/intro.html'), 'try-blind-solve.html should redirect to lesson 1');
 assert(existsSync('public/guides/parity.html'), 'missing parity.html');
 assert(existsSync('public/guides/practice-and-troubleshooting.html'), 'missing practice-and-troubleshooting.html');
-assert(!readFileSync('public/sitemap.xml', 'utf8').includes('/try-blind-solve.html'), 'sitemap should not list the dropped lesson');
+const sitemap = readFileSync('public/sitemap.xml', 'utf8');
+assert(!sitemap.includes('/try-blind-solve.html'), 'sitemap should not list the dropped lesson');
+for (const spa of ['/drill', '/stats', '/tutorials', '/playground']) {
+  assert(!sitemap.includes(`<loc>https://blindfoldcubing.com${spa}</loc>`), `sitemap should not list SPA route ${spa}`);
+}
+const titles = pages.map(page => {
+  const html = readFileSync(page, 'utf8');
+  assert(!html.includes('index.html?route='), `${page}: still uses index.html?route=`);
+  const og = [...html.matchAll(/property="og:image"[^>]*content="([^"]+)"/g), ...html.matchAll(/content="([^"]+)"[^>]*property="og:image"/g)];
+  const twitter = [...html.matchAll(/name="twitter:image"[^>]*content="([^"]+)"/g), ...html.matchAll(/content="([^"]+)"[^>]*name="twitter:image"/g)];
+  for (const [, url] of [...og, ...twitter]) {
+    assert(/\.(jpg|jpeg|png)$/i.test(url), `${page}: share image must be raster (${url})`);
+    const file = url.replace('https://blindfoldcubing.com/', 'public/');
+    assert(existsSync(file) || existsSync(join('public', url.split('/').pop() ?? '')), `${page}: missing share image ${url}`);
+  }
+  const title = html.match(/<title>([^<]+)<\/title>/)?.[1] ?? '';
+  return { page, title };
+});
+const titled = titles.filter(item => item.title);
+const unique = new Set(titled.map(item => item.title));
+assert(unique.size === titled.length, 'page titles must be unique');
+
 assert(readFileSync('public/sitemap.xml', 'utf8').includes('/guides/parity.html'), 'sitemap missing parity page');
 assert(readFileSync('public/sitemap.xml', 'utf8').includes('/guides/practice-and-troubleshooting.html'), 'sitemap missing practice page');
 
