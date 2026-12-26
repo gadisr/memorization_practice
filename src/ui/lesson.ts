@@ -5,7 +5,17 @@ import { applyLetter } from '../services/execution-tracker.js';
 import { PARITY_ALGORITHM } from '../services/move-applier.js';
 import { renderCubeDiagram, type LetterFilter } from './cube-diagram.js';
 import { LETTER_ORIENTATIONS, toAnimCubeFacelets, toAnimCubeLetters } from './animcube-view.js';
-import { initializeAnalytics, trackEvent, trackPageView } from '../services/analytics.js';
+import {
+  applySessionCampaign,
+  bindCtaClicks,
+  GA4_MEASUREMENT_ID,
+  initializeAnalytics,
+  trackCourseSkip,
+  trackCourseStartIfNeeded,
+  trackEvent,
+  trackPageView
+} from '../services/analytics.js';
+import { captureFromWindow, ensureActivation, sanitizePath } from '../services/attribution.js';
 import { COURSE_LESSONS, LESSON_SKILL_LABEL } from '../services/learning-path.js';
 import { markActiveLessonComplete, markActiveLessonVisited, readActiveAccountId } from '../storage/course-progress-local.js';
 
@@ -140,26 +150,106 @@ function showLessonPlace(): void {
   span.textContent = `${LESSON_SKILL_LABEL[lessonNumber]}: Lesson ${lessonNumber} of ${COURSE_LESSONS.length}`;
 }
 
+function tagLessonCtas(): void {
+  document.querySelectorAll<HTMLAnchorElement>('.lesson-nav a[rel="next"]').forEach(link => {
+    if (!link.dataset.ctaId) {
+      link.dataset.ctaId = 'lesson_next';
+      link.dataset.ctaPlacement = 'lesson_end';
+    }
+  });
+  document.querySelectorAll<HTMLAnchorElement>('.drill-link, .drill-link-inline').forEach(link => {
+    if (!link.dataset.ctaId) {
+      link.dataset.ctaId = 'lesson_practice_drill';
+      link.dataset.ctaPlacement = 'inline';
+    }
+  });
+  document.querySelectorAll<HTMLAnchorElement>('.start-links a').forEach(link => {
+    link.dataset.courseSkip = '1';
+  });
+}
+
+function bindCourseSkip(fromLesson: number): void {
+  document.querySelectorAll<HTMLAnchorElement>('[data-course-skip]').forEach(link => {
+    link.addEventListener('click', () => {
+      trackCourseSkip(fromLesson, link.getAttribute('href') || '');
+    });
+  });
+}
+
+function addLessonFeedback(lessonNumber: number | null): void {
+  const nav = document.querySelector('.lesson-nav');
+  if (!nav || document.getElementById('lesson-confusing')) return;
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.id = 'lesson-confusing';
+  button.className = 'button';
+  button.textContent = 'This lesson is confusing';
+  button.addEventListener('click', () => {
+    trackEvent('lesson_confusing', {
+      lesson: lessonNumber,
+      page_path: sanitizePath(window.location.pathname)
+    });
+    button.disabled = true;
+    button.textContent = 'Thanks — we recorded that';
+  });
+  nav.appendChild(button);
+}
+
+function addFirstBlindSolveReport(lessonNumber: number | null): void {
+  if (lessonNumber !== 9 && lessonNumber !== 10) return;
+  if (document.getElementById('first-blind-solve-report')) return;
+  const host = document.querySelector('main.lesson') || document.body;
+  const wrap = document.createElement('p');
+  wrap.className = 'no-print';
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.id = 'first-blind-solve-report';
+  button.className = 'button';
+  button.textContent = 'I did my first blind solve';
+  button.addEventListener('click', () => {
+    trackEvent('first_blind_solve_report', {
+      placement: lessonNumber === 9 ? 'lesson-9' : 'lesson-10'
+    });
+    button.disabled = true;
+    button.textContent = 'Logged. Nice work.';
+  });
+  wrap.appendChild(button);
+  host.appendChild(wrap);
+}
+
 function trackLessonPage(): void {
   const lessonNumber = currentLessonNumber();
-  if (!lessonNumber) return;
+  const identity = readActiveAccountId() || ensureActivation().client_id;
 
-  markActiveLessonVisited(lessonNumber);
-  if (readActiveAccountId()) {
-    void import('./lesson-progress-sync.js');
+  if (lessonNumber) {
+    markActiveLessonVisited(lessonNumber);
+    if (readActiveAccountId()) {
+      void import('./lesson-progress-sync.js');
+    }
   }
 
-  if (measurementId) {
-    initializeAnalytics(measurementId);
-    trackPageView(window.location.pathname, document.title);
+  captureFromWindow(Boolean(readActiveAccountId()));
+  initializeAnalytics(measurementId || GA4_MEASUREMENT_ID);
+  applySessionCampaign(measurementId || GA4_MEASUREMENT_ID);
+  trackPageView(window.location.pathname, document.title);
+  if (lessonNumber) {
     trackEvent('lesson_view', { lesson: lessonNumber });
+    if (lessonNumber === 1) trackCourseStartIfNeeded(identity);
   }
+
+  tagLessonCtas();
+  bindCtaClicks(document);
+  if (lessonNumber) bindCourseSkip(lessonNumber);
+  addLessonFeedback(lessonNumber);
+  addFirstBlindSolveReport(lessonNumber);
+
+  if (!lessonNumber) return;
 
   document.querySelectorAll<HTMLAnchorElement>('.lesson-nav a[rel="next"], [data-finish-course]').forEach(link => {
     link.addEventListener('click', () => {
       markActiveLessonComplete(lessonNumber);
       if (readActiveAccountId()) void import('./lesson-progress-sync.js');
-      if (measurementId) trackEvent('lesson_complete', { lesson: lessonNumber });
+      trackEvent('lesson_complete', { lesson: lessonNumber });
     });
   });
 }

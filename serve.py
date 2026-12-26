@@ -19,6 +19,11 @@ sys.stderr.reconfigure(line_buffering=True)
 PORT = int(os.environ.get('PORT', '3000'))
 DIRECTORY = "."
 ROOT = os.path.dirname(os.path.abspath(__file__))
+SPA_ROUTES = frozenset({'/', '/drill', '/stats', '/tutorials', '/playground', '/settings'})
+STATIC_EXTENSIONS = (
+    '.js', '.css', '.png', '.jpg', '.jpeg', '.gif', '.ico', '.svg',
+    '.woff', '.woff2', '.ttf', '.eot', '.json', '.xml', '.txt', '.html', '.webp', '.map'
+)
 
 # HTML is rewritten so these files load from /v/<version>/..., which can be cached for a year.
 VERSIONED_CSS = ('styles.css', 'course.css')
@@ -172,11 +177,32 @@ class MyHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
                 self.path = fallback_path
                 path_exists = True
 
-        # If path doesn't exist and it's not a static file request, serve index.html for SPA routing
-        if not path_exists and not any(self.path.endswith(ext) for ext in ['.js', '.css', '.png', '.jpg', '.jpeg', '.gif', '.ico', '.svg', '.woff', '.woff2', '.ttf', '.eot', '.json', '.xml', '.txt']):
-            # This is likely an SPA route - serve index.html
+        spa_path = request_path.rstrip('/') or '/'
+        if not path_exists and spa_path in SPA_ROUTES:
             self.path = '/public/index.html'
-            page_path = '/'
+            page_path = spa_path
+            path_exists = True
+
+        if not path_exists:
+            asset_request = any(
+                request_path.lower().endswith(ext)
+                for ext in STATIC_EXTENSIONS
+                if ext != '.html'
+            )
+            if asset_request:
+                self.send_error(404, 'File not found')
+                return
+            not_found = 'public/404.html'
+            try:
+                with open(not_found, 'r', encoding='utf-8') as f:
+                    content = f.read()
+            except FileNotFoundError:
+                content = '<!DOCTYPE html><title>Not found</title><h1>Not found</h1>'
+            self.send_response(404)
+            self.send_header('Content-Type', 'text/html; charset=utf-8')
+            self.end_headers()
+            self.wfile.write(content.encode('utf-8'))
+            return
 
         # Check if this is an HTML file that needs API base URL injection
         if self.path.endswith('.html') or self.path == '/public/index.html':

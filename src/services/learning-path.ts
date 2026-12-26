@@ -57,6 +57,19 @@ export const COURSE_LESSONS: CourseLesson[] = [
   { number: 10, title: 'Practice and troubleshooting', href: '/guides/practice-and-troubleshooting.html' }
 ];
 
+export const COURSE_LESSON_SUMMARY: Record<number, string> = {
+  1: 'How a list of stickers becomes a full blind solve.',
+  2: 'Name every sticker with the Speffz lettering scheme.',
+  3: 'Follow edge cycles from a scramble into letters.',
+  4: 'Trace corner cycles, including twists.',
+  5: 'Turn letters into pictures and a story you can recall.',
+  6: 'Set up, swap, and undo Old Pochmann edges.',
+  7: 'Set up, swap, and undo Old Pochmann corners.',
+  8: 'When one extra algorithm sits between edges and corners.',
+  9: 'One full 3BLD walkthrough from scramble to solved.',
+  10: 'A practice plan and how to debug a failed solve.'
+};
+
 export const LESSON_SKILL_LABEL: Record<number, string> = {
   1: 'How it works',
   2: 'Letters',

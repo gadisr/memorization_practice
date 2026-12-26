@@ -6,7 +6,7 @@ from typing import List
 from ...core.auth import get_current_user
 from ...core.database import get_db
 from ...models.user import User
-from ...schemas.user import UserResponse, UserUpdate
+from ...schemas.user import AttributionClaim, AttributionResponse, UserResponse, UserUpdate
 from ...schemas.course_progress import CourseProgressResponse, CourseProgressUpdate
 from ...repositories import user_repository, course_progress_repository
 
@@ -30,6 +30,17 @@ async def update_current_user_profile(
     """Update current user profile."""
     updated_user = user_repository.update_user(db, current_user.id, user_update)
     return updated_user
+
+
+@router.put("/me/attribution", response_model=AttributionResponse)
+async def put_current_user_attribution(
+    claim: AttributionClaim,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+) -> AttributionResponse:
+    """Write first-touch attribution once. Empty existing accounts are not backfilled by a second payload overwriting values."""
+    updated = user_repository.claim_attribution(db, current_user.id, claim)
+    return updated
 
 
 @router.get("/me/course-progress", response_model=CourseProgressResponse)

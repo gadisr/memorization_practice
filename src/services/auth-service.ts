@@ -10,10 +10,12 @@ import {
   UserCredential,
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword as firebaseSignInWithEmailAndPassword,
-  sendPasswordResetEmail
+  sendPasswordResetEmail,
+  getAdditionalUserInfo
 } from 'firebase/auth';
 import { auth, googleProvider } from '../config/firebase-config.js';
 import { trackEvent, setUserId } from './analytics.js';
+import { abandonGuestAttribution, firstTouchEventParams } from './attribution.js';
 
 export interface AuthState {
   user: FirebaseUser | null;
@@ -70,13 +72,40 @@ function notifyAuthListeners(): void {
   authListeners.forEach(listener => listener(authState));
 }
 
+function hadGuestSessions(): boolean {
+  try {
+    const sessions = localStorage.getItem('bld_trainer_sessions');
+    if (sessions && JSON.parse(sessions).length > 0) return true;
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (key && key.startsWith('bld_notation_session_')) return true;
+    }
+  } catch {
+    return false;
+  }
+  return false;
+}
+
+function trackSignUp(method: string): void {
+  trackEvent('sign_up', {
+    method,
+    had_guest_sessions: hadGuestSessions(),
+    ...firstTouchEventParams()
+  });
+}
+
 export async function signInWithGoogle(): Promise<FirebaseUser> {
   try {
     const result = await signInWithPopup(auth, googleProvider);
-    // Track user sign in
-    trackEvent('user_sign_in', {
-      method: 'google'
-    });
+    const isNewUser = getAdditionalUserInfo(result)?.isNewUser === true;
+    if (isNewUser) {
+      trackSignUp('google');
+      // Circular: attribution-claim → api-client → this module
+      void import('./attribution-claim.js').then(({ claimGuestAttribution }) => claimGuestAttribution(result.user.uid));
+    } else {
+      void import('./attribution-claim.js').then(({ abandonPendingOnExistingSignIn }) => abandonPendingOnExistingSignIn());
+      trackEvent('user_sign_in', { method: 'google' });
+    }
     setUserId(result.user.uid);
     return result.user;
   } catch (error) {
@@ -88,15 +117,12 @@ export async function signInWithGoogle(): Promise<FirebaseUser> {
 export async function signUpWithEmailAndPassword(email: string, password: string): Promise<FirebaseUser> {
   try {
     const result: UserCredential = await createUserWithEmailAndPassword(auth, email, password);
-    // Track user sign up
-    trackEvent('user_sign_in', {
-      method: 'email'
-    });
+    trackSignUp('email');
     setUserId(result.user.uid);
+    void import('./attribution-claim.js').then(({ claimGuestAttribution }) => claimGuestAttribution(result.user.uid));
     return result.user;
   } catch (error: any) {
     console.error('Email sign-up error:', error);
-    // Convert Firebase errors to user-friendly messages
     throw new Error(getFirebaseErrorMessage(error.code));
   }
 }
@@ -104,7 +130,7 @@ export async function signUpWithEmailAndPassword(email: string, password: string
 export async function signInWithEmailAndPassword(email: string, password: string): Promise<FirebaseUser> {
   try {
     const result: UserCredential = await firebaseSignInWithEmailAndPassword(auth, email, password);
-    // Track user sign in
+    void import('./attribution-claim.js').then(({ abandonPendingOnExistingSignIn }) => abandonPendingOnExistingSignIn());
     trackEvent('user_sign_in', {
       method: 'email'
     });
@@ -112,7 +138,6 @@ export async function signInWithEmailAndPassword(email: string, password: string
     return result.user;
   } catch (error: any) {
     console.error('Email sign-in error:', error);
-    // Convert Firebase errors to user-friendly messages
     throw new Error(getFirebaseErrorMessage(error.code));
   }
 }
@@ -146,9 +171,9 @@ function getFirebaseErrorMessage(errorCode: string): string {
 export async function logOut(): Promise<void> {
   try {
     await signOut(auth);
-    // Track user sign out
     trackEvent('user_sign_out', {});
     setUserId(null);
+    abandonGuestAttribution();
   } catch (error) {
     console.error('Sign-out error:', error);
     throw error;

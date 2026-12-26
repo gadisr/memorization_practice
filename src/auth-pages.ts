@@ -3,7 +3,8 @@
  * Handles login.html and register.html pages
  */
 
-import { initializeAnalytics, trackPageView } from './services/analytics.js';
+import { applySessionCampaign, initializeAnalytics, trackPageView } from './services/analytics.js';
+import { captureFromWindow, ensureActivation } from './services/attribution.js';
 import { measurementId } from './config/firebase-config.js';
 import { 
   signInWithGoogle, 
@@ -22,7 +23,10 @@ import {
 
 // Initialize Google Analytics
 if (measurementId) {
+  ensureActivation();
+  captureFromWindow(false);
   initializeAnalytics(measurementId);
+  applySessionCampaign(measurementId);
   trackPageView(window.location.pathname, document.title);
 }
 

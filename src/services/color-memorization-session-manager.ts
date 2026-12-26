@@ -58,50 +58,60 @@ export function recordPieceTiming(timing: number): void {
   activeSession.timings.push(timing);
 }
 
-export async function finalizeColorMemorizationSession(
+export function gradeColorMemorizationSession(
   userRecall: string,
   quality: number,
   notes?: string
-): Promise<ColorMemorizationSessionData> {
+): ColorMemorizationSessionData {
   if (!activeSession) {
     throw new Error('No active color memorization session to finalize');
   }
-  
-  // Calculate average time
+
   if (activeSession.timings.length > 0) {
     activeSession.averageTime = activeSession.timings.reduce((sum, time) => sum + time, 0) / activeSession.timings.length;
   }
-  
-  // Calculate total time
+
   if (sessionStartTime) {
     const totalTimeMs = Date.now() - sessionStartTime;
-    activeSession.totalTime = totalTimeMs / 1000; // Convert to seconds
+    activeSession.totalTime = totalTimeMs / 1000;
   }
-  
-  // Validate recall
+
   const recallValidation = validateLetterRecall(
     userRecall,
     activeSession.letters,
     activeSession.drillType
   );
-  
+
   activeSession.userRecall = userRecall;
   activeSession.recallValidation = recallValidation;
   activeSession.recallAccuracy = recallValidation.accuracy;
   activeSession.vividness = quality;
-  
+
   if (notes) {
     activeSession.notes = notes;
   }
-  
-  // Save session (convert to SessionData format for storage)
+
+  return { ...activeSession };
+}
+
+export async function persistColorMemorizationSession(): Promise<ColorMemorizationSessionData> {
+  if (!activeSession) {
+    throw new Error('No graded color memorization session to save');
+  }
   await saveColorMemorizationSession(activeSession);
-  
   const completedSession = { ...activeSession };
   activeSession = null;
   sessionStartTime = null;
-  
   return completedSession;
+}
+
+export async function finalizeColorMemorizationSession(
+  userRecall: string,
+  quality: number,
+  notes?: string
+): Promise<ColorMemorizationSessionData> {
+  gradeColorMemorizationSession(userRecall, quality, notes);
+  return persistColorMemorizationSession();
 }
 
 export function cancelColorMemorizationSession(): void {

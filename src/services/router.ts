@@ -1,60 +1,40 @@
 /**
  * Client-side router for URL-based navigation
- * Supports routes: /, /stats, /drill
+ * Supports routes: /, /stats, /drill, /tutorials, /playground, /settings
  */
 
-type RouteHandler = () => void | Promise<void>;
+import { normalizePath, rewriteLegacyRouteUrl } from './spa-routes.js';
 
-interface RouteConfig {
-  path: string;
-  handler: RouteHandler;
-}
+type RouteHandler = () => void | Promise<void>;
+type RouteChangeListener = (path: string) => void;
 
 class Router {
   private routes: Map<string, RouteHandler> = new Map();
   private currentRoute: string = '/';
+  private routeChangeListeners: RouteChangeListener[] = [];
 
   constructor() {
-    // Listen for browser back/forward buttons
     window.addEventListener('popstate', () => {
-      this.handleRouteChange(this.normalizePath(window.location.pathname));
+      this.handleRouteChange(normalizePath(window.location.pathname));
     });
   }
 
-  /**
-   * Normalize pathname to route format
-   * Converts /index.html to /, handles trailing slashes, etc.
-   */
-  private normalizePath(path: string): string {
-    // Normalize /index.html to /
-    if (path === '/index.html' || path === '/index' || path.endsWith('/index.html')) {
-      return '/';
-    }
-    // Remove trailing slash except for root
-    if (path !== '/' && path.endsWith('/')) {
-      return path.slice(0, -1);
-    }
-    return path;
+  onRouteChange(listener: RouteChangeListener): () => void {
+    this.routeChangeListeners.push(listener);
+    return () => {
+      this.routeChangeListeners = this.routeChangeListeners.filter(item => item !== listener);
+    };
   }
 
-  /**
-   * Register a route with its handler
-   */
   register(path: string, handler: RouteHandler): void {
     this.routes.set(path, handler);
   }
 
-  /**
-   * Navigate to a new route
-   */
   navigate(path: string, replace: boolean = false): void {
-    // Normalize the path
-    const normalizedPath = this.normalizePath(path);
-    
+    const normalizedPath = normalizePath(path);
+
     console.log('Navigate called - from', this.currentRoute, 'to', normalizedPath);
-    
-    // Always update history and handle route change, even if already on the route
-    // This ensures navigation works correctly when clicking links
+
     if (normalizedPath !== this.currentRoute) {
       if (replace) {
         window.history.replaceState({}, '', normalizedPath);
@@ -63,67 +43,48 @@ class Router {
       }
     }
 
-    // Always call handleRouteChange to ensure the screen is shown correctly
     this.handleRouteChange(normalizedPath);
   }
 
-  /**
-   * Get the current route
-   */
   getCurrentRoute(): string {
     return this.currentRoute;
   }
 
-  /**
-   * Handle route change
-   */
   private handleRouteChange(path: string): void {
-    const normalizedPath = this.normalizePath(path);
+    const normalizedPath = normalizePath(path);
     const previousRoute = this.currentRoute;
     this.currentRoute = normalizedPath;
 
     console.log('Handling route change to:', normalizedPath, 'from:', previousRoute);
     console.log('Registered routes:', Array.from(this.routes.keys()));
 
-    // Find matching route handler
     const handler = this.routes.get(normalizedPath);
     if (handler) {
       console.log('Found handler for route:', normalizedPath);
-      // Always call handler, even if route appears the same (e.g., page reload)
-      // This ensures data is refreshed when navigating back from static pages
       handler();
     } else {
       console.warn('No handler found for route:', normalizedPath, '- defaulting to home');
-      // Default to home if route not found
       const homeHandler = this.routes.get('/');
       if (homeHandler) {
         homeHandler();
       }
     }
+
+    for (const listener of this.routeChangeListeners) {
+      listener(this.currentRoute);
+    }
   }
 
-  /**
-   * Initialize router with current path
-   */
   init(): void {
-    // Check for route query parameter (for navigation from static pages)
-    const urlParams = new URLSearchParams(window.location.search);
-    const routeParam = urlParams.get('route');
-    
-    if (routeParam) {
-      // Use route from query parameter
-      const normalizedRoute = this.normalizePath(routeParam);
-      this.handleRouteChange(normalizedRoute);
-      // Update URL to the route path (not just remove query parameter)
-      window.history.replaceState({}, '', normalizedRoute);
-    } else {
-      // Use pathname as before, normalized
-      const initialPath = this.normalizePath(window.location.pathname);
-      this.handleRouteChange(initialPath);
+    const rewritten = rewriteLegacyRouteUrl(window.location.pathname, window.location.search);
+    if (rewritten) {
+      window.history.replaceState({}, '', rewritten.href);
+      this.handleRouteChange(rewritten.path);
+      return;
     }
+    this.handleRouteChange(normalizePath(window.location.pathname));
   }
 }
 
-// Export singleton instance
 export const router = new Router();
-
+export { normalizePath, rewriteLegacyRouteUrl, SPA_ROUTES } from './spa-routes.js';
