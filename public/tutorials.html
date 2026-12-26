@@ -28,6 +28,9 @@
   <meta property="og:title" content="Tutorials & Guides - Blindfold Cubing Training">
   <meta property="og:description" content="Comprehensive tutorials and guides for blindfold cubing. Learn BLD techniques, memory methods, Speffz notation, and more.">
   <meta property="og:image" content="https://blindfoldcubing.com/og-image.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Blindfold cubing: free 10-lesson course and practice drills">
   <meta property="og:site_name" content="BlindfoldCubing.com">
   <meta property="og:locale" content="en_US">
   
@@ -52,17 +55,19 @@
     "mainEntity": {
       "@type": "ItemList",
       "itemListElement": [
-        { "@type": "ListItem", "position": 1, "name": "How blind solving works", "url": "https://blindfoldcubing.com/intro.html" },
+        { "@type": "ListItem", "position": 1, "name": "How a blind solve works", "url": "https://blindfoldcubing.com/intro.html" },
         { "@type": "ListItem", "position": 2, "name": "Letters", "url": "https://blindfoldcubing.com/lettering-system.html" },
         { "@type": "ListItem", "position": 3, "name": "Tracing edges", "url": "https://blindfoldcubing.com/guides/tracing-edges.html" },
         { "@type": "ListItem", "position": 4, "name": "Tracing corners", "url": "https://blindfoldcubing.com/guides/tracing-corners.html" },
-        { "@type": "ListItem", "position": 5, "name": "Memorizing", "url": "https://blindfoldcubing.com/guides/improve-visualization-memory.html" },
-        { "@type": "ListItem", "position": 6, "name": "Solving edges", "url": "https://blindfoldcubing.com/guides/solving-edges.html" },
-        { "@type": "ListItem", "position": 7, "name": "Solving corners and parity", "url": "https://blindfoldcubing.com/guides/solving-corners.html" },
-        { "@type": "ListItem", "position": 8, "name": "Your first blind solve", "url": "https://blindfoldcubing.com/guides/first-blind-solve.html" },
-        { "@type": "ListItem", "position": 9, "name": "Speffz reference sheet", "url": "https://blindfoldcubing.com/guides/speffz-notation.html" },
-        { "@type": "ListItem", "position": 10, "name": "Progress tracking", "url": "https://blindfoldcubing.com/guides/progress-tracking.html" },
-        { "@type": "ListItem", "position": 11, "name": "Features", "url": "https://blindfoldcubing.com/features.html" }
+        { "@type": "ListItem", "position": 5, "name": "Memorization", "url": "https://blindfoldcubing.com/guides/improve-visualization-memory.html" },
+        { "@type": "ListItem", "position": 6, "name": "Executing edges", "url": "https://blindfoldcubing.com/guides/solving-edges.html" },
+        { "@type": "ListItem", "position": 7, "name": "Executing corners", "url": "https://blindfoldcubing.com/guides/solving-corners.html" },
+        { "@type": "ListItem", "position": 8, "name": "Parity", "url": "https://blindfoldcubing.com/guides/parity.html" },
+        { "@type": "ListItem", "position": 9, "name": "Your first blind solve", "url": "https://blindfoldcubing.com/guides/first-blind-solve.html" },
+        { "@type": "ListItem", "position": 10, "name": "Practice and troubleshooting", "url": "https://blindfoldcubing.com/guides/practice-and-troubleshooting.html" },
+        { "@type": "ListItem", "position": 11, "name": "Speffz reference sheet", "url": "https://blindfoldcubing.com/guides/speffz-notation.html" },
+        { "@type": "ListItem", "position": 12, "name": "Progress tracking", "url": "https://blindfoldcubing.com/guides/progress-tracking.html" },
+        { "@type": "ListItem", "position": 13, "name": "Features", "url": "https://blindfoldcubing.com/features.html" }
       ]
     }
   }
@@ -98,6 +103,7 @@
       send_page_view: false
     });
   </script>
+  <script type="module" src="/dist/analytics-static.js"></script>
   
   <link rel="stylesheet" href="styles.css">
   <style>
@@ -113,15 +119,15 @@
     <!-- Navigation -->
     <nav id="main-navigation" class="main-navigation">
       <div class="nav-container">
-        <a href="index.html?route=/" class="nav-logo">
+        <a href="/" class="nav-logo">
           <img src="media/32x.svg" alt="BLD Trainer" class="nav-logo-image" />
         </a>
         <div class="nav-links">
-          <a href="index.html?route=/">Dashboard</a>
-          <a href="index.html?route=/drill">Drills</a>
-          <a href="index.html?route=/stats">History</a>
+          <a href="/">Dashboard</a>
+          <a href="/drill">Drills</a>
+          <a href="/stats">History</a>
           <a href="tutorials.html">Tutorials</a>
-          <a href="index.html?route=/playground">Playground</a>
+          <a href="/playground">Playground</a>
         </div>
       </div>
     </nav>
@@ -135,39 +141,47 @@
 
       <div class="card">
         <h2>Course: from first letter to first blind solve</h2>
-        <p style="color: var(--text-secondary);">Eight lessons, in order.</p>
+        <p style="color: var(--text-secondary);">Ten lessons, in order.</p>
         <ol style="list-style: decimal; padding-left: 1.5rem;">
           <li style="margin-bottom: 1rem;">
-            <a href="intro.html" style="font-size: 1.1rem; font-weight: 600; color: var(--color-primary); text-decoration: none;">How blind solving works</a>
-            <p style="margin-top: 0.25rem; color: var(--text-secondary);">The buffer idea, the three phases, and what you need first.</p>
+            <a href="intro.html" style="font-size: 1.1rem; font-weight: 600; color: var(--color-primary); text-decoration: none;">How a blind solve works</a>
+            <p style="margin-top: 0.25rem; color: var(--text-secondary);">A chain of swaps through one fixed spot, written down before you start.</p>
           </li>
           <li style="margin-bottom: 1rem;">
             <a href="lettering-system.html" style="font-size: 1.1rem; font-weight: 600; color: var(--color-primary); text-decoration: none;">Letters</a>
-            <p style="margin-top: 0.25rem; color: var(--text-secondary);">Stickers, buffers and how to hold the cube.</p>
+            <p style="margin-top: 0.25rem; color: var(--text-secondary);">Hold the cube one way and name any sticker by its letter.</p>
           </li>
           <li style="margin-bottom: 1rem;">
             <a href="guides/tracing-edges.html" style="font-size: 1.1rem; font-weight: 600; color: var(--color-primary); text-decoration: none;">Tracing edges</a>
-            <p style="margin-top: 0.25rem; color: var(--text-secondary);">Follow cycles, start new ones, handle flipped edges.</p>
+            <p style="margin-top: 0.25rem; color: var(--text-secondary);">Follow cycles, circuit-break, handle flipped edges.</p>
           </li>
           <li style="margin-bottom: 1rem;">
             <a href="guides/tracing-corners.html" style="font-size: 1.1rem; font-weight: 600; color: var(--color-primary); text-decoration: none;">Tracing corners</a>
             <p style="margin-top: 0.25rem; color: var(--text-secondary);">The same with three stickers, and twisted corners.</p>
           </li>
           <li style="margin-bottom: 1rem;">
-            <a href="guides/improve-visualization-memory.html" style="font-size: 1.1rem; font-weight: 600; color: var(--color-primary); text-decoration: none;">Memorizing</a>
+            <a href="guides/improve-visualization-memory.html" style="font-size: 1.1rem; font-weight: 600; color: var(--color-primary); text-decoration: none;">Memorization</a>
             <p style="margin-top: 0.25rem; color: var(--text-secondary);">Letter pairs, pictures and stories.</p>
           </li>
           <li style="margin-bottom: 1rem;">
-            <a href="guides/solving-edges.html" style="font-size: 1.1rem; font-weight: 600; color: var(--color-primary); text-decoration: none;">Solving edges</a>
-            <p style="margin-top: 0.25rem; color: var(--text-secondary);">Setup, swap, undo.</p>
+            <a href="guides/solving-edges.html" style="font-size: 1.1rem; font-weight: 600; color: var(--color-primary); text-decoration: none;">Executing edges</a>
+            <p style="margin-top: 0.25rem; color: var(--text-secondary);">Setup, swap, undo, and which setup moves are allowed.</p>
           </li>
           <li style="margin-bottom: 1rem;">
-            <a href="guides/solving-corners.html" style="font-size: 1.1rem; font-weight: 600; color: var(--color-primary); text-decoration: none;">Solving corners and parity</a>
-            <p style="margin-top: 0.25rem; color: var(--text-secondary);">The corner swap and when to fix parity.</p>
+            <a href="guides/solving-corners.html" style="font-size: 1.1rem; font-weight: 600; color: var(--color-primary); text-decoration: none;">Executing corners</a>
+            <p style="margin-top: 0.25rem; color: var(--text-secondary);">The corner swap, allowed setup moves, and finishing an even scramble.</p>
+          </li>
+          <li style="margin-bottom: 1rem;">
+            <a href="guides/parity.html" style="font-size: 1.1rem; font-weight: 600; color: var(--color-primary); text-decoration: none;">Parity</a>
+            <p style="margin-top: 0.25rem; color: var(--text-secondary);">When one extra algorithm is needed between edges and corners.</p>
           </li>
           <li style="margin-bottom: 1rem;">
             <a href="guides/first-blind-solve.html" style="font-size: 1.1rem; font-weight: 600; color: var(--color-primary); text-decoration: none;">Your first blind solve</a>
-            <p style="margin-top: 0.25rem; color: var(--text-secondary);">One full solve, a checklist and troubleshooting.</p>
+            <p style="margin-top: 0.25rem; color: var(--text-secondary);">One full solve and a checklist.</p>
+          </li>
+          <li style="margin-bottom: 1rem;">
+            <a href="guides/practice-and-troubleshooting.html" style="font-size: 1.1rem; font-weight: 600; color: var(--color-primary); text-decoration: none;">Practice and troubleshooting</a>
+            <p style="margin-top: 0.25rem; color: var(--text-secondary);">Practice stages, a daily routine, and what to check when a solve fails.</p>
           </li>
         </ol>
       </div>
@@ -178,6 +192,22 @@
           <li style="margin-bottom: 1rem;">
             <a href="guides/speffz-notation.html" style="font-size: 1.1rem; font-weight: 600; color: var(--color-primary); text-decoration: none;">Speffz reference sheet</a>
             <p style="margin-top: 0.25rem; color: var(--text-secondary);">Letters, setup moves and algorithms on a printable page.</p>
+          </li>
+          <li style="margin-bottom: 1rem;">
+            <a href="practice/speffz-trainer.html" style="font-size: 1.1rem; font-weight: 600; color: var(--color-primary); text-decoration: none;">Speffz letter trainer</a>
+            <p style="margin-top: 0.25rem; color: var(--text-secondary);">Edge and corner notation drills.</p>
+          </li>
+          <li style="margin-bottom: 1rem;">
+            <a href="practice/letter-pairs.html" style="font-size: 1.1rem; font-weight: 600; color: var(--color-primary); text-decoration: none;">Letter pair practice</a>
+            <p style="margin-top: 0.25rem; color: var(--text-secondary);">Flash pairs and memorization drills.</p>
+          </li>
+          <li style="margin-bottom: 1rem;">
+            <a href="practice/edge-tracing.html" style="font-size: 1.1rem; font-weight: 600; color: var(--color-primary); text-decoration: none;">Edge tracing practice</a>
+            <p style="margin-top: 0.25rem; color: var(--text-secondary);">The Edge Tracing drill from Lesson 3.</p>
+          </li>
+          <li style="margin-bottom: 1rem;">
+            <a href="guides/gear.html" style="font-size: 1.1rem; font-weight: 600; color: var(--color-primary); text-decoration: none;">Blindfold cubing gear</a>
+            <p style="margin-top: 0.25rem; color: var(--text-secondary);">What you actually need for a first blind solve.</p>
           </li>
           <li style="margin-bottom: 1rem;">
             <a href="guides/progress-tracking.html" style="font-size: 1.1rem; font-weight: 600; color: var(--color-primary); text-decoration: none;">Progress tracking</a>
@@ -195,7 +225,7 @@
         <p style="color: rgba(255, 255, 255, 0.9); margin-bottom: 1.5rem;">
           Access our interactive training app with drills, progress tracking, and personalized feedback.
         </p>
-        <a href="index.html?route=/" class="btn btn-primary" style="background: white; color: #667eea; font-weight: 600;">
+        <a href="/" class="btn btn-primary" data-cta-id="tutorials_start" data-cta-placement="footer" style="background: white; color: #667eea; font-weight: 600;">
           🚀 Start Training Session
         </a>
       </div>
@@ -208,7 +238,7 @@
           <h3>Learn</h3>
           <ul>
             <li><a href="intro.html">Start the course</a></li>
-            <li><a href="lettering-system.html">Lettering System</a></li>
+            <li><a href="lettering-system.html">Letters</a></li>
             <li><a href="guides/speffz-notation.html">Reference Sheet</a></li>
             <li><a href="guides/progress-tracking.html">Progress Tracking</a></li>
           </ul>
@@ -217,8 +247,8 @@
           <h3>Features</h3>
           <ul>
             <li><a href="features.html">Features</a></li>
-            <li><a href="index.html?route=/drill">Training Drills</a></li>
-            <li><a href="index.html?route=/">Progress Dashboard</a></li>
+            <li><a href="/drill">Training Drills</a></li>
+            <li><a href="/">Progress Dashboard</a></li>
           </ul>
         </div>
         <div class="footer-section">
@@ -236,23 +266,6 @@
     </footer>
   </div>
 
-  <script>
-    // Handle navigation links for static pages
-    document.addEventListener('DOMContentLoaded', () => {
-      const navLinks = document.querySelectorAll('.nav-links a[href^="index.html"]');
-      navLinks.forEach(link => {
-        link.addEventListener('click', (e) => {
-          const href = link.getAttribute('href');
-          if (href && href.includes('route=')) {
-            e.preventDefault();
-            const route = href.split('route=')[1];
-            // Navigate to index.html with route as query parameter
-            window.location.href = `index.html?route=${encodeURIComponent(route)}`;
-          }
-        });
-      });
-    });
-  </script>
 </body>
 </html>
 

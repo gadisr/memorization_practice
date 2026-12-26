@@ -5,8 +5,29 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Privacy — BlindfoldCubing.com</title>
   <link rel="canonical" href="https://blindfoldcubing.com/privacy.html">
+  <meta name="description" content="How BlindfoldCubing.com stores practice data, optional accounts, analytics, and first-touch campaign paths.">
   <meta name="robots" content="index, follow">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://blindfoldcubing.com/privacy.html">
+  <meta property="og:title" content="Privacy — BlindfoldCubing.com">
+  <meta property="og:description" content="How BlindfoldCubing.com stores practice data, optional accounts, and analytics.">
+  <meta property="og:image" content="https://blindfoldcubing.com/og-image.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Blindfold cubing: free 10-lesson course and practice drills">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Privacy — BlindfoldCubing.com">
+  <meta name="twitter:description" content="How BlindfoldCubing.com stores practice data, optional accounts, and analytics.">
+  <meta name="twitter:image" content="https://blindfoldcubing.com/og-image.jpg">
   <link rel="stylesheet" href="styles.css">
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-0S54NJRN55"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-0S54NJRN55', { send_page_view: false });
+  </script>
+  <script type="module" src="/dist/analytics-static.js"></script>
 </head>
 <body>
   <main class="features-container" style="max-width:720px;margin:2rem auto;padding:1.5rem;font-family:system-ui,sans-serif;line-height:1.5">
@@ -15,10 +36,16 @@
     <h2>What stays on your device</h2>
     <p>Training sessions, ratings, and stats are stored in your browser (localStorage, keys prefixed <code>bld_trainer_</code>). You can export CSV or clear them in the app. Drills work after the first load without an account.</p>
     <h2>Optional account</h2>
-    <p>If you sign in, authentication (and optional cloud sync) uses Firebase. That is the only time training data can leave the browser for our backend.</p>
+    <p>If you sign in, authentication (and optional cloud sync) uses Firebase. Training sessions and lesson progress are then stored with your account so you can resume on another device. Guest lesson progress stays in this browser unless you choose to import it.</p>
     <h2>Analytics</h2>
-    <p>The site uses Google Analytics 4 (measurement ID G-0S54NJRN55) to understand which pages are used. Analytics is not required to train.</p>
-    <p><a href="index.html?route=/">Back to the trainer</a></p>
+    <p>The site uses Google Analytics 4 (measurement ID G-0S54NJRN55) to understand which pages and drills are used. Analytics is not required to train. We do not send your email address, display name, or passwords to Google Analytics.</p>
+    <p>When you are signed in, Google Analytics receives the full opaque Firebase user ID as <code>user_id</code> so practice before and after sign-in can be joined. That ID is not your email. After you sign out it is cleared. (If we later stop sending <code>user_id</code>, this paragraph will say so.)</p>
+    <h2>Campaign source and landing path</h2>
+    <p>If you arrive from a campaign link, we may store allowlisted source fields (<code>utm_source</code>, <code>utm_medium</code>, <code>utm_campaign</code>, <code>utm_content</code>, <code>utm_term</code>) and the landing <strong>path</strong> (for example <code>/intro.html</code>), not the raw URL with query strings. Tokens, emails, and other identifiers in the address bar are dropped. If you create an account in that browser session, those first-touch fields can be saved with the account. We do not copy a later guest campaign onto an existing account.</p>
+    <h2>Email list (Speffz sheet and 7-day plan)</h2>
+    <p>If you ask for the printable Speffz sheet and 7-day plan, we store your email address, the time and version of your consent, an optional experience level, the page you submitted from, and the same allowlisted first-touch campaign fields and landing path. We use this only to send the plan, occasional practice tips, and (if you join later) related product notes. We do not send your email to Google Analytics.</p>
+    <p>Every email includes an unsubscribe link. Unsubscribing sets an unsubscribe time on your row; we exclude those addresses from marketing exports and do not send further tips. To delete your lead record, email <a href="mailto:hello@blindfoldcubing.com">hello@blindfoldcubing.com</a> from the same address, or use the unsubscribe page and ask us to delete rather than suppress.</p>
+    <p><a href="/">Back to the trainer</a></p>
     <p>© 2026 BlindfoldCubing.com</p>
   </main>
 </body>

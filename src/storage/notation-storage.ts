@@ -35,6 +35,11 @@ export function getNotationSessionsByType(drillType: DrillType): NotationSession
   return getAllNotationSessions().filter(session => session.drillType === drillType);
 }
 
+export function saveAllNotationSessions(sessions: NotationSessionData[]): void {
+  clearAllNotationSessions();
+  sessions.forEach(saveNotationSession);
+}
+
 export function clearAllNotationSessions(): void {
   const keysToRemove: string[] = [];
   

@@ -20,6 +20,14 @@ class Settings(BaseSettings):
     # API
     API_V1_PREFIX: str = "/api/v1"
     PROJECT_NAME: str = "BLD Memory Trainer API"
+
+    # Email (LC-1). Unset = no-op mailer.
+    RESEND_API_KEY: Optional[str] = None
+    BREVO_API_KEY: Optional[str] = None
+    MAIL_FROM: str = "hello@blindfoldcubing.com"
+
+    # Admin CSV export for subscribed leads. Unset disables the endpoint.
+    LEADS_EXPORT_TOKEN: Optional[str] = None
     
     # CORS - Accept as string to avoid pydantic-settings parsing issues
     # Map ALLOWED_ORIGINS env var to this field

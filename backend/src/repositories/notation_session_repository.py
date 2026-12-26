@@ -41,7 +41,7 @@ def get_user_notation_sessions(
     if drill_type:
         query = query.filter(NotationSession.drill_type == drill_type)
     
-    return query.order_by(NotationSession.session_date.desc()).offset(skip).limit(limit).all()
+    return query.order_by(NotationSession.session_date.desc(), NotationSession.id.desc()).offset(skip).limit(limit).all()
 
 
 def delete_notation_session(db: Session, session_id: UUID) -> None:

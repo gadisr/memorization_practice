@@ -32,7 +32,7 @@ export const DRILL_CONFIGS: Map<DrillType, DrillConfig> = new Map([
     lessonUrl: '/guides/improve-visualization-memory.html',
     defaultPairCount: 12,
     qualityMetric: QualityMetric.VIVIDNESS,
-    description: 'Display single letter pairs randomly - Fast image association',
+    description: 'See letter pairs one at a time, picture each one, then type them from memory',
     introduction: 'Flash Pairs presents individual letter pairs one at a time at your own pace. Each pair should trigger an immediate mental image based on your memorization system.',
     howItHelps: 'This drill builds the foundational skill of instant letter-to-image conversion. During a BLD solve, you need to convert each letter pair to a vivid mental image in under 1 second. Flash Pairs trains raw visualization speed and image clarity, which directly impacts your overall memorization speed. The vividness rating helps you identify weak pairs that need more practice or better imagery.'
   }],

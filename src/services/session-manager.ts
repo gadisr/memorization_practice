@@ -52,60 +52,69 @@ export function recordPairTiming(timing: number): void {
   activeSession.timings.push(timing);
 }
 
-export async function finalizeSession(
+export function gradeSession(
   userRecall: string,
   quality: number,
   notes?: string
-): Promise<SessionData> {
+): SessionData {
   if (!activeSession) {
     throw new Error('No active session to finalize');
   }
-  
+
   const config = getDrillConfig(activeSession.drillType);
   if (!config) {
     throw new Error('Invalid drill configuration');
   }
-  
-  // Calculate metrics
+
   activeSession.averageTime = calculateAverage(activeSession.timings);
-  
-  // Validate recall input
+
   const recallValidation = validateRecall(
     userRecall,
     activeSession.pairs,
     activeSession.drillType
   );
-  
+
   activeSession.userRecall = userRecall;
   activeSession.recallValidation = recallValidation;
   activeSession.recallAccuracy = recallValidation.accuracy;
-  
-  // Calculate total session time
+
   if (sessionStartTime) {
     const totalTimeMs = Date.now() - sessionStartTime;
-    activeSession.totalTime = totalTimeMs / 1000; // Convert to seconds
+    activeSession.totalTime = totalTimeMs / 1000;
   }
-  
-  // Set quality metric based on drill type
+
   const metric = getQualityMetric(activeSession.drillType);
   if (metric === 'VIVIDNESS') {
     activeSession.vividness = quality;
   } else {
     activeSession.flow = quality;
   }
-  
+
   if (notes) {
     activeSession.notes = notes;
   }
-  
-  // Save to storage
+
+  return { ...activeSession };
+}
+
+export async function persistGradedSession(): Promise<SessionData> {
+  if (!activeSession) {
+    throw new Error('No graded session to save');
+  }
   await saveSession(activeSession);
-  
   const completedSession = { ...activeSession };
   activeSession = null;
   sessionStartTime = null;
-  
   return completedSession;
+}
+
+export async function finalizeSession(
+  userRecall: string,
+  quality: number,
+  notes?: string
+): Promise<SessionData> {
+  gradeSession(userRecall, quality, notes);
+  return persistGradedSession();
 }
 
 export function cancelSession(): void {

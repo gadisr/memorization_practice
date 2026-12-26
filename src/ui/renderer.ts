@@ -7,11 +7,12 @@ import { getQualityScaleLabel, getQualityScaleMax } from '../services/quality-ad
 import { formatTime } from '../services/timer.js';
 import { isOrderRequired } from '../services/recall-validator.js';
 import { formatDrillName } from '../utils/drill-name-formatter.js';
-import { calculateUserStats, UserStats, getUnderPracticedDrills } from '../services/stats-calculator.js';
+import { calculateUserStats, calculateDrillGroupStats, UserStats, getUnderPracticedDrills } from '../services/stats-calculator.js';
 import { calculateUserPercentiles, getPerformanceBadge, generateValueIndicators, formatPercentile, compareToAverage, PopulationStats } from '../services/population-stats-service.js';
 import { getAllDrillConfigs, isSmartCubeDrill } from '../config/drill-config.js';
 import { getAuthState } from '../services/auth-service.js';
 import { refreshAuthUI } from './auth-ui.js';
+import { updateLessonPracticeBar } from './lesson-practice.js';
 
 export function showScreen(screenId: string): void {
   const screens = document.querySelectorAll('.screen');
@@ -29,6 +30,8 @@ export function showScreen(screenId: string): void {
       }, 0);
     }
   }
+
+  updateLessonPracticeBar(screenId);
 }
 
 export function renderSetupScreen(configs: DrillConfig[]): void {
@@ -73,10 +76,13 @@ export function updateDrillDescription(config: DrillConfig): void {
   if (pairCountInput) {
     pairCountInput.value = config.defaultPairCount.toString();
     
-    // Disable pair count for notation drills (always 24 pieces)
+    // Disable pair count for notation drills (always 24 pieces, or a short lesson set)
     if (config.type === DrillType.EDGE_NOTATION_DRILL || config.type === DrillType.CORNER_NOTATION_DRILL) {
+      const shortCount = Number(new URLSearchParams(window.location.search).get('count'));
+      const isShortSet = Number.isInteger(shortCount) && shortCount > 0 && shortCount < 24;
+      pairCountInput.value = isShortSet ? String(shortCount) : '24';
       pairCountInput.disabled = true;
-      pairCountInput.title = 'All 24 pieces must be practiced';
+      pairCountInput.title = isShortSet ? `${shortCount} untimed pieces` : 'All 24 pieces must be practiced';
     } else {
       pairCountInput.disabled = false;
       pairCountInput.title = '';
@@ -146,6 +152,21 @@ export function renderRatingScreen(metric: QualityMetric, pairCount: number, dri
     recallTextInput.value = '';
     recallTextInput.focus();
   }
+
+  const feedbackContainer = document.getElementById('recall-feedback');
+  if (feedbackContainer) {
+    feedbackContainer.classList.add('hidden');
+  }
+
+  const saveBtn = document.getElementById('save-btn');
+  const discardBtn = document.getElementById('discard-btn');
+  const emptyRecallBtn = document.getElementById('empty-recall-btn');
+  const resultActions = document.getElementById('session-result-actions');
+  saveBtn?.classList.remove('hidden');
+  discardBtn?.classList.remove('hidden');
+  emptyRecallBtn?.classList.remove('hidden');
+  resultActions?.classList.add('hidden');
+  if (saveBtn) (saveBtn as HTMLButtonElement).disabled = false;
 }
 
 export function renderRecallFeedback(validation: RecallValidation): void {
@@ -264,9 +285,30 @@ export function renderDashboard(sessions: SessionData[], notationSessions: any[]
 /**
  * Render Stats Page with filtering and pagination
  */
-export function renderStatsPage(sessions: SessionData[], notationSessions: any[] = []): void {
-  renderStatsPageFilters();
-  renderStatsPageSessionsTable(sessions, notationSessions);
+export function renderStatsPage(
+  sessions: SessionData[],
+  notationSessions: any[] = [],
+  loadState: { sessionsOk: boolean; notationOk: boolean } = { sessionsOk: true, notationOk: true }
+): void {
+  const emptyState = document.getElementById('stats-empty-state');
+  const statsBody = document.getElementById('stats-body');
+  const loading = document.getElementById('stats-loading');
+  const bothReady = loadState.sessionsOk && loadState.notationOk;
+  const hasSessions = sessions.length > 0 || notationSessions.length > 0;
+  const showEmpty = bothReady && !hasSessions;
+
+  loading?.classList.add('hidden');
+  document.getElementById('stats-solve-error')?.classList.toggle('hidden', loadState.sessionsOk);
+  document.getElementById('stats-notation-error')?.classList.toggle('hidden', loadState.notationOk);
+  if (emptyState && statsBody) {
+    emptyState.classList.toggle('hidden', !showEmpty);
+    statsBody.classList.toggle('hidden', showEmpty || (!hasSessions && !bothReady));
+  }
+
+  if (hasSessions) {
+    renderStatsPageFilters();
+    renderStatsPageSessionsTable(sessions, notationSessions);
+  }
 
   // Refresh auth UI to ensure correct authentication state is displayed
   refreshAuthUI();
@@ -302,9 +344,13 @@ function renderStatsPageFilters(): void {
       // Re-render sessions table with filter
       const currentPage = parseInt(sessionStorage.getItem('stats-page') || '1');
       const pageSize = parseInt(sessionStorage.getItem('stats-page-size') || '20');
-      const sessions = JSON.parse(sessionStorage.getItem('stats-sessions') || '[]');
-      const notationSessions = JSON.parse(sessionStorage.getItem('stats-notation-sessions') || '[]');
-      renderStatsPageSessionsTable(sessions, notationSessions, filterSelect.value || undefined, currentPage, pageSize);
+      renderStatsPageSessionsTable(
+        statsTableSessions,
+        statsTableNotationSessions,
+        filterSelect.value || undefined,
+        currentPage,
+        pageSize
+      );
     });
   }
 }
@@ -319,11 +365,8 @@ function renderStatsPageSessionsTable(
   currentPage: number = 1,
   pageSize: number = 20
 ): void {
-  // Store sessions in sessionStorage for filtering
-  sessionStorage.setItem('stats-sessions', JSON.stringify(sessions));
-  sessionStorage.setItem('stats-notation-sessions', JSON.stringify(notationSessions));
-  sessionStorage.setItem('stats-page', currentPage.toString());
-  sessionStorage.setItem('stats-page-size', pageSize.toString());
+  statsTableSessions = sessions;
+  statsTableNotationSessions = notationSessions;
   
   const tbody = document.getElementById('stats-sessions-tbody');
   const noSessionsMsg = document.getElementById('stats-no-sessions-message');
@@ -523,26 +566,32 @@ function renderStatsPageSessionsTable(
   }
 }
 
+function renderStatsGroupCards(
+  prefix: 'solve' | 'notation',
+  items: { averageTime: number; accuracy: number }[]
+): void {
+  const group = calculateDrillGroupStats(items);
+  const hasData = group.sessionCount > 0;
+  const avgTimeEl = document.getElementById(`${prefix}-avg-time`);
+  const accuracyEl = document.getElementById(`${prefix}-accuracy`);
+  const bestTimeEl = document.getElementById(`${prefix}-best-time`);
+  const sessionsEl = document.getElementById(`${prefix}-sessions`);
+
+  if (avgTimeEl) avgTimeEl.textContent = hasData ? formatTime(group.avgTime) : 'N/A';
+  if (accuracyEl) accuracyEl.textContent = hasData ? `${group.avgAccuracy.toFixed(1)}%` : 'N/A';
+  if (bestTimeEl) bestTimeEl.textContent = hasData ? formatTime(group.bestTime) : 'N/A';
+  if (sessionsEl) sessionsEl.textContent = group.sessionCount.toString();
+}
+
 export function renderDashboardStats(sessions: SessionData[], notationSessions: any[] = []): void {
-  const userStats = calculateUserStats(sessions, notationSessions);
-
-  const avgSolveTimeEl = document.getElementById('avg-solve-time');
-  const successRateEl = document.getElementById('success-rate');
-  const bestTimeEl = document.getElementById('best-time');
-  const totalSessionsEl = document.getElementById('total-sessions');
-  const totalPairsEl = document.getElementById('total-pairs');
-  const avgAccuracyEl = document.getElementById('avg-accuracy');
-  const avgSpeedEl = document.getElementById('avg-speed');
-
-  if (avgSolveTimeEl) avgSolveTimeEl.textContent = formatTime(userStats.avgSpeed);
-  if (successRateEl) successRateEl.textContent = `${userStats.avgAccuracy.toFixed(1)}%`;
-  if (bestTimeEl) {
-    bestTimeEl.textContent = userStats.bestSpeed > 0 ? formatTime(userStats.bestSpeed) : 'N/A';
-  }
-  if (totalSessionsEl) totalSessionsEl.textContent = userStats.totalSessions.toString();
-  if (totalPairsEl) totalPairsEl.textContent = userStats.totalPairs.toString();
-  if (avgAccuracyEl) avgAccuracyEl.textContent = `${userStats.avgAccuracy.toFixed(1)}%`;
-  if (avgSpeedEl) avgSpeedEl.textContent = formatTime(userStats.avgSpeed);
+  renderStatsGroupCards('solve', sessions.map(session => ({
+    averageTime: session.averageTime,
+    accuracy: session.recallAccuracy
+  })));
+  renderStatsGroupCards('notation', notationSessions.map(session => ({
+    averageTime: session.averageTime,
+    accuracy: session.accuracy
+  })));
 }
 
 function renderSessionsTable(sessions: SessionData[], notationSessions: any[] = []): void {
@@ -746,6 +795,46 @@ export function hideSessionDetailModal(): void {
   if (modal) {
     modal.classList.add('hidden');
   }
+}
+
+let statsTableSessions: SessionData[] = [];
+let statsTableNotationSessions: NotationSessionData[] = [];
+
+const LEGACY_STATS_STORAGE_KEYS = ['stats-sessions', 'stats-notation-sessions', 'stats-page', 'stats-page-size'];
+
+/** Drop rows, details, charts inputs and cached History data from the previous identity. */
+export function clearAccountDependentView(): void {
+  hideSessionDetailModal();
+  statsTableSessions = [];
+  statsTableNotationSessions = [];
+  LEGACY_STATS_STORAGE_KEYS.forEach(key => sessionStorage.removeItem(key));
+
+  const tbody = document.getElementById('stats-sessions-tbody');
+  if (tbody) tbody.innerHTML = '';
+  const pagination = document.getElementById('stats-pagination-container');
+  if (pagination) pagination.innerHTML = '';
+  const filter = document.getElementById('drill-filter-select') as HTMLSelectElement | null;
+  if (filter) filter.value = '';
+
+  const emptyState = document.getElementById('stats-empty-state');
+  const statsBody = document.getElementById('stats-body');
+  const loading = document.getElementById('stats-loading');
+  emptyState?.classList.add('hidden');
+  statsBody?.classList.add('hidden');
+  loading?.classList.remove('hidden');
+  document.getElementById('stats-solve-error')?.classList.add('hidden');
+  document.getElementById('stats-notation-error')?.classList.add('hidden');
+
+  ['solve', 'notation'].forEach(prefix => {
+    ['avg-time', 'accuracy', 'best-time'].forEach(metric => {
+      const el = document.getElementById(`${prefix}-${metric}`);
+      if (el) el.textContent = 'N/A';
+    });
+    const sessionsEl = document.getElementById(`${prefix}-sessions`);
+    if (sessionsEl) sessionsEl.textContent = '0';
+  });
+
+  void import('./chart-renderer.js').then(({ destroyAllCharts }) => destroyAllCharts()).catch(() => undefined);
 }
 
 export function showTechniqueIntro(introHtml: string): void {
@@ -992,9 +1081,12 @@ export function renderHomeDashboard(
   // Render navigation
   renderNavigation();
   
-  // Render registration prompt if not authenticated
-  if (!isAuthenticated) {
+  // Ask to sign in only after a saved session, so the first action stays the course
+  const hasSavedSession = sessions.length > 0 || notationSessions.length > 0;
+  if (!isAuthenticated && hasSavedSession) {
     renderRegistrationPrompt();
+  } else {
+    document.getElementById('registration-prompt-container')?.classList.add('hidden');
   }
   
   // Render primary CTA
@@ -1026,42 +1118,42 @@ export function renderNavigation(): void {
 /**
  * Render registration prompt banner
  */
-export function renderRegistrationPrompt(): void {
-  const container = document.getElementById('registration-prompt-container');
+export function renderRegistrationPrompt(containerId = 'registration-prompt-container'): void {
+  const container = document.getElementById(containerId);
   if (!container) return;
-  
+
   // Check if user has dismissed the prompt
   const dismissed = localStorage.getItem('registration-prompt-dismissed');
   if (dismissed === 'true') {
     container.classList.add('hidden');
     return;
   }
-  
+
   container.classList.remove('hidden');
   container.innerHTML = `
     <div class="registration-prompt">
       <div class="registration-prompt-content">
         <div class="registration-prompt-text">
-          <strong>Sign in to save your progress</strong>
-          <span class="registration-benefits">Your training data is only stored when you're logged in • Sync across devices • Cloud backup • Progress tracking</span>
+          <strong>Sign in to sync across devices</strong>
+          <span class="registration-benefits">Sessions are saved in this browser. Sign in to keep them on your account.</span>
         </div>
         <div class="registration-prompt-actions">
-          <button id="registration-signup-btn" class="btn btn-primary btn-large">
-            Sign in to save progress
+          <button type="button" class="btn btn-primary btn-large registration-signup-btn">
+            Sign in to sync
           </button>
         </div>
       </div>
-      <button id="registration-close-btn" class="registration-close-btn">&times;</button>
+      <button type="button" class="registration-close-btn">&times;</button>
     </div>
   `;
-  
-  // Add event listeners
-  const closeBtn = document.getElementById('registration-close-btn');
-  
+
+  const closeBtn = container.querySelector('.registration-close-btn');
+
   if (closeBtn) {
     closeBtn.addEventListener('click', () => {
       localStorage.setItem('registration-prompt-dismissed', 'true');
-      container.classList.add('hidden');
+      document.querySelectorAll('#registration-prompt-container, #stats-registration-prompt-container, #notation-registration-prompt-container')
+        .forEach(prompt => prompt.classList.add('hidden'));
       // Refresh auth UI when prompt is dismissed to show header button
       import('./auth-ui.js').then(({ refreshAuthUI }) => {
         refreshAuthUI();
@@ -1114,7 +1206,7 @@ export function renderPrimaryCTA(isAuthenticated: boolean): void {
           </button>
         </div>
         <p class="primary-cta-note" style="margin-top: 0.5rem; color: var(--text-secondary, #666); font-size: 0.85rem; text-align: center;">
-          💡 Your training data is only saved when you're logged in.
+          Sessions are saved in this browser. Sign in to sync them across devices.
         </p>
       </div>
     `;

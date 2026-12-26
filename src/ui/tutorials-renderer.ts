@@ -2,6 +2,9 @@
  * Tutorials screen: guide cards, search, and category filters.
  */
 
+import { COURSE_LESSONS, LESSON_SKILL_LABEL, getContinueLesson } from '../services/learning-path.js';
+import { readActiveCourseProgress } from '../storage/course-progress-local.js';
+
 type TutorialCategory = 'beginner' | 'memorization' | 'execution' | 'advanced';
 
 type TutorialFilter = 'all' | TutorialCategory;
@@ -14,25 +17,25 @@ interface TutorialGuide {
   icon: string;
 }
 
-// The eight course lessons in order, then the reference pages
+// The ten course lessons in order, then the reference pages
 export const TUTORIAL_GUIDES: TutorialGuide[] = [
   {
-    title: '1. How blind solving works',
-    description: 'The buffer idea, the three phases, and what you need first.',
+    title: '1. How a blind solve works',
+    description: 'A chain of swaps through one fixed spot, written down before you start.',
     href: 'intro.html',
     categories: ['beginner'],
     icon: 'school',
   },
   {
     title: '2. Letters',
-    description: 'Stickers, buffers and how to hold the cube.',
+    description: 'Hold the cube one way and name any sticker by its letter.',
     href: 'lettering-system.html',
     categories: ['beginner'],
     icon: 'abc',
   },
   {
     title: '3. Tracing edges',
-    description: 'Follow cycles, start new ones, handle flipped edges.',
+    description: 'Follow cycles, circuit-break, handle flipped edges.',
     href: 'guides/tracing-edges.html',
     categories: ['memorization'],
     icon: 'route',
@@ -45,32 +48,46 @@ export const TUTORIAL_GUIDES: TutorialGuide[] = [
     icon: 'route',
   },
   {
-    title: '5. Memorizing',
+    title: '5. Memorization',
     description: 'Letter pairs, pictures and stories.',
     href: 'guides/improve-visualization-memory.html',
     categories: ['memorization'],
     icon: 'psychology',
   },
   {
-    title: '6. Solving edges',
-    description: 'Setup, swap, undo.',
+    title: '6. Executing edges',
+    description: 'Setup, swap, undo, and which setup moves are allowed.',
     href: 'guides/solving-edges.html',
     categories: ['execution'],
     icon: 'swap_horiz',
   },
   {
-    title: '7. Solving corners and parity',
-    description: 'The corner swap and when to fix parity.',
+    title: '7. Executing corners',
+    description: 'The corner swap, allowed setup moves, and finishing an even scramble.',
     href: 'guides/solving-corners.html',
     categories: ['execution'],
     icon: 'sync_alt',
   },
   {
-    title: '8. Your first blind solve',
-    description: 'One full solve, a checklist and troubleshooting.',
+    title: '8. Parity',
+    description: 'When one extra algorithm is needed between edges and corners.',
+    href: 'guides/parity.html',
+    categories: ['execution'],
+    icon: 'sync_alt',
+  },
+  {
+    title: '9. Your first blind solve',
+    description: 'One full solve and a checklist.',
     href: 'guides/first-blind-solve.html',
     categories: ['beginner', 'execution'],
     icon: 'visibility_off',
+  },
+  {
+    title: '10. Practice and troubleshooting',
+    description: 'Practice stages, a daily routine, and what to check when a solve fails.',
+    href: 'guides/practice-and-troubleshooting.html',
+    categories: ['beginner', 'execution'],
+    icon: 'fitness_center',
   },
   {
     title: 'Speffz reference sheet',
@@ -78,6 +95,34 @@ export const TUTORIAL_GUIDES: TutorialGuide[] = [
     href: 'guides/speffz-notation.html',
     categories: ['beginner', 'advanced'],
     icon: 'grid_on',
+  },
+  {
+    title: 'Speffz letter trainer',
+    description: 'Edge and corner notation drills for the letter scheme.',
+    href: 'practice/speffz-trainer.html',
+    categories: ['beginner'],
+    icon: 'abc',
+  },
+  {
+    title: 'Letter pair practice',
+    description: 'Flash pairs and memorization drills from Lesson 5.',
+    href: 'practice/letter-pairs.html',
+    categories: ['memorization'],
+    icon: 'psychology',
+  },
+  {
+    title: 'Edge tracing practice',
+    description: 'The Edge Tracing drill from Lesson 3.',
+    href: 'practice/edge-tracing.html',
+    categories: ['memorization'],
+    icon: 'route',
+  },
+  {
+    title: 'Blindfold cubing gear',
+    description: 'What you actually need: a cube, a blindfold, paper, optional smart cube.',
+    href: 'guides/gear.html',
+    categories: ['beginner'],
+    icon: 'inventory_2',
   },
   {
     title: 'Progress tracking',
@@ -137,8 +182,10 @@ function filterGuides(guides: TutorialGuide[]): TutorialGuide[] {
   const searchTerm = currentSearch.trim().toLowerCase();
 
   return guides.filter((guide) => {
+    const lessonNumber = Number(guide.title.match(/^(\d+)\./)?.[1] ?? '');
+    const isCourseLesson = Number.isInteger(lessonNumber) && lessonNumber >= 1 && lessonNumber <= COURSE_LESSONS.length;
     const matchesFilter =
-      currentFilter === 'all' || guide.categories.includes(currentFilter);
+      currentFilter === 'all' || isCourseLesson || guide.categories.includes(currentFilter);
 
     const matchesSearch =
       searchTerm.length === 0 ||
@@ -162,13 +209,31 @@ function renderCategoryBadges(categories: TutorialCategory[]): string {
 }
 
 function renderGuideCard(guide: TutorialGuide): string {
+  const progress = readActiveCourseProgress();
+  const suggested = Number(sessionStorage.getItem('bld_suggested_lesson') ?? '');
+  const lessonNumber = Number(guide.title.match(/^(\d+)\./)?.[1] ?? '');
+  const isCompleted = Number.isInteger(lessonNumber) && progress.completedLessons.includes(lessonNumber);
+  const isNext = getContinueLesson(progress)?.number === lessonNumber || suggested === lessonNumber;
+  const borderClass = isNext ? 'border-primary' : 'border-white/10';
+  const status = isCompleted
+    ? '<span class="text-xs font-semibold uppercase tracking-wider text-green-400">Completed</span>'
+    : isNext
+      ? '<span class="text-xs font-semibold uppercase tracking-wider text-primary">Next</span>'
+      : '';
+  const skill = Number.isInteger(lessonNumber) ? LESSON_SKILL_LABEL[lessonNumber] : '';
+  const skillBadge = skill
+    ? `<span class="text-xs font-semibold uppercase tracking-wider text-white/70">${skill}</span>`
+    : '';
+  // Numbered lessons already show the phase name; category badges would repeat it
+  const categoryBadges = skill ? '' : renderCategoryBadges(guide.categories);
+
   return `
-    <a href="${guide.href}" class="bg-[#161d2b] rounded-lg p-6 flex flex-col gap-4 border border-white/10 hover:border-primary/50 transition-all duration-300">
+    <a href="${guide.href}" class="bg-[#161d2b] rounded-lg p-6 flex flex-col gap-4 border ${borderClass} hover:border-primary/50 transition-all duration-300">
       <div class="flex items-center justify-center h-32 bg-slate-700 rounded-lg">
         <span class="material-symbols-outlined text-4xl text-slate-500">${guide.icon}</span>
       </div>
       <div class="flex flex-col gap-2 flex-1">
-        <div class="flex flex-wrap gap-2">${renderCategoryBadges(guide.categories)}</div>
+        <div class="flex flex-wrap gap-2">${skillBadge}${categoryBadges}${status}</div>
         <h3 class="text-lg font-bold text-white">${guide.title}</h3>
         <p class="text-sm text-white/60">${guide.description}</p>
       </div>

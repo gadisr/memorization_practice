@@ -3,15 +3,23 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Tracing edges - Blindfold Course, Lesson 3</title>
-  <meta name="description" content="Trace edges for blindfolded solving: follow a cycle from the buffer, start new cycles, and handle flipped edges, with a full worked example.">
+  <title>How to Trace Edges for 3BLD (Old Pochmann): Lesson 3</title>
+  <meta name="description" content="Trace edge cycles for Old Pochmann 3BLD: follow the buffer, write the letters, and handle flipped edges.">
   <meta name="robots" content="index, follow">
   <link rel="canonical" href="https://blindfoldcubing.com/guides/tracing-edges.html">
   <meta property="og:type" content="article">
   <meta property="og:url" content="https://blindfoldcubing.com/guides/tracing-edges.html">
-  <meta property="og:title" content="Tracing edges - Blindfold Course, Lesson 3">
-  <meta property="og:description" content="Trace edges for blindfolded solving: follow a cycle from the buffer, start new cycles, and handle flipped edges, with a full worked example.">
-  <meta property="og:image" content="https://blindfoldcubing.com/og-image.svg">
+  <meta property="og:title" content="How to Trace Edges for 3BLD (Old Pochmann): Lesson 3">
+  <meta property="og:description" content="Trace edge cycles for Old Pochmann 3BLD: follow the buffer, write the letters, and handle flipped edges.">
+  <meta property="og:image" content="https://blindfoldcubing.com/og-image.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Blindfold cubing: free 10-lesson course and practice drills">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="How to Trace Edges for 3BLD (Old Pochmann): Lesson 3">
+  <meta name="twitter:description" content="Trace edge cycles for Old Pochmann 3BLD: follow the buffer, write the letters, and handle flipped edges.">
+  <meta name="twitter:image" content="https://blindfoldcubing.com/og-image.jpg">
+
   <link rel="icon" type="image/svg+xml" href="/media/favicon.svg">
   <link rel="icon" type="image/png" href="/media/favicon.png">
   <meta name="theme-color" content="#667eea">
@@ -24,17 +32,26 @@
   </script>
   <link rel="stylesheet" href="/styles.css">
   <link rel="stylesheet" href="/course.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "firebase/app": "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js",
+        "firebase/auth": "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js"
+      }
+    }
+  </script>
   <script type="module" src="/dist/ui/lesson.js"></script>
 </head>
 <body>
 <main class="lesson">
-<nav class="lesson-top"><a href="/tutorials">← All lessons</a><span>Lesson 3 of 8</span></nav>
+<nav class="lesson-top"><a href="/tutorials">← All lessons</a><span>Tracing: Lesson 3 of 10</span></nav>
 <header>
   <h1>Tracing edges</h1>
   <p class="goal"><strong>Goal:</strong> turn the edges of a scrambled cube into a list of letters.</p>
 </header>
 <section>
   <h2>Follow the pieces</h2>
+  <p>Tracing is running the lesson 1 chain in your head, without moving anything. The letters are the stops of that chain.</p>
   <ol>
     <li>Look at the sticker in the buffer position <code>b</code>. Which edge is it, and where does that sticker belong? Write that letter.</li>
     <li>Go to that letter. Look at the sticker there and ask again where it belongs. Write the letter.</li>
@@ -44,12 +61,13 @@
 <section data-example-scramble="F R2 B D' F' B'">
   <h2>Worked example</h2>
   <p>Start with a solved cube, white up and green front, and scramble it: <code>F R2 B D' F' B'</code></p>
+  <div class="anim-row"><figure><div class="cube-anim" data-moves="F R2 B D' F' B'"></div><figcaption>Play the scramble from a solved cube.</figcaption></figure></div>
   <h3>First cycle, from the buffer</h3>
-  <figure data-cube="F R2 B D' F' B'" data-highlight="b" data-steps="v h x p"><figcaption>The numbers show the order the letters are written. The outlined <code>b</code> is where you start.</figcaption></figure>
+  <figure data-cube="F R2 B D' F' B'" data-highlight="b" data-steps="v h x p" data-arrows="b>v v>h h>x x>p"><figcaption>The numbers show the order the letters are written. The arrows follow the first cycle. The outlined <code>b</code> is where you start.</figcaption></figure>
   <div class="table-scroll"><table><tr><th>Look at</th><th>Colors there (that sticker first)</th><th>Result</th></tr><tr><td><code>b</code></td><td>yellow / red</td><td>write <code>v</code></td></tr><tr><td><code>v</code></td><td>orange / blue</td><td>write <code>h</code></td></tr><tr><td><code>h</code></td><td>yellow / orange</td><td>write <code>x</code></td></tr><tr><td><code>x</code></td><td>red / green</td><td>write <code>p</code></td></tr></table></div>
   <p>At <code>p</code> you find white / red: that is the buffer piece, so the first cycle ends. So far: <code>v h x p</code>.</p>
-  <h3>Start a new cycle</h3>
-  <p>Some edges are still not home and not visited. Pick one of them, here <code>c</code>. This time <strong>write the starting letter</strong>, follow the pieces, and <strong>write the letter that brings you back</strong> to the same piece.</p>
+  <h3>Start a new cycle (circuit breaking)</h3>
+  <p>The buffer's own piece came home while other pieces are still out, so the chain has nothing to hand you. This is called <strong>circuit breaking</strong>: pick any unvisited unsolved piece, here <code>c</code>. This chain does not start at the buffer, so <strong>write the starting letter</strong>, follow the pieces, and <strong>write the letter that brings you back</strong> to the same piece.</p>
   <figure data-cube="F R2 B D' F' B'" data-steps="c n"><figcaption>The second cycle runs through two edge pieces.</figcaption></figure>
   <p>Write <code>c</code> to start, then:</p>
   <div class="table-scroll"><table><tr><th>Look at</th><th>Colors there (that sticker first)</th><th>Result</th></tr><tr><td><code>c</code></td><td>red / blue</td><td>write <code>n</code></td></tr><tr><td><code>n</code></td><td>white / green</td><td>write <code>c</code></td></tr></table></div>
@@ -68,8 +86,15 @@
   <p>Scramble a solved cube with <code>U2 L' B2 U2 B2</code> and trace the edges before opening the answer.</p>
   <details><summary>Show one correct answer</summary><p><code class="memo-edges">l x r a c w a</code>. You may start the second cycle at another letter; any list that solves the edges is correct.</p></details>
   <p>The drill gives you a scramble and checks your letters.</p>
-  <a class="button" href="/drill?drill=EDGE_TRACING_DRILL">Edge Tracing drill</a>
+  <p>Move on after two correct traces in a row.</p>
+  <a class="drill-link" href="/drill?drill=EDGE_TRACING_DRILL&lesson=3">
+    <span class="drill-link-tag">Drill</span>
+    <strong>Practice: Edge Tracing</strong>
+    <span class="drill-link-detail">Opens the Edge Tracing drill</span>
+  </a>
+  <p>Or open the <a href="/practice/edge-tracing.html">edge tracing practice</a> page.</p>
 </section>
+<div data-lead-capture data-placement="lesson_end"></div>
 <nav class="lesson-nav"><a rel="prev" href="/lettering-system.html">← 2. Letters</a><a rel="next" href="/guides/tracing-corners.html">4. Tracing corners →</a></nav>
 </main>
 </body>

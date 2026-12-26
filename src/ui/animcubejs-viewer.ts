@@ -313,6 +313,8 @@ export class AnimCubeJSViewer {
             padding: 2px 5px;
             border: 1px solid #ccc;
             border-radius: 3px;
+            background: #fff;
+            color: #111;
           ">
           <button id="execute-move" style="
             margin-left: 5px;
@@ -334,6 +336,8 @@ export class AnimCubeJSViewer {
             border: 1px solid #ccc;
             border-radius: 3px;
             resize: none;
+            background: #fff;
+            color: #111;
           "></textarea>
           <button id="execute-sequence" style="
             display: block;

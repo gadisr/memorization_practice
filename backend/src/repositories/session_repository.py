@@ -47,7 +47,7 @@ def get_user_sessions(
     if end_date:
         query = query.filter(SessionModel.session_date <= end_date)
     
-    return query.order_by(SessionModel.session_date.desc()).offset(skip).limit(limit).all()
+    return query.order_by(SessionModel.session_date.desc(), SessionModel.id.desc()).offset(skip).limit(limit).all()
 
 
 def delete_session(db: Session, session_id: UUID) -> None:

@@ -5,22 +5,21 @@
 import { getAuthToken } from './auth-service.js';
 import { SessionData, NotationSessionData } from '../types.js';
 
-// Get API base URL from global config or default
-// In production, this should be set by serve.py script injection
-const API_BASE_URL = (window as any).API_BASE_URL || 
-  (window.location.protocol === 'https:' ? 'https://blindfoldcubing.com/api/v1' : 'http://localhost:8000/api/v1');
+const hasWindow = typeof window !== 'undefined';
+const API_BASE_URL = (hasWindow && (window as any).API_BASE_URL) ||
+  (hasWindow && window.location.protocol === 'https:' ? 'https://blindfoldcubing.com/api/v1' : 'http://localhost:8000/api/v1');
 
-// Additional fallback: if we're on the production domain, always use HTTPS
-const isProductionDomain = window.location.hostname === 'blindfoldcubing.com' || window.location.hostname === 'www.blindfoldcubing.com';
-const finalApiBaseUrl = isProductionDomain && !(window as any).API_BASE_URL ? 'https://blindfoldcubing.com/api/v1' : API_BASE_URL;
+const isProductionDomain = hasWindow && (window.location.hostname === 'blindfoldcubing.com' || window.location.hostname === 'www.blindfoldcubing.com');
+const finalApiBaseUrl = isProductionDomain && hasWindow && !(window as any).API_BASE_URL ? 'https://blindfoldcubing.com/api/v1' : API_BASE_URL;
 
-// Debug logging to help troubleshoot
-console.log('API_BASE_URL:', API_BASE_URL);
-console.log('finalApiBaseUrl:', finalApiBaseUrl);
-console.log('window.API_BASE_URL:', (window as any).API_BASE_URL);
-console.log('window.location.protocol:', window.location.protocol);
-console.log('window.location.hostname:', window.location.hostname);
-console.log('isProductionDomain:', isProductionDomain);
+if (hasWindow) {
+  console.log('API_BASE_URL:', API_BASE_URL);
+  console.log('finalApiBaseUrl:', finalApiBaseUrl);
+  console.log('window.API_BASE_URL:', (window as any).API_BASE_URL);
+  console.log('window.location.protocol:', window.location.protocol);
+  console.log('window.location.hostname:', window.location.hostname);
+  console.log('isProductionDomain:', isProductionDomain);
+}
 
 async function getAuthHeaders(): Promise<HeadersInit> {
   const token = await getAuthToken();
@@ -28,6 +27,57 @@ async function getAuthHeaders(): Promise<HeadersInit> {
     'Content-Type': 'application/json',
     ...(token ? { 'Authorization': `Bearer ${token}` } : {})
   };
+}
+
+export interface CourseProgressPayload {
+  course_version: number;
+  started: boolean;
+  completed_lessons: number[];
+  last_visited_lesson: number | null;
+  last_visited_at: string | null;
+}
+
+export async function getCourseProgress(): Promise<CourseProgressPayload> {
+  const headers = await getAuthHeaders();
+  const response = await fetch(`${finalApiBaseUrl}/users/me/course-progress`, { headers });
+  if (!response.ok) throw new Error('Failed to fetch course progress');
+  return response.json();
+}
+
+export async function putCourseProgress(progress: CourseProgressPayload): Promise<CourseProgressPayload> {
+  const headers = await getAuthHeaders();
+  const response = await fetch(`${finalApiBaseUrl}/users/me/course-progress`, {
+    method: 'PUT',
+    headers,
+    body: JSON.stringify(progress)
+  });
+  if (!response.ok) throw new Error('Failed to save course progress');
+  return response.json();
+}
+
+export interface AttributionPayload {
+  first_utm_source: string | null;
+  first_utm_medium: string | null;
+  first_utm_campaign: string | null;
+  first_utm_content: string | null;
+  first_utm_term: string | null;
+  first_referrer: string | null;
+  first_landing_path: string;
+  first_touch_at: string;
+  activated_at: string | null;
+  first_visit_at: string | null;
+  activation_client_id: string | null;
+}
+
+export async function putUserAttribution(payload: AttributionPayload): Promise<AttributionPayload> {
+  const headers = await getAuthHeaders();
+  const response = await fetch(`${finalApiBaseUrl}/users/me/attribution`, {
+    method: 'PUT',
+    headers,
+    body: JSON.stringify(payload)
+  });
+  if (!response.ok) throw new Error('Failed to save attribution');
+  return response.json();
 }
 
 export async function getCurrentUserProfile(): Promise<any> {
@@ -252,7 +302,13 @@ export interface PopulationStatsResponse {
     description: string;
   }>;
   drill_popularity: Record<string, number>;
+  completed_session_count?: number;
 }
+
+export const SOCIAL_PROOF_MIN_SESSIONS = 50;
+
+export { submitLead } from './leads-api.js';
+export type { LeadSubmitPayload, LeadSubmitResult } from './leads-api.js';
 
 export async function getUserStats(): Promise<UserStatsResponse> {
   const headers = await getAuthHeaders();

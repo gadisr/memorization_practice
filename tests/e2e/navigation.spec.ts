@@ -15,16 +15,16 @@ test.describe('Navigation and Link Tests', () => {
       
       const homeHeader = page.locator('#home-dashboard-screen h1');
       await expect(homeHeader).toBeVisible({ timeout: 5000 });
-      await expect(homeHeader).toContainText(/blindfold cubing/i);
+      await expect(homeHeader).toContainText(/blindfold/i);
     });
 
     test('should load stats page from /stats URL', async ({ page }) => {
       await page.goto('/stats');
       await page.waitForLoadState('networkidle');
       
-      const statsHeader = page.locator('#stats-screen h1');
-      await expect(statsHeader).toBeVisible({ timeout: 5000 });
-      await expect(statsHeader).toContainText(/statistics/i);
+      const emptyStats = page.locator('#stats-empty-state');
+      await expect(emptyStats).toBeVisible({ timeout: 5000 });
+      await expect(emptyStats).toContainText(/no training sessions yet/i);
       
       expect(page.url()).toContain('/stats');
     });
@@ -83,8 +83,16 @@ test.describe('Navigation and Link Tests', () => {
       await page.goto('/intro.html');
       await page.waitForLoadState('networkidle');
       
-      const introHeader = page.locator('h1').filter({ hasText: /blindfold/i });
+      const introHeader = page.locator('h1').filter({ hasText: /blind solve/i });
       await expect(introHeader).toBeVisible({ timeout: 5000 });
+    });
+
+    test('should redirect the old tiny blind solve page to lesson 1', async ({ page }) => {
+      await page.goto('/try-blind-solve.html');
+      await page.waitForLoadState('networkidle');
+
+      await expect(page).toHaveURL(/intro\.html/);
+      await expect(page.locator('h1')).toHaveText('How a blind solve works');
     });
 
     test('should load features.html', async ({ page }) => {
@@ -99,7 +107,7 @@ test.describe('Navigation and Link Tests', () => {
       await page.goto('/lettering-system.html');
       await page.waitForLoadState('networkidle');
       
-      const letteringHeader = page.locator('h1').filter({ hasText: /lettering|speffz/i });
+      const letteringHeader = page.locator('h1').filter({ hasText: /letters|lettering|speffz/i });
       await expect(letteringHeader).toBeVisible({ timeout: 5000 });
     });
 
@@ -134,7 +142,7 @@ test.describe('Navigation and Link Tests', () => {
       
       const homeHeader = page.locator('#home-dashboard-screen h1');
       await expect(homeHeader).toBeVisible({ timeout: 5000 });
-      await expect(homeHeader).toContainText(/blindfold cubing/i);
+      await expect(homeHeader).toContainText(/blindfold/i);
     });
 
     test('should navigate to drill from nav link', async ({ page }) => {
@@ -160,9 +168,9 @@ test.describe('Navigation and Link Tests', () => {
       await statsLink.click();
       await page.waitForLoadState('networkidle');
       
-      const statsHeader = page.locator('#stats-screen h1');
-      await expect(statsHeader).toBeVisible({ timeout: 5000 });
-      await expect(statsHeader).toContainText(/statistics/i);
+      const emptyStats = page.locator('#stats-empty-state');
+      await expect(emptyStats).toBeVisible({ timeout: 5000 });
+      await expect(emptyStats).toContainText(/no training sessions yet/i);
       expect(page.url()).toContain('/stats');
     });
 
@@ -200,12 +208,12 @@ test.describe('Navigation and Link Tests', () => {
       await page.waitForLoadState('networkidle');
       
       // Click link to intro.html (use first() to handle multiple links)
-      const introLink = page.locator('a[href="intro.html"]').filter({ hasText: /beginner.*guide/i }).first();
+      const introLink = page.locator('a[href="intro.html"]').filter({ hasText: /blind solve/i }).first();
       await introLink.click();
       await page.waitForLoadState('networkidle');
       
       expect(page.url()).toContain('/intro.html');
-      const introHeader = page.locator('h1').filter({ hasText: /blindfold/i });
+      const introHeader = page.locator('h1').filter({ hasText: /blind solve/i });
       await expect(introHeader).toBeVisible({ timeout: 5000 });
     });
 
@@ -227,8 +235,7 @@ test.describe('Navigation and Link Tests', () => {
       await page.goto('/tutorials.html');
       await page.waitForLoadState('networkidle');
       
-      // Click "Start Training Session" button (links to index.html?route=/)
-      const startBtn = page.locator('a[href*="index.html?route=/"]').filter({ hasText: /start training/i }).first();
+      const startBtn = page.locator('a[href="/"]').filter({ hasText: /start training/i }).first();
       await startBtn.click();
       
       // Wait for navigation to complete
@@ -237,7 +244,7 @@ test.describe('Navigation and Link Tests', () => {
       
       const homeHeader = page.locator('#home-dashboard-screen h1');
       await expect(homeHeader).toBeVisible({ timeout: 10000 });
-      await expect(homeHeader).toContainText(/blindfold cubing/i);
+      await expect(homeHeader).toContainText(/blindfold/i);
     });
 
     test('should navigate from intro.html back to SPA', async ({ page }) => {
@@ -255,7 +262,7 @@ test.describe('Navigation and Link Tests', () => {
         
         const homeHeader = page.locator('#home-dashboard-screen h1');
         await expect(homeHeader).toBeVisible({ timeout: 10000 });
-        await expect(homeHeader).toContainText(/blindfold cubing/i);
+      await expect(homeHeader).toContainText(/blindfold/i);
       } else {
         // Skip test if no link found (intro.html might not have a link to SPA)
         test.skip();
@@ -371,18 +378,17 @@ test.describe('Navigation and Link Tests', () => {
   });
 
   test.describe('Navigation from Static to SPA Routes', () => {
-    test('should navigate from static page to SPA route using index.html?route= pattern', async ({ page }) => {
+    test('should navigate from static page to SPA route using a clean path', async ({ page }) => {
       await page.goto('/tutorials.html');
       await page.waitForLoadState('networkidle');
       
-      // Find navigation link that uses index.html?route=/drill pattern
-      const navLink = page.locator('nav a[href*="index.html?route=/drill"]').first();
+      const navLink = page.locator('nav a[href="/drill"]').first();
       if (await navLink.count() > 0) {
         await expect(navLink).toBeVisible({ timeout: 5000 });
         
         // Click and wait for navigation to index.html
         await Promise.all([
-          page.waitForURL(/\/index\.html|\/$/, { timeout: 10000 }),
+          page.waitForURL(/\/drill|index\.html/, { timeout: 10000 }),
           navLink.click()
         ]);
         
@@ -407,15 +413,10 @@ test.describe('Navigation and Link Tests', () => {
   });
 
   test.describe('404 Handling', () => {
-    test('should handle non-existent routes by serving index.html', async ({ page }) => {
-      await page.goto('/nonexistent-route');
-      await page.waitForLoadState('networkidle');
-      
-      // Should serve index.html (SPA fallback)
-      // The router should handle it and potentially show dashboard or handle gracefully
-      // At minimum, the page should load without 404 error
-      const body = page.locator('body');
-      await expect(body).toBeVisible({ timeout: 5000 });
+    test('should handle non-existent routes with a 404 page', async ({ page }) => {
+      const response = await page.goto('/nonexistent-route');
+      expect(response?.status()).toBe(404);
+      await expect(page.getByRole('heading', { name: 'That page is not here' })).toBeVisible();
     });
   });
 });

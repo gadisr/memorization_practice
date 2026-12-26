@@ -10,14 +10,14 @@ import { inspectPieces } from '../services/tracing-grader.js';
 import { TUTORIAL_GUIDES } from '../ui/tutorials-renderer.js';
 
 const SITE = 'https://blindfoldcubing.com';
-const APP_ROUTES = ['/', '/tutorials', '/drill', '/stats', '/playground', '/login', '/register'];
+const APP_ROUTES = ['/', '/tutorials', '/drill', '/stats', '/playground', '/settings', '/login', '/register'];
 
 function assert(condition: unknown, message: string): void {
   if (!condition) throw new Error(message);
 }
 
-const pages = ['public', 'public/guides'].flatMap(dir =>
-  readdirSync(dir).filter(name => name.endsWith('.html')).map(name => join(dir, name))
+const pages = ['public', 'public/guides', 'public/practice'].flatMap(dir =>
+  existsSync(dir) ? readdirSync(dir).filter(name => name.endsWith('.html')).map(name => join(dir, name)) : []
 );
 const words = (value = ''): string[] => value.split(' ').filter(Boolean);
 const applyLetters = (facelets: string, letters: string[]): string => letters.reduce(applyLetter, facelets);
@@ -63,6 +63,7 @@ function checkSetupRows(page: string, html: string): string[] {
 function checkLink(from: string, link: string): void {
   if (link.startsWith(SITE)) link = link.slice(SITE.length) || '/';
   if (/^(https?:|mailto:|data:)/.test(link)) return;
+  if (link.startsWith('/api/')) return;
   assert(link !== '#', `${from}: link goes nowhere`);
   if (link.startsWith('#') || link.includes('${')) return;
 
@@ -97,6 +98,70 @@ for (const [, link] of readFileSync('public/sitemap.xml', 'utf8').matchAll(/<loc
 }
 
 assert(examples.length >= 6, `expected worked examples, found ${examples.length}`);
+assert(existsSync('public/try-blind-solve.html'), 'missing try-blind-solve.html redirect');
+assert(readFileSync('public/try-blind-solve.html', 'utf8').includes('/intro.html'), 'try-blind-solve.html should redirect to lesson 1');
+assert(existsSync('public/guides/parity.html'), 'missing parity.html');
+assert(existsSync('public/guides/practice-and-troubleshooting.html'), 'missing practice-and-troubleshooting.html');
+const sitemap = readFileSync('public/sitemap.xml', 'utf8');
+assert(!sitemap.includes('/try-blind-solve.html'), 'sitemap should not list the dropped lesson');
+for (const spa of ['/drill', '/stats', '/tutorials', '/playground']) {
+  assert(!sitemap.includes(`<loc>https://blindfoldcubing.com${spa}</loc>`), `sitemap should not list SPA route ${spa}`);
+}
+const titles = pages.map(page => {
+  const html = readFileSync(page, 'utf8');
+  assert(!html.includes('index.html?route='), `${page}: still uses index.html?route=`);
+  const og = [...html.matchAll(/property="og:image"[^>]*content="([^"]+)"/g), ...html.matchAll(/content="([^"]+)"[^>]*property="og:image"/g)];
+  const twitter = [...html.matchAll(/name="twitter:image"[^>]*content="([^"]+)"/g), ...html.matchAll(/content="([^"]+)"[^>]*name="twitter:image"/g)];
+  for (const [, url] of [...og, ...twitter]) {
+    assert(/\.(jpg|jpeg|png)$/i.test(url), `${page}: share image must be raster (${url})`);
+    const file = url.replace('https://blindfoldcubing.com/', 'public/');
+    assert(existsSync(file) || existsSync(join('public', url.split('/').pop() ?? '')), `${page}: missing share image ${url}`);
+  }
+  const title = html.match(/<title>([^<]+)<\/title>/)?.[1] ?? '';
+  return { page, title };
+});
+const titled = titles.filter(item => item.title);
+const unique = new Set(titled.map(item => item.title));
+assert(unique.size === titled.length, 'page titles must be unique');
+
+assert(readFileSync('public/sitemap.xml', 'utf8').includes('/guides/parity.html'), 'sitemap missing parity page');
+assert(readFileSync('public/sitemap.xml', 'utf8').includes('/guides/practice-and-troubleshooting.html'), 'sitemap missing practice page');
+for (const path of [
+  '/practice/speffz-trainer.html',
+  '/practice/letter-pairs.html',
+  '/practice/edge-tracing.html',
+  '/guides/gear.html'
+]) {
+  assert(readFileSync('public/sitemap.xml', 'utf8').includes(path), `sitemap missing ${path}`);
+  assert(existsSync(join('public', path.slice(1))), `missing ${path}`);
+}
+
+const evenScramble = readFileSync('public/guides/solving-edges.html', 'utf8');
+const oddScramble = readFileSync('public/guides/parity.html', 'utf8');
+const evenEdges = words(evenScramble.match(/<code class="memo-edges">([^<]*)</)?.[1]);
+const evenCorners = words(evenScramble.match(/<code class="memo-corners">([^<]*)</)?.[1]);
+const oddEdges = words(oddScramble.match(/<code class="memo-edges">([^<]*)</)?.[1]);
+const oddCorners = words(oddScramble.match(/<code class="memo-corners">([^<]*)</)?.[1]);
+assert(evenEdges.length % 2 === 0 && evenCorners.length % 2 === 0, 'no-parity example must have even letter counts');
+assert(oddEdges.length % 2 === 1 && oddCorners.length % 2 === 1, 'parity example must have odd letter counts');
+assert(evenScramble.includes('data-example-scramble="F R2 B\' D2 F\' B"'), 'lesson 6 missing the no-parity scramble');
+assert(readFileSync('public/guides/solving-corners.html', 'utf8').includes('data-example-scramble="F R2 B\' D2 F\' B"'), 'lesson 7 missing the no-parity scramble');
+assert(evenScramble.includes('data-example-letters="v v"') && evenScramble.includes('data-example-letters="j c"'), 'lesson 6 missing letter-built practice cases');
+assert(readFileSync('public/guides/solving-corners.html', 'utf8').includes('data-example-letters="K N"'), 'lesson 7 missing the letter-built practice case');
+
+const allowedEdgeFaces = new Set(['L', 'D', 'Lw', 'Dw']);
+const allowedCornerFaces = new Set(['R', 'F', 'D']);
+function setupFaces(setup: string): string[] {
+  return setup.split(' ').filter(Boolean).map(move => move.replace(/['2]/g, ''));
+}
+for (const page of ['public/guides/solving-edges.html', 'public/guides/solving-corners.html', 'public/guides/speffz-notation.html']) {
+  const html = readFileSync(page, 'utf8');
+  for (const [, letter, setupCell] of html.matchAll(/<tr data-letter="(\w)">.*?<td class="setup">(.*?)<\/td>/g)) {
+    const setup = setupCell === 'none' ? '' : setupCell.replace(/<\/?code>/g, '');
+    const allowed = letter === letter.toLowerCase() ? allowedEdgeFaces : allowedCornerFaces;
+    assert(setupFaces(setup).every(face => allowed.has(face)), `${page}: setup for ${letter} uses a forbidden face`);
+  }
+}
 
 const allLetters = [...EDGE_LETTERS, ...CORNER_LETTERS].sort().join();
 const lessonSetups = ['public/guides/solving-edges.html', 'public/guides/solving-corners.html']
@@ -105,4 +170,136 @@ for (const shown of [lessonSetups, setupLetters.get('public/guides/speffz-notati
   assert([...shown].sort().join() === allLetters, `expected all 43 setups, got ${shown.length}`);
 }
 
+// Lesson 10 names these outcomes. Count pieces, not stickers: inspectPieces lists every sticker of a piece.
+const COURSE_SCRAMBLE = words("F R2 B D' F' B'");
+const COURSE_EDGES = words('v h x p c n c');
+const COURSE_CORNERS = words('K N C S D O D');
+
+function misplacedPieces(facelets: string, pieceType: 'edge' | 'corner'): number {
+  const stickers = pieceType === 'edge' ? 2 : 3;
+  const inspection = inspectPieces(faceletsToCubeState(facelets), pieceType);
+  // inspectPieces lists every sticker, including the buffer; EDGE_LETTERS leaves the buffer out
+  return (24 - inspection.inPosition.length) / stickers;
+}
+
+function turnedPieces(facelets: string, pieceType: 'edge' | 'corner'): number {
+  const stickers = pieceType === 'edge' ? 2 : 3;
+  return inspectPieces(faceletsToCubeState(facelets), pieceType).wrongOrientation.length / stickers;
+}
+
+function executeMemo(edges: string[], doParity: boolean, corners: string[]): string {
+  let state = applyLetters(applyMovesToFacelets(SOLVED_FACELETS, COURSE_SCRAMBLE), edges);
+  if (doParity) state = applyMovesToFacelets(state, words(PARITY_ALGORITHM));
+  return applyLetters(state, corners);
+}
+
+function assertLeft(facelets: string, edges: number, corners: number, message: string): void {
+  assert(misplacedPieces(facelets, 'edge') === edges, `${message}: expected ${edges} edges out of place`);
+  assert(misplacedPieces(facelets, 'corner') === corners, `${message}: expected ${corners} corners out of place`);
+  assert(turnedPieces(facelets, 'edge') === 0 && turnedPieces(facelets, 'corner') === 0, `${message}: unexpected twist or flip`);
+}
+
+assertLeft(executeMemo(COURSE_EDGES, true, COURSE_CORNERS), 0, 0, 'correct memo');
+assertLeft(executeMemo(COURSE_EDGES, false, COURSE_CORNERS), 2, 2, 'parity forgotten');
+assertLeft(applyMovesToFacelets(SOLVED_FACELETS, words(PARITY_ALGORITHM)), 2, 2, 'parity on an even memo');
+
+for (let i = 0; i < COURSE_EDGES.length; i++) {
+  assertLeft(executeMemo(COURSE_EDGES.filter((_, j) => j !== i), true, COURSE_CORNERS), 2, 2, `skipped edge letter ${i}`);
+  assertLeft(executeMemo(COURSE_EDGES.flatMap((letter, j) => j === i ? [letter, letter] : [letter]), true, COURSE_CORNERS), 2, 2, `edge letter ${i} done twice`);
+}
+for (let i = 0; i < COURSE_CORNERS.length; i++) {
+  assertLeft(executeMemo(COURSE_EDGES, true, COURSE_CORNERS.filter((_, j) => j !== i)), 2, 2, `skipped corner letter ${i}`);
+  assertLeft(executeMemo(COURSE_EDGES, true, COURSE_CORNERS.flatMap((letter, j) => j === i ? [letter, letter] : [letter])), 2, 2, `corner letter ${i} done twice`);
+}
+
+// Missing the two-edge cycle drops the count from 7 to 4, so parity is not done either.
+assertLeft(executeMemo(COURSE_EDGES.slice(0, 4), false, COURSE_CORNERS), 4, 0, 'missed edge cycle c n c');
+assertLeft(executeMemo(COURSE_EDGES, true, COURSE_CORNERS.slice(0, 4)), 2, 2, 'missed corner cycle D O D');
+
+for (let i = 0; i < COURSE_EDGES.length - 1; i++) {
+  const swapped = [...COURSE_EDGES];
+  [swapped[i], swapped[i + 1]] = [swapped[i + 1], swapped[i]];
+  assertLeft(executeMemo(swapped, true, COURSE_CORNERS), 3, 0, `edge letters ${i} and ${i + 1} in the wrong order`);
+}
+assertLeft(executeMemo(['j', ...COURSE_EDGES.slice(1)], true, COURSE_CORNERS), 3, 0, 'edge letter v done as j');
+assertLeft(executeMemo([...COURSE_EDGES, ...'a k f a'.split(' ')], true, COURSE_CORNERS), 3, 0, 'three-edge cycle left untraced');
+for (let i = 0; i < COURSE_CORNERS.length - 1; i++) {
+  const swapped = [...COURSE_CORNERS];
+  [swapped[i], swapped[i + 1]] = [swapped[i + 1], swapped[i]];
+  assertLeft(executeMemo(COURSE_EDGES, true, swapped), 0, 3, `corner letters ${i} and ${i + 1} in the wrong order`);
+}
+assertLeft(executeMemo(COURSE_EDGES, true, ['B', ...COURSE_CORNERS.slice(1)]), 0, 3, 'corner letter K done as B');
+
+// The same mistakes on random memos, with odd and even edge counts. Seeded so a failure can be repeated.
+let seed = 21;
+function randomBelow(limit: number): number {
+  seed = (seed * 48271) % 2147483647;
+  return seed % limit;
+}
+
+/** Random letters, each on a different piece. Both letters of a piece leave the same pieces in position. */
+function lettersOnDifferentPieces(pool: string[], pieceType: 'edge' | 'corner', count: number): string[] {
+  const letters = [...pool];
+  const usedPieces = new Set<string>();
+  const picked: string[] = [];
+  while (picked.length < count) {
+    const [letter] = letters.splice(randomBelow(letters.length), 1);
+    const piece = inspectPieces(faceletsToCubeState(applyLetter(SOLVED_FACELETS, letter)), pieceType).inPosition.join();
+    if (usedPieces.has(piece)) continue;
+    usedPieces.add(piece);
+    picked.push(letter);
+  }
+  return picked;
+}
+
+const without = (letters: string[], index: number): string[] => letters.filter((_, i) => i !== index);
+const doubled = (letters: string[], index: number): string[] => letters.flatMap((letter, i) => i === index ? [letter, letter] : [letter]);
+const isOdd = (letters: string[]): boolean => letters.length % 2 === 1;
+
+function solveFrom(start: string, edges: string[], doParity: boolean, corners: string[]): string {
+  const afterEdges = applyLetters(start, edges);
+  return applyLetters(doParity ? applyMovesToFacelets(afterEdges, words(PARITY_ALGORITHM)) : afterEdges, corners);
+}
+
+const ROUNDS = 40;
+for (const firstCycleLength of [4, 5]) {
+  const traceMistakes = { four: 0, three: 0, other: 0 };
+  for (let round = 0; round < ROUNDS; round++) {
+    const e = lettersOnDifferentPieces(EDGE_LETTERS, 'edge', firstCycleLength + 2);
+    const c = lettersOnDifferentPieces(CORNER_LETTERS, 'corner', firstCycleLength);
+    const firstEdges = e.slice(2);
+    const firstCorners = c.slice(2);
+    const edges = [...firstEdges, e[0], e[1], e[0]];
+    const corners = [...firstCorners, c[0], c[1], c[0]];
+    const parity = isOdd(edges);
+    // Every letter and the parity algorithm undo themselves, so the reversed solve builds the scramble
+    const beforeCorners = applyLetters(SOLVED_FACELETS, [...corners].reverse());
+    const start = applyLetters(parity ? applyMovesToFacelets(beforeCorners, words(PARITY_ALGORITHM)) : beforeCorners, [...edges].reverse());
+    const name = `${edges.join('')} ${corners.join('')}`;
+    const edgeIndex = randomBelow(edges.length);
+    const cornerIndex = randomBelow(corners.length);
+
+    assertLeft(solveFrom(start, edges, parity, corners), 0, 0, `${name}: correct memo`);
+    assertLeft(solveFrom(start, edges, !parity, corners), 2, 2, `${name}: wrong parity decision`);
+    assertLeft(solveFrom(start, edges, parity, firstCorners), 2, 2, `${name}: missed cycle of two corners`);
+    assertLeft(solveFrom(start, edges, parity, without(corners, cornerIndex)), 2, 2, `${name}: skipped corner letter`);
+    assertLeft(solveFrom(start, edges, parity, doubled(corners, cornerIndex)), 2, 2, `${name}: repeated corner letter`);
+    assertLeft(solveFrom(start, without(edges, edgeIndex), parity, corners), 2, 2, `${name}: edge letter skipped in execution`);
+    assertLeft(solveFrom(start, doubled(edges, edgeIndex), parity, corners), 2, 2, `${name}: edge letter repeated in execution`);
+
+    // Mistakes made while tracing also change the count, so parity is decided wrongly
+    for (const traced of [firstEdges, without(edges, edgeIndex), doubled(edges, edgeIndex)]) {
+      const left = solveFrom(start, traced, isOdd(traced), corners);
+      assert(misplacedPieces(left, 'corner') === 0 && turnedPieces(left, 'corner') === 0, `${name}: edge tracing mistake moved corners`);
+      const misplaced = misplacedPieces(left, 'edge');
+      if (misplaced === 4) traceMistakes.four++;
+      else if (misplaced === 3) traceMistakes.three++;
+      else traceMistakes.other++;
+    }
+  }
+  const { four, three, other } = traceMistakes;
+  assert(four > three && three > other && other <= ROUNDS * 3 * 0.1, `edge tracing mistakes: ${JSON.stringify(traceMistakes)}`);
+}
+
 console.log('Course page tests passed');
+

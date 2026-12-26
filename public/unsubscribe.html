@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Unsubscribe — BlindfoldCubing.com</title>
+  <meta name="robots" content="noindex">
+  <link rel="canonical" href="https://blindfoldcubing.com/unsubscribe.html">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <main class="features-container" style="max-width:720px;margin:2rem auto;padding:1.5rem;font-family:system-ui,sans-serif;line-height:1.5">
+    <h1>Unsubscribe</h1>
+    <p id="unsub-status">Updating your preference…</p>
+    <p><a href="/">Back to the trainer</a></p>
+  </main>
+  <script>
+    (async function () {
+      const status = document.getElementById('unsub-status');
+      const token = new URLSearchParams(window.location.search).get('token') || '';
+      const api = window.API_BASE_URL || (window.location.protocol === 'https:'
+        ? 'https://blindfoldcubing.com/api/v1'
+        : 'http://localhost:8000/api/v1');
+      if (!token) {
+        status.textContent = 'Missing unsubscribe token. Use the link from the email.';
+        return;
+      }
+      try {
+        const response = await fetch(api + '/leads/unsubscribe?token=' + encodeURIComponent(token));
+        if (response.ok) {
+          status.textContent = 'You are unsubscribed. We will not send further practice tips to this address.';
+        } else {
+          status.textContent = 'That unsubscribe link is not valid. If you still get email, write to hello@blindfoldcubing.com.';
+        }
+      } catch (err) {
+        status.textContent = 'Could not reach the server. Try again, or email hello@blindfoldcubing.com.';
+      }
+    })();
+  </script>
+</body>
+</html>

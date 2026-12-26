@@ -53,6 +53,7 @@ class PopulationStatsResponse(BaseModel):
     percentiles: Dict[str, PercentileDistribution]
     improvement_benchmarks: List[ImprovementBenchmark]
     drill_popularity: Dict[str, int]
+    completed_session_count: int = 0
 
 
 

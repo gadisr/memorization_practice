@@ -133,5 +133,13 @@ export function renderColorMemorizationRatingScreen(
   if (notesInput) {
     notesInput.value = '';
   }
+
+  document.getElementById('recall-feedback')?.classList.add('hidden');
+  document.getElementById('save-btn')?.classList.remove('hidden');
+  document.getElementById('discard-btn')?.classList.remove('hidden');
+  document.getElementById('empty-recall-btn')?.classList.remove('hidden');
+  document.getElementById('session-result-actions')?.classList.add('hidden');
+  const saveBtn = document.getElementById('save-btn') as HTMLButtonElement | null;
+  if (saveBtn) saveBtn.disabled = false;
 }
 

@@ -9,6 +9,7 @@ export default defineConfig({
     timeout: 5_000
   },
   fullyParallel: true,
+  workers: 4,
   retries: process.env.CI ? 2 : 0,
   use: {
     baseURL: process.env.PLAYWRIGHT_BASE_URL ?? 'http://localhost:3000',

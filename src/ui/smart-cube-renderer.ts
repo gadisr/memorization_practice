@@ -10,7 +10,8 @@ import {
 } from '../services/execution-tracker.js';
 import { calculateAverage, formatTime } from '../services/timer.js';
 import { saveSession } from '../storage/storage-adapter.js';
-import { trackEvent } from '../services/analytics.js';
+import { trackEvent, trackTrainingSessionComplete } from '../services/analytics.js';
+import { getAuthState } from '../services/auth-service.js';
 import { formatDrillName } from '../utils/drill-name-formatter.js';
 import { clearKeyboardCallbacks, setKeyboardCallbacks } from './keyboard-handler.js';
 
@@ -215,17 +216,16 @@ async function finishDrill(): Promise<void> {
     : 0;
   const session = buildSession(current, grade, memoSeconds, executionSeconds);
 
+  trackTrainingSessionComplete(current.drillType, {
+    pair_count: session.pairCount,
+    accuracy: session.recallAccuracy,
+    session_id: session.id
+  }, getAuthState().isAuthenticated);
   try {
     await saveSession(session);
-    trackEvent('training_session_complete', {
-      drill_type: current.drillType,
-      pair_count: session.pairCount,
-      accuracy: session.recallAccuracy,
-      session_id: session.id
-    });
   } catch (error) {
     console.error('Error saving smart cube session:', error);
-    warnings.push('The session could not be saved.');
+    warnings.push('The session could not be saved. Your result is still on screen.');
   }
 
   if (drill !== current) return;

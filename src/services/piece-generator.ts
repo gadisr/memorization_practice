@@ -38,9 +38,14 @@ function fisherYatesShuffle<T>(array: T[]): T[] {
   return shuffled;
 }
 
-export async function generateRandomEdgeSequence(): Promise<EdgePiece[]> {
+function takePieces<T>(pieces: T[], count?: number): T[] {
+  if (!count || count >= pieces.length) return pieces;
+  return pieces.slice(0, count);
+}
+
+export async function generateRandomEdgeSequence(count?: number): Promise<EdgePiece[]> {
   const edges = await loadEdgePieces();
-  const shuffled = fisherYatesShuffle(edges);
+  const shuffled = takePieces(fisherYatesShuffle(edges), count);
   
   return shuffled.map((edge, index) => ({
     ...edge,
@@ -48,9 +53,9 @@ export async function generateRandomEdgeSequence(): Promise<EdgePiece[]> {
   }));
 }
 
-export async function generateRandomCornerSequence(): Promise<CornerPiece[]> {
+export async function generateRandomCornerSequence(count?: number): Promise<CornerPiece[]> {
   const corners = await loadCornerPieces();
-  const shuffled = fisherYatesShuffle(corners);
+  const shuffled = takePieces(fisherYatesShuffle(corners), count);
   
   return shuffled.map((corner, index) => ({
     ...corner,

@@ -172,26 +172,57 @@ label {
   letter-spacing: -0.01em;
 }
 
-.input-field {
+.input-field,
+input.input-field,
+textarea.input-field,
+select.input-field {
   width: 100%;
   padding: 14px 18px;
   font-size: 1rem;
   border: 1.5px solid var(--border-color);
   border-radius: var(--radius-md);
-  background: var(--bg-secondary);
+  background-color: var(--bg-secondary);
   color: var(--text-primary);
   transition: all 0.2s ease;
   font-family: inherit;
 }
 
-.input-field:hover {
+.input-field::placeholder,
+input.input-field::placeholder,
+textarea.input-field::placeholder {
+  color: var(--text-secondary);
+  opacity: 1;
+}
+
+.input-field:hover,
+input.input-field:hover,
+textarea.input-field:hover,
+select.input-field:hover {
   border-color: #D1D5DB;
 }
 
-.input-field:focus {
+.input-field:focus,
+input.input-field:focus,
+textarea.input-field:focus,
+select.input-field:focus {
   outline: none;
   border-color: var(--color-primary);
   box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+}
+
+/* Tailwind forms loads after this stylesheet and paints unstyled fields white.
+   Restore theme colors so typed text stays readable in dark mode. */
+input:not([class]):not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="file"]),
+textarea:not([class]),
+select:not([class]) {
+  background-color: var(--bg-secondary);
+  color: var(--text-primary);
+}
+
+input:not([class])::placeholder,
+textarea:not([class])::placeholder {
+  color: var(--text-secondary);
+  opacity: 1;
 }
 
 .help-text {
@@ -2583,6 +2614,62 @@ tr:hover {
     min-width: 300px;
     min-height: 300px;
   }
+}
+
+.lead-capture-form,
+.lead-capture-confirm {
+  background: #161d2b;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 12px;
+  padding: 22px;
+  color: #fff;
+  max-width: 40rem;
+  margin: 0 auto;
+}
+.lead-capture-form h3,
+.lead-capture-confirm h3,
+.lead-capture-confirm h4 {
+  margin: 0 0 8px;
+}
+.lead-capture-form label,
+.lead-capture-consent {
+  display: block;
+  margin: 12px 0;
+}
+.lead-capture-form input[type="email"],
+.lead-capture-form select {
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: #101622;
+  color: #fff;
+}
+.lead-capture-consent {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+}
+.lead-capture-error {
+  color: #fca5a5;
+  font-size: 0.95em;
+  margin: 4px 0 8px;
+}
+.lead-capture-form button {
+  display: inline-block;
+  background: var(--color-primary, #4c8bf5);
+  color: #fff;
+  border: 0;
+  border-radius: 8px;
+  padding: 10px 18px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.lead-capture-plan {
+  padding-left: 1.25rem;
+  list-style: decimal;
 }
 
 

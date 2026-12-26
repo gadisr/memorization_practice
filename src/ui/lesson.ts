@@ -3,26 +3,82 @@
 import { applyMovesToFacelets, SOLVED_FACELETS } from '../services/cube-facelets.js';
 import { applyLetter } from '../services/execution-tracker.js';
 import { PARITY_ALGORITHM } from '../services/move-applier.js';
-import { renderCubeDiagram } from './cube-diagram.js';
+import { renderCubeDiagram, type LetterFilter } from './cube-diagram.js';
+import { LETTER_ORIENTATIONS, toAnimCubeFacelets, toAnimCubeLetters } from './animcube-view.js';
+import {
+  applySessionCampaign,
+  bindCtaClicks,
+  GA4_MEASUREMENT_ID,
+  initializeAnalytics,
+  trackCourseSkip,
+  trackCourseStartIfNeeded,
+  trackEvent,
+  trackPageView
+} from '../services/analytics.js';
+import { captureFromWindow, ensureActivation, sanitizePath } from '../services/attribution.js';
+import { COURSE_LESSONS, LESSON_SKILL_LABEL } from '../services/learning-path.js';
+import { markActiveLessonComplete, markActiveLessonVisited, readActiveAccountId } from '../storage/course-progress-local.js';
+import { mountLeadCapture } from './lead-capture.js';
+import { bindAffiliateClicks, renderAffiliateSlots } from '../services/affiliate.js';
+
+// Guests do not load Firebase. Signed-in lesson sync imports it only when an account was last active.
+const measurementId = 'G-0S54NJRN55';
 
 declare const AnimCube3: (params: string) => void;
 
+interface AnimCubeWindow {
+  acjs_setLetters?: Record<string, (letters: string) => void>;
+  acjs_setShowLetters?: Record<string, (show: boolean) => void>;
+  acjs_letterOrientations?: Record<string, Record<number, string>>;
+}
+
+function animCubeWindow(): AnimCubeWindow {
+  return window as unknown as AnimCubeWindow;
+}
+
+/** AnimCube3 copies its hooks onto these arrays. Letters cannot go in the param string: a leading space is trimmed and the cube falls back to random letters. */
+function prepareAnimCubeHooks(): void {
+  const animWindow = animCubeWindow();
+  // AnimCube3 only installs a hook when the window property is an array
+  animWindow.acjs_setLetters ??= [] as unknown as Record<string, (letters: string) => void>;
+  animWindow.acjs_setShowLetters ??= [] as unknown as Record<string, (show: boolean) => void>;
+  animWindow.acjs_letterOrientations ??= {};
+}
+
 const words = (value: string | undefined): string[] => (value ?? '').split(' ').filter(Boolean);
 
-/** data-cube is the scramble; data-edges, data-parity and data-corners are then solved in that order */
-function diagramState({ cube, edges, parity, corners }: DOMStringMap): string {
-  let facelets = applyMovesToFacelets(SOLVED_FACELETS, words(cube));
-  facelets = words(edges).reduce(applyLetter, facelets);
-  if (parity !== undefined) facelets = applyMovesToFacelets(facelets, words(PARITY_ALGORITHM));
-  return words(corners).reduce(applyLetter, facelets);
+function letterFilter(value: string | undefined): LetterFilter | undefined {
+  if (value === 'off' || value === 'edges' || value === 'corners' || value === 'all') return value;
+  return undefined;
+}
+
+function parseArrows(value: string | undefined): [string, string][] {
+  return words(value).flatMap(pair => {
+    const [from, to] = pair.split('>');
+    return from && to ? [[from, to] as [string, string]] : [];
+  });
+}
+
+/** data-cube is the scramble; data-facelets overrides it; data-edges, data-parity and data-corners are then solved in that order */
+function diagramState({ cube, facelets, edges, parity, corners }: DOMStringMap): string {
+  let state = facelets && facelets.length === 54
+    ? facelets
+    : applyMovesToFacelets(SOLVED_FACELETS, words(cube));
+  state = words(edges).reduce(applyLetter, state);
+  if (parity !== undefined) state = applyMovesToFacelets(state, words(PARITY_ALGORITHM));
+  return words(corners).reduce(applyLetter, state);
 }
 
 function drawDiagrams(): void {
-  document.querySelectorAll<HTMLElement>('figure[data-cube]').forEach(figure => {
+  document.querySelectorAll<HTMLElement>('figure[data-cube], figure[data-facelets]').forEach(figure => {
     figure.insertAdjacentHTML('afterbegin', renderCubeDiagram({
       facelets: diagramState(figure.dataset),
       highlight: words(figure.dataset.highlight),
-      steps: words(figure.dataset.steps)
+      steps: words(figure.dataset.steps),
+      letters: letterFilter(figure.dataset.letters),
+      arrows: parseArrows(figure.dataset.arrows),
+      tintFaces: words(figure.dataset.tintFaces),
+      faceLabels: words(figure.dataset.faceLabels)
     }));
   });
 }
@@ -37,7 +93,6 @@ function drawAnimations(): void {
       'wca=1',
       'edit=0',
       'bgcolor=ffffff',
-      // Faces U D F B L R
       'facelets=wwwwwwwwwyyyyyyyyygggggggggbbbbbbbbbooooooooorrrrrrrrr',
       solves !== undefined ? `initrevmove=${moves}` : `initmove=${scramble ?? ''}`,
       `move=${moves}`
@@ -45,11 +100,176 @@ function drawAnimations(): void {
   });
 }
 
-drawDiagrams();
+function drawCube3d(): void {
+  const animWindow = animCubeWindow();
+  document.querySelectorAll<HTMLElement>('[data-cube3d]').forEach((container, i) => {
+    const id = `cube-3d-${i}`;
+    container.id = id;
+    const filter = letterFilter(container.dataset.letters) ?? 'off';
+    const keep = words(container.dataset.keep);
+    const facelets = toAnimCubeFacelets(diagramState(container.dataset), keep.length ? keep : undefined);
+    const showLetters = filter !== 'off';
+    if (showLetters) {
+      animWindow.acjs_letterOrientations ??= {};
+      animWindow.acjs_letterOrientations[id] = LETTER_ORIENTATIONS;
+    }
+    AnimCube3([
+      `id=${id}`,
+      'wca=1',
+      'edit=0',
+      'buttonbar=0',
+      'bgcolor=ffffff',
+      `facelets=${facelets}`,
+      'showletters=0'
+    ].join('&'));
+    if (showLetters) {
+      animWindow.acjs_setLetters?.[id]?.(toAnimCubeLetters(filter === 'edges' || filter === 'corners' ? filter : 'all'));
+      animWindow.acjs_setShowLetters?.[id]?.(true);
+    }
 
-if (document.querySelector('.cube-anim')) {
+    const button = container.parentElement?.querySelector<HTMLButtonElement>('[data-toggle-letters]');
+    button?.addEventListener('click', () => {
+      const setter = animWindow.acjs_setShowLetters?.[id];
+      if (!setter) return;
+      const shown = button.dataset.shown !== '0';
+      setter(!shown);
+      button.dataset.shown = shown ? '0' : '1';
+      button.textContent = shown ? 'Show letters' : 'Hide letters';
+    });
+  });
+}
+
+function currentLessonNumber(): number | null {
+  const label = document.querySelector('.lesson-top span')?.textContent ?? '';
+  const match = label.match(new RegExp(`Lesson\\s+(\\d+)\\s+of\\s+${COURSE_LESSONS.length}`, 'i'));
+  return match ? Number(match[1]) : null;
+}
+
+function showLessonPlace(): void {
+  const span = document.querySelector('.lesson-top span');
+  const lessonNumber = currentLessonNumber();
+  if (!span || !lessonNumber) return;
+  span.textContent = `${LESSON_SKILL_LABEL[lessonNumber]}: Lesson ${lessonNumber} of ${COURSE_LESSONS.length}`;
+}
+
+function tagLessonCtas(): void {
+  document.querySelectorAll<HTMLAnchorElement>('.lesson-nav a[rel="next"]').forEach(link => {
+    if (!link.dataset.ctaId) {
+      link.dataset.ctaId = 'lesson_next';
+      link.dataset.ctaPlacement = 'lesson_end';
+    }
+  });
+  document.querySelectorAll<HTMLAnchorElement>('.drill-link, .drill-link-inline').forEach(link => {
+    if (!link.dataset.ctaId) {
+      link.dataset.ctaId = 'lesson_practice_drill';
+      link.dataset.ctaPlacement = 'inline';
+    }
+  });
+  document.querySelectorAll<HTMLAnchorElement>('.start-links a').forEach(link => {
+    link.dataset.courseSkip = '1';
+  });
+}
+
+function bindCourseSkip(fromLesson: number): void {
+  document.querySelectorAll<HTMLAnchorElement>('[data-course-skip]').forEach(link => {
+    link.addEventListener('click', () => {
+      trackCourseSkip(fromLesson, link.getAttribute('href') || '');
+    });
+  });
+}
+
+function addLessonFeedback(lessonNumber: number | null): void {
+  const nav = document.querySelector('.lesson-nav');
+  if (!nav || document.getElementById('lesson-confusing')) return;
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.id = 'lesson-confusing';
+  button.className = 'button';
+  button.textContent = 'This lesson is confusing';
+  button.addEventListener('click', () => {
+    trackEvent('lesson_confusing', {
+      lesson: lessonNumber,
+      page_path: sanitizePath(window.location.pathname)
+    });
+    button.disabled = true;
+    button.textContent = 'Thanks — we recorded that';
+  });
+  nav.appendChild(button);
+}
+
+function addFirstBlindSolveReport(lessonNumber: number | null): void {
+  if (lessonNumber !== 9 && lessonNumber !== 10) return;
+  if (document.getElementById('first-blind-solve-report')) return;
+  const host = document.querySelector('main.lesson') || document.body;
+  const wrap = document.createElement('p');
+  wrap.className = 'no-print';
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.id = 'first-blind-solve-report';
+  button.className = 'button';
+  button.textContent = 'I did my first blind solve';
+  button.addEventListener('click', () => {
+    trackEvent('first_blind_solve_report', {
+      placement: lessonNumber === 9 ? 'lesson-9' : 'lesson-10'
+    });
+    button.disabled = true;
+    button.textContent = 'Logged. Nice work.';
+  });
+  wrap.appendChild(button);
+  host.appendChild(wrap);
+}
+
+function trackLessonPage(): void {
+  const lessonNumber = currentLessonNumber();
+  const identity = readActiveAccountId() || ensureActivation().client_id;
+
+  if (lessonNumber) {
+    markActiveLessonVisited(lessonNumber);
+    if (readActiveAccountId()) {
+      void import('./lesson-progress-sync.js');
+    }
+  }
+
+  captureFromWindow(Boolean(readActiveAccountId()));
+  initializeAnalytics(measurementId || GA4_MEASUREMENT_ID);
+  applySessionCampaign(measurementId || GA4_MEASUREMENT_ID);
+  trackPageView(window.location.pathname, document.title);
+  if (lessonNumber) {
+    trackEvent('lesson_view', { lesson: lessonNumber });
+    if (lessonNumber === 1) trackCourseStartIfNeeded(identity);
+  }
+
+  tagLessonCtas();
+  bindCtaClicks(document);
+  mountLeadCapture();
+  bindAffiliateClicks();
+  renderAffiliateSlots();
+  if (lessonNumber) bindCourseSkip(lessonNumber);
+  addLessonFeedback(lessonNumber);
+  addFirstBlindSolveReport(lessonNumber);
+
+  if (!lessonNumber) return;
+
+  document.querySelectorAll<HTMLAnchorElement>('.lesson-nav a[rel="next"], [data-finish-course]').forEach(link => {
+    link.addEventListener('click', () => {
+      markActiveLessonComplete(lessonNumber);
+      if (readActiveAccountId()) void import('./lesson-progress-sync.js');
+      trackEvent('lesson_complete', { lesson: lessonNumber });
+    });
+  });
+}
+
+showLessonPlace();
+drawDiagrams();
+trackLessonPage();
+
+if (document.querySelector('.cube-anim, [data-cube3d]')) {
+  prepareAnimCubeHooks();
   const script = document.createElement('script');
   script.src = '/AnimCube3.js';
-  script.onload = drawAnimations;
+  script.onload = () => {
+    drawAnimations();
+    drawCube3d();
+  };
   document.head.appendChild(script);
 }
