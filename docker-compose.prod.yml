@@ -34,6 +34,10 @@ services:
       FIREBASE_PROJECT_ID: ${FIREBASE_PROJECT_ID}
       FIREBASE_CREDENTIALS_PATH: ${FIREBASE_CREDENTIALS_PATH}
       ALLOWED_ORIGINS: ${ALLOWED_ORIGINS}
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      BREVO_API_KEY: ${BREVO_API_KEY:-}
+      MAIL_FROM: ${MAIL_FROM:-hello@blindfoldcubing.com}
+      LEADS_EXPORT_TOKEN: ${LEADS_EXPORT_TOKEN:-}
 
   # Production nginx configuration with SSL support
   nginx:
