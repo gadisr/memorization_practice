@@ -9,7 +9,7 @@ import { startTimer, stopTimer } from './services/timer.js';
 import { getQualityMetric } from './services/quality-adapter.js';
 import { getAllSessions, getAllNotationSessions, migrateLocalDataToAPI } from './storage/storage-adapter.js';
 import { getAuthState, getIdentityVersion, waitForAuthInit, type IdentityChangeDetail } from './services/auth-service.js';
-import { getUserStats, getPopulationStats } from './services/api-client.js';
+import { getUserStats, getPopulationStats, SOCIAL_PROOF_MIN_SESSIONS } from './services/api-client.js';
 import { clearAllSessions } from './storage/session-storage.js';
 import { generateCSV, downloadCSV } from './services/csv-exporter.js';
 import { initializeAuthUI, refreshAuthUI } from './ui/auth-ui.js';
@@ -81,6 +81,8 @@ import {
   trackTrainingSessionComplete
 } from './services/analytics.js';
 import { captureFromWindow, ensureActivation } from './services/attribution.js';
+import { mountLeadCapture } from './ui/lead-capture.js';
+import { bindAffiliateClicks, renderAffiliateSlots } from './services/affiliate.js';
 import {
   BLIND_SOLVER_DRILLS_LABEL,
   CHOOSE_DRILL_LABEL,
@@ -178,6 +180,9 @@ export async function initializeApp(): Promise<void> {
   initializeAuthUI();
   initializeKeyboardHandler();
   bindCtaClicks(document);
+  bindAffiliateClicks();
+  renderAffiliateSlots();
+  mountLeadCapture();
   document.getElementById('course-map-start')?.addEventListener('click', () => {
     rememberCourseStartTrigger('course_map');
   });
@@ -628,6 +633,7 @@ async function loadAndRenderHomeDashboard(): Promise<void> {
     renderHomeDashboard(sessions, notationSessions, populationStats);
     updateHomeStartCta(sessions.length, notationSessions.length, sessions, notationSessions);
     renderCourseMap();
+    renderSocialProof(populationStats);
     renderGuestProgressOffer();
     
     // Skip if the user already left home
@@ -640,6 +646,7 @@ async function loadAndRenderHomeDashboard(): Promise<void> {
     renderHomeDashboard([], [], null);
     updateHomeStartCta(0, 0);
     renderCourseMap();
+    renderSocialProof(null);
     if (router.getCurrentRoute() === '/') {
       showScreen('home-dashboard-screen');
     }
@@ -824,6 +831,27 @@ function renderCourseMap(): void {
   list.querySelectorAll<HTMLAnchorElement>('a[href="/intro.html"]').forEach(link => {
     link.addEventListener('click', () => rememberCourseStartTrigger('course_map'));
   });
+}
+
+export function renderSocialProof(
+  stats: { completed_session_count?: number } | null,
+  minSessions: number = SOCIAL_PROOF_MIN_SESSIONS
+): void {
+  const slot = document.getElementById('social-proof');
+  const countNode = document.getElementById('social-proof-count');
+  if (!slot) return;
+  const count = stats?.completed_session_count ?? 0;
+  if (!Number.isFinite(count) || count < minSessions) {
+    slot.hidden = true;
+    slot.classList.add('hidden');
+    slot.setAttribute('data-social-proof-state', 'hidden');
+    if (countNode) countNode.textContent = '';
+    return;
+  }
+  slot.hidden = false;
+  slot.classList.remove('hidden');
+  slot.setAttribute('data-social-proof-state', 'shown');
+  if (countNode) countNode.textContent = String(count);
 }
 
 async function handleHomeStartCta(): Promise<void> {

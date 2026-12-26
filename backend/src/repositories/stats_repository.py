@@ -258,7 +258,8 @@ def get_population_stats(db: Session, min_users: int = 1) -> Optional[Dict]:
     
     # Calculate drill popularity
     drill_popularity = _calculate_drill_popularity(db)
-    
+    completed_session_count = len(all_sessions) + len(all_notation_sessions)
+
     return {
         "avg_accuracy": round(avg_accuracy, 2),
         "avg_speed": round(avg_speed, 3),
@@ -269,7 +270,8 @@ def get_population_stats(db: Session, min_users: int = 1) -> Optional[Dict]:
             "quality": quality_percentiles
         },
         "improvement_benchmarks": improvement_benchmarks,
-        "drill_popularity": drill_popularity
+        "drill_popularity": drill_popularity,
+        "completed_session_count": completed_session_count,
     }
 
 

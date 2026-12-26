@@ -18,6 +18,8 @@ import {
 import { captureFromWindow, ensureActivation, sanitizePath } from '../services/attribution.js';
 import { COURSE_LESSONS, LESSON_SKILL_LABEL } from '../services/learning-path.js';
 import { markActiveLessonComplete, markActiveLessonVisited, readActiveAccountId } from '../storage/course-progress-local.js';
+import { mountLeadCapture } from './lead-capture.js';
+import { bindAffiliateClicks, renderAffiliateSlots } from '../services/affiliate.js';
 
 // Guests do not load Firebase. Signed-in lesson sync imports it only when an account was last active.
 const measurementId = 'G-0S54NJRN55';
@@ -239,6 +241,9 @@ function trackLessonPage(): void {
 
   tagLessonCtas();
   bindCtaClicks(document);
+  mountLeadCapture();
+  bindAffiliateClicks();
+  renderAffiliateSlots();
   if (lessonNumber) bindCourseSkip(lessonNumber);
   addLessonFeedback(lessonNumber);
   addFirstBlindSolveReport(lessonNumber);
