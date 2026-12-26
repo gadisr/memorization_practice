@@ -4,9 +4,9 @@
 |---|---|
 | **Status** | Revised after review (PR #35) |
 | **Prepared** | 26 Dec 2026 (Asia/Jerusalem) |
-| **Revised** | 26 Dec 2026: P0 metrics, SPA page views, course-path events, tracing completion, PII allowlist, shared-device attribution, User-ID tests, lead delivery, webhook idempotency, SEO-7 gate, learner readiness, tagged pilot |
+| **Revised** | 26 Dec 2026: PR #35 review — every P0/P1/P2 comment below, line numbers re-checked on `main` @ `8b8d3829` |
 | **Product** | blindfoldcubing.com: free 10-lesson beginner blindfold (3BLD) course plus drills, Old Pochmann with Speffz letters |
-| **Repo** | `gadisr/memorization_practice`, `main` at `8b8d3829` (checked 26 Dec 2026) |
+| **Repo** | `gadisr/memorization_practice`, `main` at `8b8d3829` (file paths and line numbers in this revision were re-read from that commit) |
 | **Inputs** | Marketing research brief and campaign tracking plan (26 Dec 2026), the repo source on `main`, the live site (re-checked 26 Dec 2026), and `gadisr/edge-proxy` (`master`) for production routing |
 | **Scope** | Pre-launch analytics and SEO fixes, lead capture and launch assets, phased revenue channels, revenue tracking, and QA |
 
@@ -20,14 +20,14 @@ This document turns the research brief and the tracking plan into numbered, test
 
 **Launch goal:** grow weekly returning learners through organic channels first (SEO, YouTube, SpeedSolving, Reddit, Discord, short video), then turn on revenue in three phases: affiliate links, a paid digital product, and a Pro waitlist. The 10-lesson course and the core drills stay free for the first wave. Validate the learning path with a small tagged cohort (below) and use those results to prioritize retention work before expanding distribution.
 
-**Metrics (keep activation and retention separate).** Calendar week and “preceding seven days” use the **GA4 property timezone** (record it in the campaign tracker; intended default Asia/Jerusalem). Identity: Firebase UID when signed in, otherwise the GA4 `client_id` for that browser. One saved drill per week is practice **activity**, even if the learner missed every question; it is not the learning north star.
+**Metrics (keep activation and retention separate).** Calendar week and “preceding seven days” use the **GA4 property timezone and week-start** (record both in the campaign tracker; intended timezone Asia/Jerusalem). Identity at event time: Firebase UID when `auth.currentUser` is set (`src/services/auth-service.ts`), otherwise the GA4 `client_id` for that browser. One `training_session_complete` in a calendar week is practice **activity**, even if accuracy is 0%. That is not the learning north star, and it is not the same as first-time activation (`activated_learner` in AN-9).
 
 | Metric | Role | Event / rule | Identity | Timezone |
 |---|---|---|---|---|
-| Weekly drill completers | Activity | Distinct identities with ≥1 `training_session_complete` in the calendar week | UID or `client_id` | GA4 property |
-| First-time activation | Acquisition | `activated_learner` once per identity (first qualifying completion; AN-9) | UID or `client_id` | GA4 property |
-| Weekly returning learners | **Primary learning metric** | Distinct identities with ≥1 `training_session_complete` this calendar week **and** ≥1 `training_session_complete` on a **different calendar day** in the preceding seven days | UID or `client_id` | GA4 property |
-| First blind solves | Outcome (physical cube) | Distinct identities who send `first_blind_solve_report` (self-reported; not inferred from drills) | UID preferred; guest `client_id` if unsigned | GA4 property |
+| Weekly drill completers | Activity | Distinct identities with ≥1 `training_session_complete` in the property calendar week (0% still counts) | Firebase UID if signed in, else `client_id` | GA4 property TZ + week-start |
+| First-time activation | Acquisition | `activated_learner` once per identity on the first qualifying `training_session_complete` (AN-9; not the same as weekly activity) | Firebase UID if signed in, else `client_id` | GA4 property TZ |
+| Weekly returning learners | **Primary learning metric** | Distinct identities with ≥1 `training_session_complete` this calendar week **and** ≥1 `training_session_complete` on a **different calendar day** in the preceding seven days | Firebase UID if signed in, else `client_id` | GA4 property TZ + week-start |
+| First blind solves | Outcome (physical cube) | Distinct identities who send `first_blind_solve_report` (self-reported control; not inferred from drills or Lesson 9 page views) | UID preferred; guest `client_id` if unsigned | GA4 property TZ |
 
 Once a revenue channel is live, add **weekly revenue (USD)** and **ROAS by channel** next to these.
 
@@ -65,19 +65,19 @@ No traffic, ranking or conversion numbers are available for the site (no GA4, Se
 | 1 | `/features.html` and `/tutorials.html` load GA4 with `send_page_view: false` and load no script that sends `page_view`. | `public/features.html` lines 93–101, `public/tutorials.html` lines 94–102; neither loads an app module. | AN-1 |
 | 2 | **Also missing page views:** `/privacy.html` has no GA tag at all, and `/guides/progress-tracking.html` loads GA4 with `send_page_view: false` but no app module. `/guides/speffz-notation.html` loads `lesson.js`, but `trackLessonPage()` in `src/ui/lesson.ts` returns early when the page has no "Lesson N of 10" label (the Speffz sheet says "Reference"), so it never sends `page_view`. | `public/privacy.html`; `public/guides/progress-tracking.html` lines 110–118; `src/ui/lesson.ts` `trackLessonPage()`. | AN-1 |
 | 3 | The SPA shell loads the GA4 snippet twice. | `public/index.html` lines 172–181 (`<head>`) and 1002–1011 (before `</body>`). | AN-2 |
-| 4 | SPA route changes send no `page_view`. Load order also double-counts legacy `?route=` URLs: `src/app.ts` sends `page_view` for `/index.html` before `router.init()` rewrites to `/drill`. | `src/app.ts` line 158; `router.navigate()` and `popstate` send none. | AN-3, AN-6 |
-| 5 | New accounts are logged as `user_sign_in`. | `src/services/auth-service.ts`: `signUpWithEmailAndPassword()` and `signInWithGoogle()` both fire `user_sign_in`. | AN-4 |
-| 6 | GA4 `user_id` is truncated to 8 characters plus `"..."`. | `src/services/analytics.ts` `setUserId()`. | AN-5 |
-| 7 | `index.html?route=...` links lose the query string, including UTMs. | `src/services/router.ts` `init()`: `history.replaceState({}, '', normalizedRoute)`. Links exist in `public/features.html`, `public/tutorials.html` (plus a small script that rebuilds `index.html?route=` links), `public/privacy.html`, `public/login.html`, `public/register.html`, `public/reset-password.html`, `public/guides/progress-tracking.html`. | AN-6 |
+| 4 | SPA route changes send no `page_view`. Load order double-counts legacy `?route=` URLs: `initializeApp()` sends `page_view` with `window.location.pathname` (`/index.html`) **before** `router.init()`. `trackPageView` (`src/services/analytics.ts` lines 71–79) does not send `page_location`. `Router.navigate()` and `popstate` (constructor lines 19–21; `handleRouteChange` lines 80–103) send none. | `src/app.ts` lines 151–171 (`trackPageView` at 158, `router.init()` at 171); `src/services/router.ts`. | AN-3, AN-6 |
+| 5 | New accounts are logged as `user_sign_in`. | `src/services/auth-service.ts`: `signUpWithEmailAndPassword()` lines 88–95 and `signInWithGoogle()` lines 73–80 both fire `user_sign_in`. Returning email login (`signInWithEmailAndPassword` lines 104–111) also fires `user_sign_in`. | AN-4 |
+| 6 | GA4 `user_id` is truncated to 8 characters plus `"..."`. Restored sessions call `setUserId(user.uid)` from `onAuthStateChanged`. | `src/services/analytics.ts` `setUserId()` lines 109–121 (`substring(0, 8) + '...'`); `src/services/auth-service.ts` lines 207 and 217. | AN-5 |
+| 7 | `index.html?route=...` links lose the query string, including UTMs. `init()` currently calls `handleRouteChange(normalizedRoute)` **then** `replaceState` with the path only (drops `utm_*`, `drill`, `lesson`, `count` from the address bar after handlers run). | `src/services/router.ts` `init()` lines 108–118. Links: `public/features.html`, `public/tutorials.html` (rewriter lines 249–265), `public/privacy.html`, `public/login.html`, `public/register.html`, `public/reset-password.html`, `public/guides/progress-tracking.html`. | AN-6 |
 | 8 | `https://www.blindfoldcubing.com/` returns 200 instead of a 301 to the apex. HTTP already 301s to the apex. | Live check 26 Dec 2026; `gadisr/edge-proxy` `nginx/conf.d/memorization-practice.conf` HTTPS server. | AN-7 |
-| 9 | No CTA or first-touch attribution tracking; no attribution stored on accounts. The Home CTA sends new learners to `/intro.html`. `onboarding-app.js` is not loaded from the current public flow, so listeners on that overlay would record no real course starts. | `src/onboarding/onboarding-app.ts`; home CTA → `/intro.html`; `users` has no attribution columns. | AN-8, AN-9, AN-10 |
-| 16 | Tracing starts are tracked, completions are not. `handleStartTracingSession()` sends `training_session_start`; `src/ui/tracing-renderer.ts` grades and shows the result without `training_session_complete`. LP-1 edge-tracing landings would never count toward weekly completers. | `src/ui/tracing-renderer.ts`; start hook in `src/app.ts`. | AN-9 |
-| 10 | Share image: the homepage and course pages use `/og-image.svg`, which social platforms do not render. **Update:** `/og-image.jpg` now returns **200** on the live site and is a 1200×630 JPEG (the earlier audit saw a 404). `/features.html`, `/tutorials.html`, `/guides/improve-visualization-memory.html` and `/guides/progress-tracking.html` already use it. | `public/og-image.jpg`, `public/og-image.svg`; live `GET /og-image.jpg` → 200 `image/jpeg`. | SEO-1 |
+| 9 | No CTA or first-touch attribution tracking; no attribution columns on `users`. New learners follow Home `#home-start-cta` → `handleHomeStartCta()` → `window.location.href = homeStartCta.href` (`/intro.html` for kind `learn`; `src/services/learning-path.ts` `getHomeStartCta`). `src/onboarding/onboarding-app.ts` exists (`tsc` emits `dist/onboarding/onboarding-app.js`) but **no public HTML** references it; `public/index.html` line 1000 loads only `../dist/app.js`. Overlay listeners would not record real course starts. | `src/app.ts` `handleHomeStartCta()` lines 786–819; `public/index.html` lines 256–258 and 1000; `backend/src/models/user.py` (id, firebase_uid, email, display_name, … — no UTM columns). | AN-8, AN-9, AN-10 |
+| 10 | Share image: the homepage and course pages use `/og-image.svg`, which social platforms do not render. **Update:** `/og-image.jpg` now returns **200** on the live site and is a 1200×630 JPEG (the earlier audit saw a 404). `/features.html`, `/tutorials.html`, `/guides/improve-visualization-memory.html` and `/guides/progress-tracking.html` already use it. | `public/index.html` lines 90, 99, 128; `public/og-image.jpg`, `public/og-image.svg`; live `GET /og-image.jpg` → 200 `image/jpeg`. | SEO-1 |
 | 11 | Homepage title targets trainers, not beginners: "Blindfold Cubing Training - Practice Memory & Visualization". Lesson titles are "Letters - Blindfold Course, Lesson 2" and similar. | `public/index.html` line 68 and lesson `<title>` tags. | SEO-2, SEO-3 |
-| 12 | Below the hero, the homepage shows "What This Platform Offers" feature cards, not the course. The "New here? Start with lesson 2: Letters" hint is on the drill picker (`#setup-screen`, route `/drill`), not on the homepage. | `public/index.html` lines 265–298 and line 318. | SEO-4 |
+| 12 | Below the hero, the homepage shows "What This Platform Offers" feature cards, not the course. The first-drill hint on `#setup-screen` still points at Lesson 2 (`#first-drill-hint`: lesson 2 Letters + five edge letters). | `public/index.html` lines 265–298 (feature section starts 265) and line 318; `updateFirstDrillHint()` in `src/app.ts` lines 887–900. | SEO-4 |
 | 13 | `/drill`, `/stats`, `/tutorials`, `/playground` are in the sitemap and return the homepage HTML with canonical `/`. | `public/sitemap.xml`. | SEO-5 |
 | 14 | Unknown URLs return 200 with the homepage (soft 404). | Live `GET /nonexistent-page-xyz` → 200; `serve.py` lines 175–180. | SEO-6 |
 | 15 | No email capture, no social proof, no revenue channel. | Live pages and repo; `/api/v1/stats/population` is public but returns averages, not counts. | LC-1, SP-1, AF-1 … PRO-3 |
+| 16 | Tracing starts are tracked, completions are not. `handleStartTracingSession()` sends `training_session_start`; `TracingRenderer.handleTracingSubmission()` grades via `scrambleAndValidate` / `scrambleAndValidateCorners` and `displayTracingResults()` with no `trackEvent`. Empty sequence returns early. `handleCancelTracing()` navigates to `/drill` with no complete. LP-1 edge-tracing landings would never count toward weekly completers. Completes that **do** fire today: `src/app.ts` 1247 (flash/recall save), 1637 (color memo save), 2047 (notation save); `src/ui/smart-cube-renderer.ts` 214 (after `saveSession`). | `src/app.ts` lines 1377–1414; `src/ui/tracing-renderer.ts` lines 186–221 and 227–237. | AN-9 |
 
 ---
 
@@ -125,16 +125,16 @@ Suggested order inside P0: AN-1 … AN-7 and SEO-1 … SEO-6 first (they fix bro
 **Files:** `src/services/router.ts`, `src/app.ts`, `src/services/analytics.ts`.
 
 **Implementation**
-- Capture first-touch attribution (AN-10) **before** URL normalization. Then give the **router sole ownership** of the initial SPA `page_view` and of later route changes. Do not send a `page_view` from `src/app.ts` on load (today line 158) in addition to a router listener: that pair double-counts `/index.html?route=/drill` as `/index.html` then `/drill`.
-- Add an optional route-change listener (for example `router.onRouteChange(cb)`) that fires from `handleRouteChange()` after the route is resolved, including the `?route=` rewrite in `init()` and `popstate` back/forward. Send `trackPageView` once with `page_path` = the **resolved** route.
-- `page_location` must be a **sanitized** URL: origin + pathname only (no query string, no fragment). See the campaign-field allowlist under AN-10. Do not pass raw `location.href`.
-- In GA4 Admin, keep enhanced measurement's "page changes based on browser history events" **off**, so history changes are not counted twice.
+- Capture first-touch attribution (AN-10) **before** `router.init()` (`src/app.ts` line 171). Then give the **router sole ownership** of the initial SPA `page_view` and of later route changes. Remove the load-time `trackPageView(window.location.pathname, document.title)` in `initializeApp()` (line 158). That call runs while the path is still `/index.html`; a later listener on `handleRouteChange` would send `/drill` as a second view.
+- Add `router.onRouteChange(cb)` (or equivalent) fired at the end of `handleRouteChange()` (`src/services/router.ts` lines 80–103), including the `?route=` branch of `init()` (lines 113–116) and `popstate` (lines 19–21). Send **one** `trackPageView` with `page_path` = the **resolved** route (`normalizePath`).
+- Extend `trackPageView` (`src/services/analytics.ts` lines 71–79): add sanitized `page_location` = origin + pathname only (no query, no fragment). Do not pass raw `location.href`. Campaign fields go through the AN-10 allowlist, not the URL string.
+- In GA4 Admin, keep enhanced measurement's "page changes based on browser history events" **off**.
 
 **Acceptance criteria**
-- Starting at `/` and clicking Drills → History → Tutorials → Playground → Home sends one `page_view` per screen, with `page_path` `/drill`, `/stats`, `/tutorials`, `/playground`, `/`.
+- Starting at `/` and clicking Drills → History → Tutorials → Playground → Home sends one `page_view` per screen, with `page_path` `/drill`, `/stats`, `/tutorials`, `/playground`, `/` (`setupRoutes()` registers those paths in `src/app.ts` lines 706–757).
 - Browser Back and Forward each send one `page_view`.
 - The initial load of a clean SPA path sends exactly one `page_view` for that path.
-- Opening `/index.html?route=/drill&utm_source=test&drill=EDGE_NOTATION_DRILL&lesson=2&count=5` sends **exactly one** `page_view` with `page_path` `/drill` (never `/index.html`), retains campaign data in the address bar and in first-touch storage, and preselects five Edge Notation questions.
+- Opening `/index.html?route=/drill&utm_source=test&drill=EDGE_NOTATION_DRILL&lesson=2&count=5` sends **exactly one** `page_view` with `page_path` `/drill` (never `/index.html`), keeps `utm_source=test` (and other allowlisted UTMs) in the address bar and in first-touch storage, sets `#drill-select` to `EDGE_NOTATION_DRILL`, sets `#pair-count` to `5` (`updateDrillDescription` in `src/ui/renderer.ts` lines 81–83; `notationCountFromUrl()` in `src/app.ts` lines 1825–1827), and `captureLessonFromUrl()` (`src/ui/lesson-practice.ts` lines 23–35) stores lesson 2.
 
 ### AN-4: Fire a distinct `sign_up` event for new accounts (P0 Pre-Launch)
 
@@ -156,17 +156,17 @@ Suggested order inside P0: AN-1 … AN-7 and SEO-1 … SEO-6 first (they fix bro
 
 **File:** `src/services/analytics.ts` (`setUserId()`).
 
-**Implementation:** Resolve open decision 6 **or** keep both branches testable until it is resolved. Default recommendation: send the full **opaque** Firebase UID (`window.gtag('set', 'user_id', userId)`). Do not hash or shorten it. Do not assume a fixed length. If the privacy review chooses **disabled**, remove the `user_id` call entirely, record that decision in `public/privacy.html`, and update §9.2 so it no longer expects a UID. Never send email addresses or names. Record the chosen branch in the campaign tracker before any campaign link is posted.
+**Implementation:** Today `setUserId` always shortens (`userId.substring(0, 8) + '...'`, lines 114–117). Callers: Google/email sign-in and sign-up (`src/services/auth-service.ts` lines 80, 95, 111), `onAuthStateChanged` restore (line 207), logout (lines 151 and 217). Resolve open decision 6 **or** keep both branches testable until it is resolved. Default recommendation (enabled): `window.gtag('set', 'user_id', userId)` with the full opaque Firebase UID. Do not hash or shorten. Do not assume 28 characters. If disabled: delete the `user_id` `gtag('set')` call, record the decision in `public/privacy.html`, and make §9.2 match. Never send email or `displayName`. Record the chosen branch in the campaign tracker before any campaign link is posted.
 
-**Acceptance criteria (enabled branch)**
+**Acceptance criteria (enabled branch)** — §9.2 uses this wording until decision 6 says otherwise
 - For a signed-in user, the `user_id` sent to GA4 equals `auth.currentUser.uid` exactly (opaque, no `"..."`, no length assumption).
-- Restored sign-in on a lesson page sets the same `user_id`.
-- Switching accounts replaces `user_id` with the new UID.
+- Restored sign-in on a lesson page (`/dist/ui/lesson.js` plus `onAuthStateChanged` in `src/auth-pages.ts` / auth UI) sets the same `user_id`.
+- Switching accounts (`identity-changed` / `handleIdentityChange` in `src/app.ts` lines 437–440 and 471+) replaces `user_id` with the new UID.
 - After sign-out, `user_id` is cleared (`null`).
 
 **Acceptance criteria (disabled branch, only if chosen)**
 - No `user_id` is sent on sign-in, restored session, account switch, or SPA load.
-- §9.2 matches this branch (no “full UID” check).
+- §9.2 is edited to drop the “full UID” check so it cannot contradict this branch.
 
 ### AN-6: Preserve query parameters on `?route=` links and move internal links to clean paths (P0 Pre-Launch)
 
@@ -185,7 +185,7 @@ Suggested order inside P0: AN-1 … AN-7 and SEO-1 … SEO-6 first (they fix bro
      this.handleRouteChange(normalizedRoute);
    }
    ```
-   Rewrite the URL **before** handling the route, so the drill handlers that read `?drill=`, `?lesson=` and `?count=` (`selectDrillFromUrl()`, `captureLessonFromUrl()` in `src/app.ts`) still see them.
+   Rewrite the URL **before** `handleRouteChange`, so `selectDrillFromUrl()` (`src/app.ts` lines 913–923), `captureLessonFromUrl()` (`src/ui/lesson-practice.ts` lines 23–35), and `updateDrillDescription()` (`src/ui/renderer.ts` lines 81–83, which reads `count`) still see `?drill=`, `?lesson=` and `?count=` on `window.location.search`. Do not keep those values only in memory while stripping them from the bar if they are needed for a reload.
 2. Replace internal `index.html?route=X` links with clean paths: `index.html?route=/` → `/`, `index.html?route=/drill` → `/drill`, `index.html?route=/stats` → `/stats`, `index.html?route=/playground` → `/playground`. In `public/guides/progress-tracking.html` the links are `../index.html?route=/`.
 3. In `public/tutorials.html` (lines 249–265) remove or update the script that rewrites links containing `route=` into `index.html?route=...`.
 4. Campaign links must always use clean paths (tracking plan section 5).
@@ -224,22 +224,24 @@ Suggested order inside P0: AN-1 … AN-7 and SEO-1 … SEO-6 first (they fix bro
 
 ### AN-9: Instrument the live course path, tracing completions, and `activated_learner` (P0 Pre-Launch)
 
-**Files:** `src/app.ts`, `src/ui/lesson.ts`, `src/ui/tracing-renderer.ts`, `src/ui/smart-cube-renderer.ts`, `src/services/analytics.ts`. Do **not** treat `src/onboarding/onboarding-app.ts` as the public course entry: it is not loaded from the current public flow. The Home CTA sends new learners to `/intro.html`. If that overlay is wired later, keep its events separate from course-path events.
+**Files:** `src/app.ts`, `src/ui/lesson.ts`, `src/ui/tracing-renderer.ts`, `src/ui/smart-cube-renderer.ts`, `src/services/analytics.ts`. Do **not** treat `src/onboarding/onboarding-app.ts` as the public course entry. Verified: no `onboarding-app` string in any `public/*.html`; `public/index.html` line 1000 loads `../dist/app.js` only. The live path is the Playwright spec `tests/e2e/learning-path.spec.ts` (“new user reads lesson 1 and reaches the letter drill”): `#home-start-cta` → `/intro.html` → `2. Letters` → `Five edge letters`. If the overlay is wired later, keep its events separate from course-path events.
 
 **Implementation — course path (what learners actually enter)**
-- Define events on the **current** path, not the unused overlay:
-  - `course_start`: first Lesson 1 (`/intro.html`) view for this identity when they arrived from Home or the course map (`trigger`: `home_cta` | `course_map`). Also send with `trigger: direct` when they open Lesson 1 from a campaign URL. Once per identity.
-  - `course_step`: optional, when they open Lesson 2 (`/lettering-system.html`) after Lesson 1 in the same browser.
-  - `course_skip`: only if the UI exposes an explicit skip control. **A direct campaign landing on Lesson 2 (or any lesson other than 1) must not send `course_skip`.**
-- Test Home → Lesson 1 → Letters → five edge letters, plus a direct campaign landing on Lesson 2.
+- Define events on the **current** path:
+  - `course_start`: first Lesson 1 (`/intro.html`) view for this identity. `trigger`: `home_cta` when `handleHomeStartCta()` navigated (`src/app.ts` lines 786–791), `course_map` from the new SEO-4 map, `direct` for a campaign URL on Lesson 1. Once per identity. Hook `trackLessonPage()` in `src/ui/lesson.ts` lines 143–165 (`currentLessonNumber()` reads `.lesson-top span` “Lesson N of 10”).
+  - `course_skip`: only an **explicit** jump. The live control is `public/intro.html` lines 57–63 (`<summary>Already know some of this?</summary>` links to lesson 5, 6, `/drill`, `/tutorials`). **A direct campaign landing on Lesson 2 (`/lettering-system.html`) must not send `course_skip`.**
+- Test Home → Lesson 1 → Letters → five edge letters (same steps as `learning-path.spec.ts`), plus `/lettering-system.html?utm_source=test&utm_campaign=launch-2027-01` (no skip).
 
 **Implementation — completion (every drill family)**
-- Send `training_session_complete` through **one** helper in `analytics.ts`. Completion means the attempt was **graded**, not that it was saved and not that every answer was correct.
-  - Notation / flash / memorization: graded submit of a started session.
-  - Tracing: `src/ui/tracing-renderer.ts` must call the same helper when it grades a **valid** submission (edge and corner). Today it only displays the result. Invalid (ungradable) submission: no complete. Cancelled drill: no complete. A retry that is graded again counts as a new complete (one event per qualifying attempt).
-  - Smart cube: existing session-end complete, via the same helper.
-- Saving to history is independent. Weekly drill completers and `activated_learner` use the graded complete event, including tracing.
-- Add `account_state` (`guest` / `signed_in`) and `drill_family` (`notation` | `memorization` | `tracing` | `smart_cube`) to `training_session_start` and `training_session_complete`.
+- Send `training_session_complete` through **one** helper in `analytics.ts`. **Completion = the attempt was graded**, not that it was saved, and not that every answer was correct (0% still qualifies). Saving to `sessions` / `notation_sessions` stays a separate persistence step (today flash/memo/notation couple grade+save in one handler).
+  | Family | Start today | Grade / complete today | Required complete |
+  |---|---|---|---|
+  | Notation | `handleStartNotationSession` (`src/app.ts` ~1353) | `handleSaveNotation` line 2047 **after** `finalizeNotationSession` | Same helper after the set is graded (`showNotationResults`); fire even if save fails |
+  | Flash / color memo | start handlers | lines 1247 and 1637 after `finalizeSession` / `finalizeColorMemorizationSession` | Same helper after recall is graded |
+  | Tracing | `handleStartTracingSession` line 1386 `training_session_start` | **none** — `handleTracingSubmission` (tracing-renderer.ts 186–221) displays score only | Call the helper from `handleTracingSubmission` after a non-empty sequence is validated (correct or incorrect). Empty sequence (line 193–196) is invalid: no complete. `handleCancelTracing` (app.ts 1405–1414) and Back: no complete. New scramble that is graded again: one additional complete |
+  | Smart cube | start in `smart-cube-renderer.ts` | line 214 after `saveSession` | Same helper; still fire if save throws (today the complete is inside the `try` with save, lines 212–223) |
+- Weekly drill completers and `activated_learner` use this graded complete event, **including tracing**, so LP-1 `/practice/edge-tracing.html` landings count.
+- Add `account_state` (`guest` / `signed_in`) and `drill_family` (`notation` | `memorization` | `tracing` | `smart_cube`).
 
 **Implementation — first-time activation**
 - On the first qualifying `training_session_complete` for this identity, also send `activated_learner` with `drill_type` and `days_since_first_visit`. Guard so it fires once per identity (localStorage for guests, and a server flag once signed in so a second browser does not double-count a signed-in learner).
@@ -271,7 +273,7 @@ Keeping query parameters in the **browser URL** (AN-6) does not mean every value
    - **Existing accounts with empty attribution:** do **not** backfill from a later guest visit on a shared browser. Leave empty (unknown).
    - First write on the server is **atomic**: `UPDATE users SET … WHERE id = :id AND first_landing_path IS NULL` (and equivalently empty `first_utm_source`) returning the row. Concurrent claims: exactly one write wins.
 5. **Events.** Attach allowlisted `first_utm_source` and `first_utm_campaign` to `sign_up` (AN-4) and later to revenue events. Affiliate sub-IDs (AF-3) use the same allowlist.
-6. **Backend columns** (nullable): `first_utm_source`, `first_utm_medium`, `first_utm_campaign`, `first_utm_content`, `first_referrer` (sanitized), `first_landing_path`, `first_touch_at`.
+6. **Backend columns** (nullable) on `users` (`backend/src/models/user.py` today has no UTM fields): `first_utm_source`, `first_utm_medium`, `first_utm_campaign`, `first_utm_content`, `first_referrer` (sanitized), `first_landing_path`, `first_touch_at`. Use `User.id` (UUID PK) in the atomic `UPDATE`, keyed from `firebase_uid`.
 7. **Save once.** `PUT /api/v1/users/me/attribution` (authenticated) applies the atomic write above.
 8. Update `public/privacy.html`: campaign source and landing **path** (not raw URLs with query strings) may be stored with an account.
 9. **Migration tests** run on a **disposable** database in CI (`alembic upgrade head` and `alembic downgrade -1`). Do **not** make rollback of production attribution data part of launch verification.
@@ -351,13 +353,13 @@ Keeping query parameters in the **browser URL** (AN-6) does not mean every value
 - Directly under the hero (`public/index.html`, after line 263) and before "What This Platform Offers", add a "Your path to a first blind solve" section listing the 10 lessons from `COURSE_LESSONS` (number, title, link), with a short line per lesson and a primary link "Start with Lesson 1" → `/intro.html`. Render it from `COURSE_LESSONS` in `src/app.ts` so titles and links stay in one place, or keep static HTML and add a test that it matches `COURSE_LESSONS`.
 - Show lesson completion state for returning learners (from local or synced course progress) without hiding the map.
 - Mention the smart-cube drills (Letter Execution, Blind Sequence) in one line, since they are only described on `/features.html` today.
-- Fix the beginner hint on the drill picker: `public/index.html` line 318 says `New here? Start with lesson 2: Letters`. Change it to point to Lesson 1: `New here? Start with <a href="/intro.html">lesson 1: How a blind solve works</a>, or try <a href="/drill?drill=EDGE_NOTATION_DRILL&lesson=2&count=5">five edge letters</a>.`
+- Fix the beginner hint on the drill picker: `public/index.html` line 318 is `New here? Start with <a href="/lettering-system.html">lesson 2: Letters</a>, or try <a href="/drill?drill=EDGE_NOTATION_DRILL&lesson=2&count=5">five edge letters</a>.` Point the lesson link at Lesson 1 (`/intro.html`).
 - Tag the course map links and "Start with Lesson 1" with `data-cta-id` for AN-8 (`placement: course_map`).
 - Keep the hero CTA behaviour from `getHomeStartCta()` (returning learners see "Continue: N. Title").
 
 **Acceptance criteria**
 - On `/`, a first-time visitor sees all 10 lessons in order directly below the hero, and the first lesson link goes to `/intro.html`.
-- `grep -rn "Start with lesson 2" public/ src/` returns no matches.
+- `grep -rn "lesson 2: Letters" public/ src/` returns no matches.
 - On mobile width (375 px) the map is readable without horizontal scrolling.
 - Existing home CTA and progress behaviour still passes `tests/e2e/learning-path.spec.ts`.
 
@@ -581,7 +583,7 @@ If paid ads run later, import GA4 key events (`purchase`, `sign_up`, `training_s
 | `user_sign_in` | P0 | Returning login only | `method` |
 | `cta_click` | P0 | Primary CTA click | `cta_id`, `placement`, `destination` |
 | `course_start` | P0 | First Lesson 1 view for this identity | `trigger`: `home_cta` \| `course_map` \| `direct` |
-| `course_skip` | P0 | Explicit skip control only (not a deep-link landing) | `screen` or `lesson` |
+| `course_skip` | P0 | Explicit jump only (`public/intro.html` “Already know some of this?”); **not** a Lesson 2 deep link | `from_lesson`, `to_path` |
 | `activated_learner` | P0 | First qualifying `training_session_complete` per identity | `drill_type`, `days_since_first_visit` |
 | `training_session_complete` | P0 | Graded attempt, including tracing | `drill_type`, `drill_family`, `account_state` |
 | `first_blind_solve_report` | P0 | Learner self-reports a first blind solve | `placement` |
@@ -610,8 +612,8 @@ Keep existing drill event **names** (`training_session_start`, `training_session
   - `utm-route.spec.ts`: open `/index.html?route=/drill&utm_source=test&drill=EDGE_NOTATION_DRILL&lesson=2&count=5` and assert exactly one `/drill` `page_view`, retained campaign data, and five preselected edge questions. Also assert that an extra `email=` query param does not appear in telemetry.
   - `seo-status.spec.ts`: use `request.get()` to assert 404 for unknown paths and 200 for SPA routes.
   - `homepage-course-map.spec.ts`: the 10 lessons appear below the hero and link to Lesson 1 first.
-  - `course-path.spec.ts`: Home → Lesson 1 → Letters → five edge letters; direct Lesson 2 landing is not a skip.
-  - `tracing-complete.spec.ts`: graded edge and corner trace send complete; invalid and cancel do not.
+  - `course-path.spec.ts` (or extend `tests/e2e/learning-path.spec.ts`): Home → Lesson 1 → Letters → five edge letters fires `course_start` once; `/lettering-system.html?utm_campaign=x` does not fire `course_skip`.
+  - `tracing-complete.spec.ts`: first graded edge trace and first graded corner trace send `training_session_complete`; empty submit and `#back-to-menu` / Escape cancel do not; a second graded submit sends one more complete.
 
 ### 9.2 Manual, on production after deploy
 Keep these checks on production. Do not run migration downgrades against production.
@@ -646,13 +648,13 @@ Migration rollback is **not** in this gate.
 
 ### 9.4 Learner readiness (release candidate, before a broader campaign)
 
-Proposed regression checks for the **current** build. Earlier signed-in review used simulated accounts; the application has changed since then. Verify on the release candidate. The tagged 20–50 pilot in §1 may start after this list passes; it does not wait for the 2–4 week baseline.
+Proposed regression checks for the **current** build (not simulated accounts). `tests/e2e/signed-in-*.spec.ts` used fake accounts; course and identity code has moved since (`handleIdentityChange`, `bld_course_progress_v3`). Verify on the release candidate at **desktop and 375px**. Wave 1: the 10-lesson course and core drills stay free (`getHomeStartCta` still points at `/intro.html` / drills, no paywall). After this list and P0 tracking pass, run the tagged 20–50 pilot in §1 and use first-exercise completion plus seven-day return to prioritize retention **before** expanding distribution. This list is **not** a substitute for §9.3.
 
-- [ ] A first-time guest can finish the first guided exercise on desktop and a narrow phone without external help or a smart cube.
-- [ ] A weak attempt leads to useful review and a strong one offers progression. Verify both outcomes with a new sticker.
-- [ ] A returning learner can resume the right lesson. Switching accounts clears the previous learner’s history and progress from view.
-- [ ] A failed save or history request gives a recovery action. Learners can report confusing instructions from the relevant lesson.
-- [ ] The campaign dashboard distinguishes starting a drill, completing it, returning on another day, and reporting a first blind solve.
+- [ ] **First guided exercise, guest, no smart cube.** Repeat `tests/e2e/learning-path.spec.ts` “new user reads lesson 1 and reaches the letter drill” on a cleared guest profile: `#home-start-cta` (“Start learning”) → `/intro.html` (Lesson 1 of 10) → Letters → “Five edge letters” → `#drill-select=EDGE_NOTATION_DRILL` and `#pair-count=5` → finish the five-piece set. Do this on a wide viewport and at 375px. Do not use Letter Execution / Blind Sequence (`src/ui/smart-cube-renderer.ts` / GAN).
+- [ ] **Weak vs strong notation, new sticker.** After a five-edge set, `recommendNextAction()` (`src/services/notation-recommendation.ts` lines 22–58) must show review below 60% (`#notation-review-panel`, `pickTransferEdge` so the highlighted pair is a **different** missed sticker) and continue at ≥80% (`#notation-recommendation`). Confirm both with a newly generated sticker pair, not the same example twice.
+- [ ] **Resume and account switch.** After completing Lesson 1, Home CTA is “Continue: …” (`getHomeStartCta` in `src/services/learning-path.ts`; covered in the same e2e file). Sign in as user B (or `identity-changed`): `handleIdentityChange` (`src/app.ts` lines 471–495) calls `writeActiveAccountId`, `clearAccountDependentView()` (`src/ui/renderer.ts` line 806), and `cancelUnsavedPractice` so user A’s history, notation, and course progress are not shown.
+- [ ] **Failed save / history + report.** Today save failures only `showNotification('Error saving session', 'error')` (`src/app.ts` lines 1263–1267, 1655–1656, 2072–2073) with no retry. Add a recovery action (retry save or keep the graded result on screen). Add a “this lesson is confusing” control on lesson pages (`src/ui/lesson.ts`) that does **not** send free text to GA4. Neither exists on `main` yet; this box fails until they do.
+- [ ] **Campaign dashboard.** A GA4 Exploration or the campaign tracker must show four separate series: `training_session_start`, `training_session_complete`, weekly returning learners (§1), and `first_blind_solve_report`. Starting a drill is not completing it; returning is not first-time activation.
 
 ---
 
