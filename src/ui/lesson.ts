@@ -6,9 +6,10 @@ import { PARITY_ALGORITHM } from '../services/move-applier.js';
 import { renderCubeDiagram, type LetterFilter } from './cube-diagram.js';
 import { LETTER_ORIENTATIONS, toAnimCubeFacelets, toAnimCubeLetters } from './animcube-view.js';
 import { initializeAnalytics, trackEvent, trackPageView } from '../services/analytics.js';
-import { COURSE_LESSONS, LESSON_SKILL_LABEL, markLessonComplete, markLessonVisited } from '../services/learning-path.js';
+import { COURSE_LESSONS, LESSON_SKILL_LABEL } from '../services/learning-path.js';
+import { markActiveLessonComplete, markActiveLessonVisited, readActiveAccountId } from '../storage/course-progress-local.js';
 
-// Lesson pages have no Firebase import map, so do not import firebase-config here.
+// Guests do not load Firebase. Signed-in lesson sync imports it only when an account was last active.
 const measurementId = 'G-0S54NJRN55';
 
 declare const AnimCube3: (params: string) => void;
@@ -143,7 +144,10 @@ function trackLessonPage(): void {
   const lessonNumber = currentLessonNumber();
   if (!lessonNumber) return;
 
-  markLessonVisited(localStorage, lessonNumber);
+  markActiveLessonVisited(lessonNumber);
+  if (readActiveAccountId()) {
+    void import('./lesson-progress-sync.js');
+  }
 
   if (measurementId) {
     initializeAnalytics(measurementId);
@@ -153,7 +157,8 @@ function trackLessonPage(): void {
 
   document.querySelectorAll<HTMLAnchorElement>('.lesson-nav a[rel="next"], [data-finish-course]').forEach(link => {
     link.addEventListener('click', () => {
-      markLessonComplete(localStorage, lessonNumber);
+      markActiveLessonComplete(lessonNumber);
+      if (readActiveAccountId()) void import('./lesson-progress-sync.js');
       if (measurementId) trackEvent('lesson_complete', { lesson: lessonNumber });
     });
   });

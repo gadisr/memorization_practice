@@ -2,7 +2,8 @@
  * Tutorials screen: guide cards, search, and category filters.
  */
 
-import { COURSE_LESSONS, LESSON_SKILL_LABEL, getContinueLesson, readCourseProgress } from '../services/learning-path.js';
+import { COURSE_LESSONS, LESSON_SKILL_LABEL, getContinueLesson } from '../services/learning-path.js';
+import { readActiveCourseProgress } from '../storage/course-progress-local.js';
 
 type TutorialCategory = 'beginner' | 'memorization' | 'execution' | 'advanced';
 
@@ -180,10 +181,11 @@ function renderCategoryBadges(categories: TutorialCategory[]): string {
 }
 
 function renderGuideCard(guide: TutorialGuide): string {
-  const progress = readCourseProgress(localStorage);
+  const progress = readActiveCourseProgress();
+  const suggested = Number(sessionStorage.getItem('bld_suggested_lesson') ?? '');
   const lessonNumber = Number(guide.title.match(/^(\d+)\./)?.[1] ?? '');
   const isCompleted = Number.isInteger(lessonNumber) && progress.completedLessons.includes(lessonNumber);
-  const isNext = getContinueLesson(progress)?.number === lessonNumber;
+  const isNext = getContinueLesson(progress)?.number === lessonNumber || suggested === lessonNumber;
   const borderClass = isNext ? 'border-primary' : 'border-white/10';
   const status = isCompleted
     ? '<span class="text-xs font-semibold uppercase tracking-wider text-green-400">Completed</span>'

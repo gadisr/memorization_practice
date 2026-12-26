@@ -168,10 +168,12 @@ test.describe('Course onboarding', () => {
     test.setTimeout(120_000);
     await page.goto('/drill?drill=EDGE_NOTATION_DRILL&lesson=2');
     await page.locator('#start-btn').click();
+    await expect(page.locator('#notation-input')).toBeFocused();
     for (let i = 0; i < 24; i++) {
+      await expect(page.locator('#notation-counter')).toHaveText(`Piece ${i + 1} of 24`);
       await page.locator('#notation-input').fill('a');
       await page.locator('#notation-submit').click();
-      await page.waitForTimeout(1100);
+      await expect(page.locator('#notation-feedback')).toBeVisible();
     }
     await expect(page.locator('#notation-results-screen')).not.toHaveClass(/hidden/);
     await page.locator('#save-notation-btn').click();
@@ -186,11 +188,14 @@ test.describe('Course onboarding', () => {
     await page.goto('/drill?drill=EDGE_NOTATION_DRILL');
     await expect(page.locator('#lesson-practice-bar')).toBeHidden();
     await page.locator('#start-btn').click();
+    await expect(page.locator('#notation-input')).toBeFocused();
     for (let i = 0; i < 24; i++) {
+      await expect(page.locator('#notation-counter')).toHaveText(`Piece ${i + 1} of 24`);
       await page.locator('#notation-input').fill('a');
       await page.locator('#notation-submit').click();
-      await page.waitForTimeout(1100);
+      await expect(page.locator('#notation-feedback')).toBeVisible();
     }
+    await expect(page.locator('#notation-results-screen')).not.toHaveClass(/hidden/);
     await page.locator('#save-notation-btn').click();
     await expect(page).toHaveURL(/\/stats/);
   });

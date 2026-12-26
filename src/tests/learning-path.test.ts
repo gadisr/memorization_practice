@@ -9,8 +9,11 @@ import {
   START_LEARNING_LABEL,
   getContinueLesson,
   getHomeStartCta,
+  FIND_LESSON_LABEL,
+  accountProgressKey,
   keepUnmigrated,
   markLessonComplete,
+  mergeCourseProgress,
   markLessonVisited,
   migrateLegacyCourseProgress,
   migratePreviousCourseProgress,
@@ -35,6 +38,8 @@ assert.equal(getHomeStartCta(0, 0, parseCourseProgress(null)).kind, 'learn');
 assert.equal(getHomeStartCta(0, 0, parseCourseProgress(null)).href, '/intro.html');
 assert.equal(getHomeStartCta(1, 0, parseCourseProgress(null)).label, DRILL_CTA_LABEL);
 assert.equal(getHomeStartCta(0, 1, parseCourseProgress(null)).kind, 'drills');
+assert.equal(getHomeStartCta(0, 1, parseCourseProgress(null), true).label, FIND_LESSON_LABEL);
+assert.equal(getHomeStartCta(0, 1, parseCourseProgress(null), true).kind, 'find-lesson');
 
 const store = memoryStore();
 startCourse(store);
@@ -145,5 +150,20 @@ assert.deepEqual(
   keepUnmigrated([{ id: 'a' }, { id: 'b' }], ['a']),
   [{ id: 'b' }]
 );
+
+const merged = mergeCourseProgress(
+  { started: true, completedLessons: [1], lastVisitedLesson: 2, lastVisitedAt: '2026-12-01T00:00:00.000Z' },
+  { started: true, completedLessons: [3], lastVisitedLesson: 3, lastVisitedAt: '2026-12-02T00:00:00.000Z' }
+);
+assert.deepEqual(merged.completedLessons, [1, 3]);
+assert.equal(merged.lastVisitedLesson, 3);
+assert.equal(merged.completedLessons.includes(2), false);
+
+const guestStore = memoryStore();
+const accountA = memoryStore();
+markLessonVisited(guestStore, 2);
+markLessonVisited(accountA, 4);
+assert.equal(readCourseProgress(guestStore).lastVisitedLesson, 2);
+assert.equal(accountA.getItem(accountProgressKey('learner-a')), null);
 
 console.log('learning-path tests passed');

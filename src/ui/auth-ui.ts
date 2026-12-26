@@ -3,7 +3,6 @@
  */
 
 import { signInWithGoogle, logOut, subscribeToAuthState, AuthState, getAuthState } from '../services/auth-service.js';
-import { migrateLocalDataToAPI } from '../storage/storage-adapter.js';
 import { 
   createLoginForm, 
   createRegistrationForm, 
@@ -59,16 +58,6 @@ export function initializeAuthUI(): void {
         userEmail: userEmailStats, 
         userAvatar: userAvatarStats
       });
-      
-      // Migrate local data if any exists
-      try {
-        await migrateLocalDataToAPI();
-      } catch (error) {
-        console.error('Migration failed:', error);
-      }
-      
-      // Refresh dashboard with API data
-      await refreshDashboard();
     } else {
       // User is logged out - update all auth UI locations
       updateAuthUI(false, null, {
@@ -279,31 +268,6 @@ export function refreshAuthUI(): void {
       userEmail: userEmailStats, 
       userAvatar: userAvatarStats
     });
-  }
-}
-
-async function refreshDashboard(): Promise<void> {
-  // Reload dashboard data from API
-  // Dispatch event to notify app.ts to refresh dashboard
-  const event = new CustomEvent('auth-state-changed');
-  window.dispatchEvent(event);
-  
-  // Also directly refresh if we can import the function
-  // Use dynamic import to avoid circular dependencies
-  try {
-    // Check if we're on a screen that should show dashboard
-    const homeDashboardScreen = document.getElementById('home-dashboard-screen');
-    const statsScreen = document.getElementById('stats-screen');
-    if (homeDashboardScreen && !homeDashboardScreen.classList.contains('hidden')) {
-      // Dynamically import and call the refresh function
-      const appModule = await import('../app.js');
-      if ((appModule as any).loadAndRenderHomeDashboard) {
-        await (appModule as any).loadAndRenderHomeDashboard();
-      }
-    }
-  } catch (error) {
-    // Function might not be available yet, that's okay
-    console.log('Dashboard will refresh via event listener');
   }
 }
 

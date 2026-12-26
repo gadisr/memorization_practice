@@ -288,8 +288,10 @@ export function renderDashboard(sessions: SessionData[], notationSessions: any[]
 export function renderStatsPage(sessions: SessionData[], notationSessions: any[] = []): void {
   const emptyState = document.getElementById('stats-empty-state');
   const statsBody = document.getElementById('stats-body');
+  const loading = document.getElementById('stats-loading');
   const hasSessions = sessions.length > 0 || notationSessions.length > 0;
 
+  loading?.classList.add('hidden');
   if (emptyState && statsBody) {
     emptyState.classList.toggle('hidden', hasSessions);
     statsBody.classList.toggle('hidden', !hasSessions);
@@ -334,9 +336,13 @@ function renderStatsPageFilters(): void {
       // Re-render sessions table with filter
       const currentPage = parseInt(sessionStorage.getItem('stats-page') || '1');
       const pageSize = parseInt(sessionStorage.getItem('stats-page-size') || '20');
-      const sessions = JSON.parse(sessionStorage.getItem('stats-sessions') || '[]');
-      const notationSessions = JSON.parse(sessionStorage.getItem('stats-notation-sessions') || '[]');
-      renderStatsPageSessionsTable(sessions, notationSessions, filterSelect.value || undefined, currentPage, pageSize);
+      renderStatsPageSessionsTable(
+        statsTableSessions,
+        statsTableNotationSessions,
+        filterSelect.value || undefined,
+        currentPage,
+        pageSize
+      );
     });
   }
 }
@@ -351,11 +357,8 @@ function renderStatsPageSessionsTable(
   currentPage: number = 1,
   pageSize: number = 20
 ): void {
-  // Store sessions in sessionStorage for filtering
-  sessionStorage.setItem('stats-sessions', JSON.stringify(sessions));
-  sessionStorage.setItem('stats-notation-sessions', JSON.stringify(notationSessions));
-  sessionStorage.setItem('stats-page', currentPage.toString());
-  sessionStorage.setItem('stats-page-size', pageSize.toString());
+  statsTableSessions = sessions;
+  statsTableNotationSessions = notationSessions;
   
   const tbody = document.getElementById('stats-sessions-tbody');
   const noSessionsMsg = document.getElementById('stats-no-sessions-message');
@@ -784,6 +787,44 @@ export function hideSessionDetailModal(): void {
   if (modal) {
     modal.classList.add('hidden');
   }
+}
+
+let statsTableSessions: SessionData[] = [];
+let statsTableNotationSessions: NotationSessionData[] = [];
+
+const LEGACY_STATS_STORAGE_KEYS = ['stats-sessions', 'stats-notation-sessions', 'stats-page', 'stats-page-size'];
+
+/** Drop rows, details, charts inputs and cached History data from the previous identity. */
+export function clearAccountDependentView(): void {
+  hideSessionDetailModal();
+  statsTableSessions = [];
+  statsTableNotationSessions = [];
+  LEGACY_STATS_STORAGE_KEYS.forEach(key => sessionStorage.removeItem(key));
+
+  const tbody = document.getElementById('stats-sessions-tbody');
+  if (tbody) tbody.innerHTML = '';
+  const pagination = document.getElementById('stats-pagination-container');
+  if (pagination) pagination.innerHTML = '';
+  const filter = document.getElementById('drill-filter-select') as HTMLSelectElement | null;
+  if (filter) filter.value = '';
+
+  const emptyState = document.getElementById('stats-empty-state');
+  const statsBody = document.getElementById('stats-body');
+  const loading = document.getElementById('stats-loading');
+  emptyState?.classList.add('hidden');
+  statsBody?.classList.add('hidden');
+  loading?.classList.remove('hidden');
+
+  ['solve', 'notation'].forEach(prefix => {
+    ['avg-time', 'accuracy', 'best-time'].forEach(metric => {
+      const el = document.getElementById(`${prefix}-${metric}`);
+      if (el) el.textContent = 'N/A';
+    });
+    const sessionsEl = document.getElementById(`${prefix}-sessions`);
+    if (sessionsEl) sessionsEl.textContent = '0';
+  });
+
+  void import('./chart-renderer.js').then(({ destroyAllCharts }) => destroyAllCharts()).catch(() => undefined);
 }
 
 export function showTechniqueIntro(introHtml: string): void {
