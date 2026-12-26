@@ -218,6 +218,37 @@ test.describe('Course onboarding', () => {
     expect(failed).toEqual([]);
   });
 
+  test('lesson drill links use the drill style', async ({ page }) => {
+    const lessons = [
+      '/intro.html',
+      '/lettering-system.html',
+      '/guides/tracing-edges.html',
+      '/guides/tracing-corners.html',
+      '/guides/improve-visualization-memory.html',
+      '/guides/solving-edges.html',
+      '/guides/solving-corners.html',
+      '/guides/parity.html',
+      '/guides/first-blind-solve.html',
+      '/guides/practice-and-troubleshooting.html'
+    ];
+
+    for (const lesson of lessons) {
+      await page.goto(lesson);
+      const drillLinks = page.locator('a[href*="/drill?drill="]');
+      const count = await drillLinks.count();
+      for (let i = 0; i < count; i++) {
+        const link = drillLinks.nth(i);
+        await expect(link).toHaveClass(/drill-link(?:-inline)?/);
+        await expect(link).not.toHaveClass(/(?:^|\s)button(?:\s|$)/);
+      }
+    }
+
+    await page.goto('/lettering-system.html');
+    await expect(page.getByRole('link', { name: 'Five edge letters' })).toBeVisible();
+    await expect(page.locator('[data-toggle-letters]').first()).toHaveClass(/button/);
+    await expect(page.locator('a.button[href*="/drill"]')).toHaveCount(0);
+  });
+
   test('beginner filter keeps every course lesson visible', async ({ page }) => {
     await page.goto('/tutorials');
     await page.locator('#tutorials-filter-beginner').click();

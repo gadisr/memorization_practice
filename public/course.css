@@ -75,6 +75,131 @@
   margin: 0 8px 8px 0;
 }
 
+/* Green + play icon means the link opens a drill. Blue stays for on-page controls. */
+.lesson {
+  --drill-accent: #047857;
+  --drill-tint: rgba(16, 185, 129, 0.12);
+  --drill-border: #059669;
+}
+
+html.dark .lesson {
+  --drill-accent: #34d399;
+  --drill-tint: rgba(16, 185, 129, 0.16);
+  --drill-border: #10b981;
+}
+
+.lesson .drill-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 12px 0 0;
+}
+
+.lesson a.drill-link {
+  display: grid;
+  grid-template-columns: 2.4rem minmax(0, 1fr) auto;
+  grid-template-rows: auto auto auto;
+  column-gap: 12px;
+  row-gap: 2px;
+  align-items: start;
+  width: 100%;
+  max-width: 28rem;
+  margin: 12px 0 8px;
+  padding: 14px 16px;
+  background: var(--drill-tint);
+  border: 1px solid var(--drill-border);
+  border-left-width: 4px;
+  border-radius: 12px;
+  color: var(--text-primary);
+  text-decoration: none;
+  box-sizing: border-box;
+}
+
+.lesson .drill-links a.drill-link {
+  flex: 1 1 16rem;
+  margin: 0;
+  max-width: 28rem;
+}
+
+.lesson a.drill-link::before {
+  content: "";
+  grid-column: 1;
+  grid-row: 1 / -1;
+  align-self: center;
+  width: 2.4rem;
+  height: 2.4rem;
+  border-radius: 50%;
+  background-color: var(--color-success);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpolygon fill='%23fff' points='9,6 19,12 9,18'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: 54% 50%;
+  background-size: 1.15rem;
+}
+
+.lesson a.drill-link::after {
+  content: "";
+  grid-column: 3;
+  grid-row: 1 / -1;
+  align-self: center;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-right: 2px solid var(--drill-accent);
+  border-top: 2px solid var(--drill-accent);
+  transform: rotate(45deg);
+}
+
+.lesson a.drill-link .drill-link-tag {
+  grid-column: 2;
+  font-size: 0.72em;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--drill-accent);
+}
+
+.lesson a.drill-link strong {
+  grid-column: 2;
+  color: var(--text-primary);
+  font-size: 1.05em;
+  line-height: 1.35;
+}
+
+.lesson a.drill-link .drill-link-detail {
+  grid-column: 2;
+  color: var(--text-secondary);
+  font-size: 0.92em;
+  line-height: 1.4;
+}
+
+.lesson a.drill-link:hover {
+  background: color-mix(in srgb, var(--color-success) 22%, var(--bg-secondary));
+}
+
+.lesson a.drill-link:focus-visible,
+.lesson a.drill-link-inline:focus-visible {
+  outline: 2px solid var(--drill-accent);
+  outline-offset: 3px;
+}
+
+.lesson a.drill-link-inline {
+  color: var(--drill-accent);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  white-space: nowrap;
+}
+
+.lesson a.drill-link-inline::before {
+  content: "";
+  display: inline-block;
+  width: 0.55em;
+  height: 0.62em;
+  margin-right: 0.28em;
+  background: currentColor;
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+  vertical-align: 0.02em;
+}
+
 .lesson .lesson-nav { margin: 30px 0 10px; }
 
 .cube-3d { width: 240px; height: 260px; margin: 0 auto; }
@@ -90,6 +215,12 @@
   .lesson { padding: 10px; }
   .lesson section { padding: 14px; }
   .lesson h1 { font-size: 1.6em; }
+  .lesson a.drill-link,
+  .lesson .drill-links a.drill-link {
+    max-width: none;
+    width: 100%;
+    flex-basis: 100%;
+  }
 }
 
 @media print {
@@ -103,7 +234,9 @@
 
   body, .lesson h1, .lesson h2, .lesson h3 { background: #fff; color: #111; }
   .lesson table { font-size: 0.9em; }
-  .lesson-top, .lesson-nav, .lesson .button, .no-print { display: none; }
+  .lesson-top, .lesson-nav, .lesson .button, .lesson a.drill-link, .lesson .drill-links, .no-print { display: none; }
+  .lesson a.drill-link-inline { color: #111; text-decoration: none; white-space: normal; }
+  .lesson a.drill-link-inline::before { display: none; }
   .lesson section { box-shadow: none; padding: 0; break-inside: avoid; }
   .lesson figure svg { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
