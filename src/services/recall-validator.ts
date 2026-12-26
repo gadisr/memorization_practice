@@ -179,17 +179,16 @@ function normalizePair(pair: string): string {
  * Handles formats: "a b c d", "abcd", "a,b,c,d"
  */
 export function parseLetterRecallInput(input: string): string[] {
-  // Remove extra whitespace and convert to uppercase
-  let cleaned = input.trim().toUpperCase();
-  
+  let cleaned = input.trim();
+
   // Remove common separators (commas, semicolons, pipes)
   cleaned = cleaned.replace(/[,;|]/g, ' ');
-  
+
   // Split by whitespace
   const tokens = cleaned.split(/\s+/).filter(t => t.length > 0);
-  
+
   const letters: string[] = [];
-  
+
   for (const token of tokens) {
     if (token.length === 1) {
       // Single letter
@@ -197,14 +196,18 @@ export function parseLetterRecallInput(input: string): string[] {
     } else {
       // Multiple characters - split into individual letters
       for (const char of token) {
-        if (/[A-Z]/.test(char)) {
+        if (/[A-Za-z]/.test(char)) {
           letters.push(char);
         }
       }
     }
   }
-  
+
   return letters;
+}
+
+function lettersMatch(userLetter: string, actualLetter: string): boolean {
+  return userLetter.toLowerCase() === actualLetter.toLowerCase();
 }
 
 /**
@@ -228,7 +231,7 @@ export function validateLetterRecall(
     const actualLetter = actualLetters[i];
     const userLetter = i < userLetters.length ? userLetters[i] : null;
     
-    if (userLetter === actualLetter) {
+    if (userLetter !== null && lettersMatch(userLetter, actualLetter)) {
       correctPairs.push(actualLetter);
     } else if (userLetter === null) {
       missedPairs.push(actualLetter);

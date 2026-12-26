@@ -125,7 +125,9 @@ export function renderColorMemorizationRatingScreen(
   // Update recall input placeholder
   if (recallTextInput) {
     recallTextInput.value = '';
-    recallTextInput.placeholder = 'Enter letters in order (e.g., "a b c d" or "abcd")';
+    recallTextInput.placeholder = isEdge
+      ? 'Enter letters in order (e.g., "a b c d" or "ABCD")'
+      : 'Enter letters in order (e.g., "A B C D" or "abcd")';
     recallTextInput.focus();
   }
   
