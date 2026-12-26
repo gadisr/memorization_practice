@@ -2,8 +2,9 @@
 
 | | |
 |---|---|
-| **Status** | Draft for review |
+| **Status** | Revised after review (PR #35) |
 | **Prepared** | 26 Dec 2026 (Asia/Jerusalem) |
+| **Revised** | 26 Dec 2026: P0 metrics, SPA page views, course-path events, tracing completion, PII allowlist, shared-device attribution, User-ID tests, lead delivery, webhook idempotency, SEO-7 gate, learner readiness, tagged pilot |
 | **Product** | blindfoldcubing.com: free 10-lesson beginner blindfold (3BLD) course plus drills, Old Pochmann with Speffz letters |
 | **Repo** | `gadisr/memorization_practice`, `main` at `8b8d3829` (checked 26 Dec 2026) |
 | **Inputs** | Marketing research brief and campaign tracking plan (26 Dec 2026), the repo source on `main`, the live site (re-checked 26 Dec 2026), and `gadisr/edge-proxy` (`master`) for production routing |
@@ -17,13 +18,27 @@ This document turns the research brief and the tracking plan into numbered, test
 
 **Positioning (from the research brief):** *"From zero to your first blind solve, with practice built in."* Suggested message: *"Learn blindfold cubing step by step, and practise every step. Free, in your browser, no account."*
 
-**Launch goal:** grow Weekly Activated Learners through organic channels first (SEO, YouTube, SpeedSolving, Reddit, Discord, short video), then turn on revenue in three phases: affiliate links, a paid digital product, and a Pro waitlist. The 10-lesson course and the core drills stay free.
+**Launch goal:** grow weekly returning learners through organic channels first (SEO, YouTube, SpeedSolving, Reddit, Discord, short video), then turn on revenue in three phases: affiliate links, a paid digital product, and a Pro waitlist. The 10-lesson course and the core drills stay free for the first wave. Validate the learning path with a small tagged cohort (below) and use those results to prioritize retention work before expanding distribution.
 
-**North Star:** Weekly Activated Learners (WAL), the distinct users who complete at least one drill (`training_session_complete`) in a calendar week. Once a revenue channel is live, add **weekly revenue (USD)** and **ROAS by channel** next to it.
+**Metrics (keep activation and retention separate).** Calendar week and “preceding seven days” use the **GA4 property timezone** (record it in the campaign tracker; intended default Asia/Jerusalem). Identity: Firebase UID when signed in, otherwise the GA4 `client_id` for that browser. One saved drill per week is practice **activity**, even if the learner missed every question; it is not the learning north star.
 
-**Revenue funnel:** visit → activated learner → `sign_up` → `affiliate_click` or `pricing_view` / `upgrade_click` → `begin_checkout` → `purchase` / `subscription_start` (or confirmed affiliate commission) → `subscription_renew`.
+| Metric | Role | Event / rule | Identity | Timezone |
+|---|---|---|---|---|
+| Weekly drill completers | Activity | Distinct identities with ≥1 `training_session_complete` in the calendar week | UID or `client_id` | GA4 property |
+| First-time activation | Acquisition | `activated_learner` once per identity (first qualifying completion; AN-9) | UID or `client_id` | GA4 property |
+| Weekly returning learners | **Primary learning metric** | Distinct identities with ≥1 `training_session_complete` this calendar week **and** ≥1 `training_session_complete` on a **different calendar day** in the preceding seven days | UID or `client_id` | GA4 property |
+| First blind solves | Outcome (physical cube) | Distinct identities who send `first_blind_solve_report` (self-reported; not inferred from drills) | UID preferred; guest `client_id` if unsigned | GA4 property |
 
-No traffic, ranking or conversion numbers are available for the site (no GA4, Search Console or database access during the audit). Record a 2–4 week baseline in the campaign tracker before the first campaign post.
+Once a revenue channel is live, add **weekly revenue (USD)** and **ROAS by channel** next to these.
+
+**Revenue funnel:** visit → first-time activation → weekly returning learner and/or `sign_up` → `affiliate_click` or `pricing_view` / `upgrade_click` → `begin_checkout` → `purchase` / `subscription_start` (or confirmed affiliate commission) → `subscription_renew`.
+
+No traffic, ranking or conversion numbers are available for the site (no GA4, Search Console or database access during the audit).
+
+**Baseline vs tagged pilot.** A quiet site can spend four weeks collecting almost no evidence, so do **not** block all learning on a full baseline.
+
+1. **Tagged pilot (allowed as soon as P0 tracking and §9.4 learner readiness pass on the release candidate):** recruit 20–50 sighted solvers who are new to blindfold solving. Tag them separately (`utm_campaign=pilot-YYYY-MM` and a cohort id in the campaign tracker). Measure first guided-exercise completion and seven-day return. Keep the course and core drills free.
+2. **Broader-campaign baseline (2–4 weeks):** starts the day P0 analytics are live on production **and** the GA4 property is receiving events. Use it for organic campaign comparisons, not as a gate on the tagged pilot. Record the start date in the campaign tracker.
 
 ---
 
@@ -50,12 +65,13 @@ No traffic, ranking or conversion numbers are available for the site (no GA4, Se
 | 1 | `/features.html` and `/tutorials.html` load GA4 with `send_page_view: false` and load no script that sends `page_view`. | `public/features.html` lines 93–101, `public/tutorials.html` lines 94–102; neither loads an app module. | AN-1 |
 | 2 | **Also missing page views:** `/privacy.html` has no GA tag at all, and `/guides/progress-tracking.html` loads GA4 with `send_page_view: false` but no app module. `/guides/speffz-notation.html` loads `lesson.js`, but `trackLessonPage()` in `src/ui/lesson.ts` returns early when the page has no "Lesson N of 10" label (the Speffz sheet says "Reference"), so it never sends `page_view`. | `public/privacy.html`; `public/guides/progress-tracking.html` lines 110–118; `src/ui/lesson.ts` `trackLessonPage()`. | AN-1 |
 | 3 | The SPA shell loads the GA4 snippet twice. | `public/index.html` lines 172–181 (`<head>`) and 1002–1011 (before `</body>`). | AN-2 |
-| 4 | SPA route changes send no `page_view`. | `src/app.ts` line 158 sends one `page_view` on load; `router.navigate()` and `popstate` do not send any. | AN-3 |
+| 4 | SPA route changes send no `page_view`. Load order also double-counts legacy `?route=` URLs: `src/app.ts` sends `page_view` for `/index.html` before `router.init()` rewrites to `/drill`. | `src/app.ts` line 158; `router.navigate()` and `popstate` send none. | AN-3, AN-6 |
 | 5 | New accounts are logged as `user_sign_in`. | `src/services/auth-service.ts`: `signUpWithEmailAndPassword()` and `signInWithGoogle()` both fire `user_sign_in`. | AN-4 |
 | 6 | GA4 `user_id` is truncated to 8 characters plus `"..."`. | `src/services/analytics.ts` `setUserId()`. | AN-5 |
 | 7 | `index.html?route=...` links lose the query string, including UTMs. | `src/services/router.ts` `init()`: `history.replaceState({}, '', normalizedRoute)`. Links exist in `public/features.html`, `public/tutorials.html` (plus a small script that rebuilds `index.html?route=` links), `public/privacy.html`, `public/login.html`, `public/register.html`, `public/reset-password.html`, `public/guides/progress-tracking.html`. | AN-6 |
 | 8 | `https://www.blindfoldcubing.com/` returns 200 instead of a 301 to the apex. HTTP already 301s to the apex. | Live check 26 Dec 2026; `gadisr/edge-proxy` `nginx/conf.d/memorization-practice.conf` HTTPS server. | AN-7 |
-| 9 | No CTA, onboarding or first-touch attribution tracking; no attribution stored on accounts. | `src/onboarding/onboarding-app.ts` sends only a page view; `users` has no attribution columns. | AN-8, AN-9, AN-10 |
+| 9 | No CTA or first-touch attribution tracking; no attribution stored on accounts. The Home CTA sends new learners to `/intro.html`. `onboarding-app.js` is not loaded from the current public flow, so listeners on that overlay would record no real course starts. | `src/onboarding/onboarding-app.ts`; home CTA → `/intro.html`; `users` has no attribution columns. | AN-8, AN-9, AN-10 |
+| 16 | Tracing starts are tracked, completions are not. `handleStartTracingSession()` sends `training_session_start`; `src/ui/tracing-renderer.ts` grades and shows the result without `training_session_complete`. LP-1 edge-tracing landings would never count toward weekly completers. | `src/ui/tracing-renderer.ts`; start hook in `src/app.ts`. | AN-9 |
 | 10 | Share image: the homepage and course pages use `/og-image.svg`, which social platforms do not render. **Update:** `/og-image.jpg` now returns **200** on the live site and is a 1200×630 JPEG (the earlier audit saw a 404). `/features.html`, `/tutorials.html`, `/guides/improve-visualization-memory.html` and `/guides/progress-tracking.html` already use it. | `public/og-image.jpg`, `public/og-image.svg`; live `GET /og-image.jpg` → 200 `image/jpeg`. | SEO-1 |
 | 11 | Homepage title targets trainers, not beginners: "Blindfold Cubing Training - Practice Memory & Visualization". Lesson titles are "Letters - Blindfold Course, Lesson 2" and similar. | `public/index.html` line 68 and lesson `<title>` tags. | SEO-2, SEO-3 |
 | 12 | Below the hero, the homepage shows "What This Platform Offers" feature cards, not the course. The "New here? Start with lesson 2: Letters" hint is on the drill picker (`#setup-screen`, route `/drill`), not on the homepage. | `public/index.html` lines 265–298 and line 318. | SEO-4 |
@@ -69,11 +85,11 @@ No traffic, ranking or conversion numbers are available for the site (no GA4, Se
 
 | Phase | Meaning | Exit condition |
 |---|---|---|
-| **P0 Pre-Launch** | Must ship before any campaign link is posted. | All P0 acceptance criteria pass on production (section 9). |
-| **P1 Launch & Revenue v1** | Organic launch wave, lead capture, affiliate revenue. | Launch posts live with tracked links; affiliate links disclosed and tracked. |
-| **P2 Growth & Revenue v2** | Paid digital product, Pro waitlist, later subscriptions. | Checkout and webhook revenue tracking verified with a test purchase. |
+| **P0 Pre-Launch** | Must ship before any **broad** campaign link is posted. | All P0 acceptance criteria in §9.3 pass on production, including SEO-7 configuration evidence. A tagged pilot (§1) may start once tracking and §9.4 pass on the release candidate. |
+| **P1 Launch & Revenue v1** | Organic launch wave, lead capture, affiliate revenue. | Launch posts live with tracked links; affiliate links disclosed and tracked; LC-1 delivers the 7-day plan. |
+| **P2 Growth & Revenue v2** | Paid digital product, Pro waitlist, later subscriptions. | Checkout and webhook revenue tracking verified with a test purchase **and** two distinct partial refunds. |
 
-Suggested order inside P0: AN-1 … AN-7 and SEO-1 … SEO-6 first (they fix broken measurement and previews), then AN-8 … AN-10.
+Suggested order inside P0: AN-1 … AN-7 and SEO-1 … SEO-6 first (they fix broken measurement and previews), then AN-8 … AN-10, then SEO-7 evidence.
 
 ---
 
@@ -109,15 +125,16 @@ Suggested order inside P0: AN-1 … AN-7 and SEO-1 … SEO-6 first (they fix bro
 **Files:** `src/services/router.ts`, `src/app.ts`, `src/services/analytics.ts`.
 
 **Implementation**
-- Add an optional route-change listener to the router (for example `router.onRouteChange(cb)`) that fires from `handleRouteChange()` after the route is resolved, including `popstate` back/forward navigation.
-- In `src/app.ts`, register a listener that sends `trackPageView` with `page_path` = the new route and `page_location` = `location.href`. Skip the first call if it is the same route already sent on load (line 158), so the landing page is not counted twice.
-- `trackPageView` should include `page_location`.
+- Capture first-touch attribution (AN-10) **before** URL normalization. Then give the **router sole ownership** of the initial SPA `page_view` and of later route changes. Do not send a `page_view` from `src/app.ts` on load (today line 158) in addition to a router listener: that pair double-counts `/index.html?route=/drill` as `/index.html` then `/drill`.
+- Add an optional route-change listener (for example `router.onRouteChange(cb)`) that fires from `handleRouteChange()` after the route is resolved, including the `?route=` rewrite in `init()` and `popstate` back/forward. Send `trackPageView` once with `page_path` = the **resolved** route.
+- `page_location` must be a **sanitized** URL: origin + pathname only (no query string, no fragment). See the campaign-field allowlist under AN-10. Do not pass raw `location.href`.
 - In GA4 Admin, keep enhanced measurement's "page changes based on browser history events" **off**, so history changes are not counted twice.
 
 **Acceptance criteria**
 - Starting at `/` and clicking Drills → History → Tutorials → Playground → Home sends one `page_view` per screen, with `page_path` `/drill`, `/stats`, `/tutorials`, `/playground`, `/`.
 - Browser Back and Forward each send one `page_view`.
-- The initial load sends exactly one `page_view`.
+- The initial load of a clean SPA path sends exactly one `page_view` for that path.
+- Opening `/index.html?route=/drill&utm_source=test&drill=EDGE_NOTATION_DRILL&lesson=2&count=5` sends **exactly one** `page_view` with `page_path` `/drill` (never `/index.html`), retains campaign data in the address bar and in first-touch storage, and preselects five Edge Notation questions.
 
 ### AN-4: Fire a distinct `sign_up` event for new accounts (P0 Pre-Launch)
 
@@ -139,11 +156,17 @@ Suggested order inside P0: AN-1 … AN-7 and SEO-1 … SEO-6 first (they fix bro
 
 **File:** `src/services/analytics.ts` (`setUserId()`).
 
-**Implementation:** Send the full opaque Firebase UID (`window.gtag('set', 'user_id', userId)`). Do not hash or shorten it. If a privacy review decides not to send a user ID, remove the `user_id` call entirely and record that decision in `public/privacy.html`. Never send email addresses or names.
+**Implementation:** Resolve open decision 6 **or** keep both branches testable until it is resolved. Default recommendation: send the full **opaque** Firebase UID (`window.gtag('set', 'user_id', userId)`). Do not hash or shorten it. Do not assume a fixed length. If the privacy review chooses **disabled**, remove the `user_id` call entirely, record that decision in `public/privacy.html`, and update §9.2 so it no longer expects a UID. Never send email addresses or names. Record the chosen branch in the campaign tracker before any campaign link is posted.
 
-**Acceptance criteria**
-- For a signed-in user, the `user_id` sent to GA4 equals the full Firebase UID (28 characters for Firebase UIDs) and contains no `"..."`.
+**Acceptance criteria (enabled branch)**
+- For a signed-in user, the `user_id` sent to GA4 equals `auth.currentUser.uid` exactly (opaque, no `"..."`, no length assumption).
+- Restored sign-in on a lesson page sets the same `user_id`.
+- Switching accounts replaces `user_id` with the new UID.
 - After sign-out, `user_id` is cleared (`null`).
+
+**Acceptance criteria (disabled branch, only if chosen)**
+- No `user_id` is sent on sign-in, restored session, account switch, or SPA load.
+- §9.2 matches this branch (no “full UID” check).
 
 ### AN-6: Preserve query parameters on `?route=` links and move internal links to clean paths (P0 Pre-Launch)
 
@@ -168,8 +191,8 @@ Suggested order inside P0: AN-1 … AN-7 and SEO-1 … SEO-6 first (they fix bro
 4. Campaign links must always use clean paths (tracking plan section 5).
 
 **Acceptance criteria**
-- Opening `/index.html?route=/drill&utm_source=test&utm_medium=qa&utm_campaign=tracking-check` ends on `/drill?utm_source=test&utm_medium=qa&utm_campaign=tracking-check`, and the GA4 `page_view` carries those UTMs.
-- Opening `/index.html?route=/drill&drill=EDGE_NOTATION_DRILL&lesson=2&count=5` still preselects the Edge Notation drill.
+- Opening `/index.html?route=/drill&utm_source=test&utm_medium=qa&utm_campaign=tracking-check` ends on `/drill?utm_source=test&utm_medium=qa&utm_campaign=tracking-check`. Campaign fields are stored as first touch (AN-10); GA4 `page_view` uses the sanitized `page_location` (path only) plus allowlisted UTM event params if sent separately.
+- Opening `/index.html?route=/drill&utm_source=test&drill=EDGE_NOTATION_DRILL&lesson=2&count=5` sends exactly one `/drill` `page_view` (AN-3), keeps campaign data, and preselects five Edge Notation questions.
 - `grep -rn "index.html?route=" public/` returns no matches.
 
 ### AN-7: Redirect `www.blindfoldcubing.com` to `https://blindfoldcubing.com` with a 301 (P0 Pre-Launch)
@@ -199,38 +222,68 @@ Suggested order inside P0: AN-1 … AN-7 and SEO-1 … SEO-6 first (they fix bro
 - Clicking each tagged CTA sends exactly one `cta_click` with non-empty `cta_id`, `placement` and `destination`.
 - Register `cta_id` and `placement` as event-scoped custom dimensions in GA4.
 
-### AN-9: Instrument onboarding and `activated_learner` (P0 Pre-Launch)
+### AN-9: Instrument the live course path, tracing completions, and `activated_learner` (P0 Pre-Launch)
 
-**Files:** `src/onboarding/onboarding-app.ts`, `src/onboarding/onboarding-manager.ts`, `src/app.ts`, `src/ui/smart-cube-renderer.ts`.
+**Files:** `src/app.ts`, `src/ui/lesson.ts`, `src/ui/tracing-renderer.ts`, `src/ui/smart-cube-renderer.ts`, `src/services/analytics.ts`. Do **not** treat `src/onboarding/onboarding-app.ts` as the public course entry: it is not loaded from the current public flow. The Home CTA sends new learners to `/intro.html`. If that overlay is wired later, keep its events separate from course-path events.
 
-**Implementation**
-- Onboarding: send `onboarding_start` (`trigger`: `first_visit`), `onboarding_complete` (`screens_viewed`, `duration_s`) and `onboarding_skip` (`screen_index`). The `onboardingSkip` and `onboardingCompleted` window events in `onboarding-app.ts` are natural hook points.
-- `activated_learner`: on the first `training_session_complete` ever in this browser, also send `activated_learner` with `drill_type` and `days_since_first_visit`. Guard with a localStorage flag, for example `bld_activated_learner_sent`. Hook every place that sends `training_session_complete` (`src/app.ts`, three places, and `src/ui/smart-cube-renderer.ts`), ideally through one helper in `analytics.ts`.
-- Add `account_state` (`guest` / `signed_in`) to `training_session_start` and `training_session_complete`.
+**Implementation — course path (what learners actually enter)**
+- Define events on the **current** path, not the unused overlay:
+  - `course_start`: first Lesson 1 (`/intro.html`) view for this identity when they arrived from Home or the course map (`trigger`: `home_cta` | `course_map`). Also send with `trigger: direct` when they open Lesson 1 from a campaign URL. Once per identity.
+  - `course_step`: optional, when they open Lesson 2 (`/lettering-system.html`) after Lesson 1 in the same browser.
+  - `course_skip`: only if the UI exposes an explicit skip control. **A direct campaign landing on Lesson 2 (or any lesson other than 1) must not send `course_skip`.**
+- Test Home → Lesson 1 → Letters → five edge letters, plus a direct campaign landing on Lesson 2.
+
+**Implementation — completion (every drill family)**
+- Send `training_session_complete` through **one** helper in `analytics.ts`. Completion means the attempt was **graded**, not that it was saved and not that every answer was correct.
+  - Notation / flash / memorization: graded submit of a started session.
+  - Tracing: `src/ui/tracing-renderer.ts` must call the same helper when it grades a **valid** submission (edge and corner). Today it only displays the result. Invalid (ungradable) submission: no complete. Cancelled drill: no complete. A retry that is graded again counts as a new complete (one event per qualifying attempt).
+  - Smart cube: existing session-end complete, via the same helper.
+- Saving to history is independent. Weekly drill completers and `activated_learner` use the graded complete event, including tracing.
+- Add `account_state` (`guest` / `signed_in`) and `drill_family` (`notation` | `memorization` | `tracing` | `smart_cube`) to `training_session_start` and `training_session_complete`.
+
+**Implementation — first-time activation**
+- On the first qualifying `training_session_complete` for this identity, also send `activated_learner` with `drill_type` and `days_since_first_visit`. Guard so it fires once per identity (localStorage for guests, and a server flag once signed in so a second browser does not double-count a signed-in learner).
 - Mark `activated_learner` and `training_session_complete` as GA4 key events.
+- Add `first_blind_solve_report` on an explicit learner action (for example a control on Lesson 9 / 10). Do not infer it from drills.
 
 **Acceptance criteria**
-- A new browser that completes a drill sends `activated_learner` once; later completions in the same browser do not send it again.
-- Onboarding start, completion and skip each send their event once per action.
+- Home → Lesson 1 → Letters → five edge letters sends `course_start` (once), the expected `lesson_view`s, `training_session_start` / `training_session_complete` for the edge drill, and `activated_learner` on that first complete if it is the identity’s first.
+- A direct campaign landing on Lesson 2 sends `lesson_view` and does **not** send `course_skip`.
+- First-ever graded edge trace and first-ever graded corner trace each send `training_session_complete` (and `activated_learner` only on the first of them per identity).
+- An invalid tracing submission and a cancelled drill send no complete. A graded retry sends exactly one additional complete.
+- A new identity that completes a drill sends `activated_learner` once; later completions for that identity do not.
 
 ### AN-10: Capture first-touch attribution and store it on the account (P0 Pre-Launch)
 
-**Files:** new `src/services/attribution.ts`; entry points `src/app.ts`, `src/ui/lesson.ts`, `src/auth-pages.ts`, `src/onboarding/onboarding-app.ts`, and the new static analytics script from AN-1; `src/services/api-client.ts`; `backend/src/models/user.py`, `backend/src/core/auth.py`, `backend/src/api/routes/users.py`, `backend/src/schemas/user.py`; new Alembic migration `backend/alembic/versions/006_add_user_attribution.py` (revises `005`).
+**Files:** new `src/services/attribution.ts`; entry points `src/app.ts`, `src/ui/lesson.ts`, `src/auth-pages.ts`, and the new static analytics script from AN-1; `src/services/api-client.ts`; `backend/src/models/user.py`, `backend/src/core/auth.py`, `backend/src/api/routes/users.py`, `backend/src/schemas/user.py`; new Alembic migration `backend/alembic/versions/006_add_user_attribution.py` (revises `005`).
+
+Keeping query parameters in the **browser URL** (AN-6) does not mean every value belongs in GA4, account storage, or an affiliate sub-ID. Follow [Google Analytics PII guidance](https://support.google.com/analytics/answer/6366371?hl=en).
 
 **Implementation**
-1. **Client capture.** On the first page load in a browser, if localStorage has no `bld_first_touch`, save:
-   `{ utm_source, utm_medium, utm_campaign, utm_content, utm_term, referrer: document.referrer, landing_path: location.pathname, ts }`.
-   Run this **before** `router.init()` rewrites the URL. If there are no UTMs, still save referrer and landing path (source stays empty, which reads as direct/organic). Never overwrite an existing first touch.
-2. **Events.** Attach `first_utm_source` and `first_utm_campaign` to `sign_up` (AN-4) and later to revenue events.
-3. **Backend.** Add nullable columns to `users`: `first_utm_source`, `first_utm_medium`, `first_utm_campaign`, `first_utm_content`, `first_referrer`, `first_landing_path`, `first_touch_at`.
-4. **Save once.** Add `PUT /api/v1/users/me/attribution` (authenticated). The frontend calls it after sign-in with the stored first touch. The endpoint writes the values only if `first_utm_source` and `first_landing_path` are both still empty, so later devices or visits cannot overwrite the first touch. Validate lengths (for example 100 characters per UTM field, 500 for referrer) and strip control characters.
-5. Update `public/privacy.html` to say that campaign source and landing page are stored with an account.
+1. **Campaign-field allowlist (client and server).** Persist and forward only:
+   `utm_source`, `utm_medium`, `utm_campaign`, `utm_content`, `utm_term`.
+   Validate: max 100 characters, charset `[A-Za-z0-9._~-]`, strip control characters. Drop unknown keys. Never copy `email`, `token`, `code`, `state`, `password`, or other query values into telemetry, `users`, leads, or sub-IDs.
+2. **Sanitize URLs and referrers.** For `page_location`, `page_path`, `first_landing_path`, and `first_referrer`: origin + pathname only. Strip query strings and fragments. If a referrer host is this site, store path only. Drop the referrer if it still looks like an identifier (contains `@` or a JWT-shaped token).
+3. **Guest capture.** On the first page load in a **guest** session, if there is no unclaimed guest first-touch, save the allowlisted fields plus sanitized referrer, landing path, and `ts`. Run this **before** `router.init()` rewrites the URL. If there are no UTMs, still save referrer and landing path (source stays empty → direct/organic). Never overwrite an existing **unclaimed** guest first touch during that guest session.
+4. **Claiming on shared devices.**
+   - A guest record is **claimed** only when a **new** account is created in that session (or `sign_up` for a user whose attribution columns are still empty **and** this browser has an unclaimed guest record from the same session). After a successful claim, **clear** the guest record so learner B cannot inherit learner A’s campaign.
+   - Logout and account switch: clear any **unclaimed** guest record that was already claimed, and do not attach the previous user’s first touch to the next user. The next guest landing may start a new guest first-touch.
+   - **Existing accounts with empty attribution:** do **not** backfill from a later guest visit on a shared browser. Leave empty (unknown).
+   - First write on the server is **atomic**: `UPDATE users SET … WHERE id = :id AND first_landing_path IS NULL` (and equivalently empty `first_utm_source`) returning the row. Concurrent claims: exactly one write wins.
+5. **Events.** Attach allowlisted `first_utm_source` and `first_utm_campaign` to `sign_up` (AN-4) and later to revenue events. Affiliate sub-IDs (AF-3) use the same allowlist.
+6. **Backend columns** (nullable): `first_utm_source`, `first_utm_medium`, `first_utm_campaign`, `first_utm_content`, `first_referrer` (sanitized), `first_landing_path`, `first_touch_at`.
+7. **Save once.** `PUT /api/v1/users/me/attribution` (authenticated) applies the atomic write above.
+8. Update `public/privacy.html`: campaign source and landing **path** (not raw URLs with query strings) may be stored with an account.
+9. **Migration tests** run on a **disposable** database in CI (`alembic upgrade head` and `alembic downgrade -1`). Do **not** make rollback of production attribution data part of launch verification.
 
 **Acceptance criteria**
-- Visiting `/intro.html?utm_source=reddit&utm_medium=social&utm_campaign=launch-2027-01` stores those values in `bld_first_touch`; a later visit with different UTMs does not change them.
-- A new account created after that visit gets the values on its `users` row, and `sign_up` carries `first_utm_source=reddit`.
+- Visiting `/intro.html?utm_source=reddit&utm_medium=social&utm_campaign=launch-2027-01` stores those allowlisted values as guest first touch; a later visit with different UTMs does not change them in the same guest session.
+- A URL that also has `email=` or `token=` still stores only allowlisted UTMs. GA4 `page_location` / referrer and the `users` row contain no email or token.
+- A new account created in that guest session gets those values; `sign_up` carries `first_utm_source=reddit`. After claim, a second account created in the same browser does **not** receive the first learner’s campaign.
+- Two competing first writes for one account: exactly one set of values persists.
+- An existing account with empty attribution that later signs in on a browser with a guest record is **not** backfilled.
 - A second call to the attribution endpoint does not overwrite stored values.
-- `alembic upgrade head` and `alembic downgrade -1` both succeed.
+- Migration upgrade/downgrade succeeds on a disposable database in CI.
 
 ---
 
@@ -335,9 +388,13 @@ Suggested order inside P0: AN-1 … AN-7 and SEO-1 … SEO-6 first (they fix bro
 
 ### SEO-7: Search engine setup (P0 Pre-Launch, configuration only)
 
+This is **in the P0 gate**. Record configuration evidence (date, operator, screenshot or console note) in the campaign tracker; it is not a code change.
+
 - Confirm the sitemap is submitted in Google Search Console and check coverage for the lesson pages.
 - Import the Search Console property into Bing Webmaster Tools.
 - Link Search Console to GA4.
+
+**Acceptance criteria:** those three actions are done and the evidence is filed. If a property cannot be created yet (missing access), record the blocker under open decision 8; SEO-7 then stays open and P0 is not closed.
 
 ---
 
@@ -348,19 +405,21 @@ Suggested order inside P0: AN-1 … AN-7 and SEO-1 … SEO-6 first (they fix bro
 **Files:** new form component (for example `src/ui/lead-capture.ts`), placements in `public/index.html` (below the course map), `public/guides/speffz-notation.html`, and lesson pages; `src/services/api-client.ts`; new backend route `backend/src/api/routes/leads.py`, model `backend/src/models/lead.py`, schema, repository; Alembic migration; `backend/src/main.py` (register router); `public/privacy.html`.
 
 **Implementation**
-- Offer: "Get the printable Speffz sheet + 7-day path to your first blind solve." Deliver the sheet right away (link to `/guides/speffz-notation.html`, which already has a print button) and send the plan by email if an email provider is configured.
-- Fields: email, optional experience level, hidden first-touch fields (AN-10), and an **unchecked** consent checkbox: "Email me the plan and occasional practice tips. Unsubscribe anytime." Store `consent_at` and the consent text version.
-- Backend: `leads` table with `id`, `email` (unique, lowercased), `consent_at`, `consent_version`, `source_page`, `first_utm_source`, `first_utm_medium`, `first_utm_campaign`, `first_landing_path`, `created_at`, `unsubscribed_at`. `POST /api/v1/leads` is public; rate-limit it (nginx/edge `limit_req` or app level), validate email format, and return the same success response for an existing email so the endpoint does not reveal who is subscribed.
-- Export: an admin-only CSV export (script or protected endpoint) for the newsletter tool.
-- Unsubscribe link in every email.
+- Offer: "Get the printable Speffz sheet + 7-day path to your first blind solve." **Do not show the offer** unless the 7-day plan will actually be delivered: either a working email provider is configured (verified with a staging send) **or** the full plan is rendered immediately on the confirmation page (static HTML is enough). Recommended: both — show the plan on the confirmation page **and** email it when the provider is up.
+- Deliver the Speffz sheet right away (link to `/guides/speffz-notation.html`, which already has a print button).
+- Fields: email, optional experience level, hidden first-touch fields (AN-10 allowlist only), and an **unchecked** consent checkbox: "Email me the plan and occasional practice tips. Unsubscribe anytime." Store `consent_at` and the consent text version.
+- Backend: `leads` table with `id`, `email` (unique, lowercased), `consent_at`, `consent_version`, `source_page`, `first_utm_source`, `first_utm_medium`, `first_utm_campaign`, `first_landing_path`, `created_at`, `unsubscribed_at`. `POST /api/v1/leads` is public; rate-limit it (nginx/edge `limit_req` or app level), validate email format, and return the same success response for an existing email so the endpoint does not reveal who is subscribed. Do not send a second marketing email on duplicate submit.
+- Export: an admin-only CSV export (script or protected endpoint) for the newsletter tool. **Exclude** rows with `unsubscribed_at` set.
+- Unsubscribe link in every email; honour it before the next send and in the export.
 - GA4: `lead_submit` with `placement`, `source_page`, `first_utm_source`, `first_utm_campaign`. Never send the email address to GA4. Mark `lead_submit` as a key event.
 - Update the privacy page: what is stored, why, how to unsubscribe or delete.
 
 **Acceptance criteria**
-- Submitting a valid email with consent stores one `leads` row with consent time and first-touch fields, shows the Speffz sheet link, and sends one `lead_submit`.
+- Submitting a valid email with consent stores one `leads` row with consent time and first-touch fields, shows the Speffz sheet link, **shows or emails the 7-day plan**, and sends one `lead_submit`.
+- If email delivery fails, the confirmation page still contains the 7-day plan, and the failure is logged; the learner is not told the plan was emailed.
 - Submitting without the consent box checked is rejected with a clear message.
-- Invalid emails are rejected; repeated submissions of the same email do not create duplicates.
-- The CSV export contains the stored leads.
+- Invalid emails are rejected; repeated submissions of the same email do not create duplicates and do not send another marketing email.
+- The marketing CSV export contains subscribed leads only (unsubscribed addresses are suppressed).
 
 ### SP-1: Social proof on the homepage (P1 Launch & Revenue v1)
 
@@ -469,17 +528,23 @@ Affiliate commissions in cubing are small (Cubezz lists tiers from 1% base up to
 
 **Implementation**
 - Client: `pricing_view` (`placement`, `plan_shown`), `upgrade_click` or buy click (`plan_id`, `placement`), `begin_checkout` (`currency`, `value`, `items[]`, `plan_id`, `billing_period: one_time`), `add_payment_info` where the provider exposes it.
-- **Server:** the payment provider webhook sends `purchase` to GA4 through the Measurement Protocol with `transaction_id`, `currency`, `value`, `items[]`, `plan_id`, `billing_period`, `first_utm_source`, `first_utm_campaign`. Pass the GA4 `client_id` and first-touch data into the checkout session metadata so the webhook can attribute the purchase. `refund` is sent from the refund webhook.
-- Webhook handlers verify the provider signature and are idempotent on `provider_txn_id`.
+- **Server:** the payment provider webhook sends `purchase` to GA4 through the Measurement Protocol with `transaction_id` (provider transaction id), `currency`, `value`, `items[]`, `plan_id`, `billing_period`, `first_utm_source`, `first_utm_campaign`. Pass the GA4 `client_id` and first-touch data into the checkout session metadata so the webhook can attribute the purchase.
+- **Separate order identity from webhook idempotency.** A transaction can have one purchase and several **partial** refunds. Do not deduplicate all analytics events solely by transaction ID (that would drop legitimate refunds).
+  - Orders are unique on `(provider, provider_txn_id)`.
+  - Webhook **deliveries** are unique on `(provider, provider_event_id)`: persist each delivery, skip if that event id was already processed.
+  - Each refund is its own row, unique on `(provider, provider_refund_id)`, with `amount_usd` and a `refund` Measurement Protocol event (`transaction_id` = original purchase, `value` = this refund, `refund_id` = provider refund id).
+- Webhook handlers verify the provider signature.
 - Mark `purchase` as a key event.
 
 **Backend tables**
-- `orders`: `id`, `user_id` (nullable), `email`, `provider`, `provider_txn_id` (unique), `amount_usd`, `currency`, `status`, `plan_id`, `first_utm_source`, `first_utm_campaign`, `created_at`, `refunded_at`.
+- `orders`: `id`, `user_id` (nullable), `email`, `provider`, `provider_txn_id` (unique per provider), `amount_usd`, `currency`, `status`, `plan_id`, `first_utm_source`, `first_utm_campaign`, `created_at`.
+- `refunds`: `id`, `order_id`, `provider`, `provider_refund_id` (unique per provider), `amount_usd`, `currency`, `created_at`.
+- `webhook_events`: `id`, `provider`, `provider_event_id` (unique per provider), `type`, `processed_at`.
 
 **Acceptance criteria**
-- A test purchase produces exactly one `purchase` in GA4 even if the buyer closes the tab before the success page.
-- Replayed webhooks do not create duplicate orders or duplicate `purchase` events.
-- A test refund sends `refund` with the same `transaction_id`.
+- A test purchase produces exactly one `orders` row and one `purchase` in GA4 even if the buyer closes the tab before the success page.
+- One purchase plus two **distinct** partial refunds stores two `refunds` rows; GA4 shows one `purchase` and two `refund` events; net amount (`order.amount_usd` − sum of refunds) reconciles with the provider.
+- Replaying the purchase webhook and each refund webhook does not create duplicate rows or duplicate analytics events.
 
 ### 7.3 Phase 3: Pro tier (P2 Growth & Revenue v2)
 
@@ -501,7 +566,7 @@ Build Pro only if enough engaged learners join the waitlist. Set the threshold w
 
 ### 7.4 Revenue reporting
 
-Use the campaign tracker columns and formulas from the tracking plan: revenue = paid + subscription + affiliate + other − refunds; CAC = spend ÷ paying customers; cost per activated learner = spend ÷ activated learners; ROAS = revenue ÷ spend; affiliate EPC = affiliate revenue ÷ affiliate clicks. Affiliate revenue is estimated at click time and replaced with actual commissions by sub-ID when partner statements arrive.
+Use the campaign tracker columns and formulas from the tracking plan: revenue = paid + subscription + affiliate + other − refunds; CAC = spend ÷ paying customers; cost per first-time activation = spend ÷ `activated_learner` count; cost per weekly returning learner as the learning CAC analogue; ROAS = revenue ÷ spend; affiliate EPC = affiliate revenue ÷ affiliate clicks. Affiliate revenue is estimated at click time and replaced with actual commissions by sub-ID when partner statements arrive.
 
 If paid ads run later, import GA4 key events (`purchase`, `sign_up`, `training_session_complete`, `affiliate_click`) into Google Ads.
 
@@ -511,44 +576,55 @@ If paid ads run later, import GA4 key events (`purchase`, `sign_up`, `training_s
 
 | Event | Phase | Trigger | Key parameters |
 |---|---|---|---|
-| `page_view` | P0 | Every page load, including static pages in AN-1, and SPA route changes | `page_path`, `page_title`, `page_location` |
+| `page_view` | P0 | Every static page (AN-1) and each **resolved** SPA route (router-owned; AN-3) | `page_path`, `page_title`, `page_location` (path only) |
 | `sign_up` | P0 | New account (email or first Google sign-in) | `method`, `had_guest_sessions`, `first_utm_source`, `first_utm_campaign` |
 | `user_sign_in` | P0 | Returning login only | `method` |
 | `cta_click` | P0 | Primary CTA click | `cta_id`, `placement`, `destination` |
-| `onboarding_start` / `onboarding_complete` / `onboarding_skip` | P0 | Onboarding flow | `trigger`; `screens_viewed`, `duration_s`; `screen_index` |
-| `activated_learner` | P0 | First completed drill in this browser | `drill_type`, `days_since_first_visit` |
+| `course_start` | P0 | First Lesson 1 view for this identity | `trigger`: `home_cta` \| `course_map` \| `direct` |
+| `course_skip` | P0 | Explicit skip control only (not a deep-link landing) | `screen` or `lesson` |
+| `activated_learner` | P0 | First qualifying `training_session_complete` per identity | `drill_type`, `days_since_first_visit` |
+| `training_session_complete` | P0 | Graded attempt, including tracing | `drill_type`, `drill_family`, `account_state` |
+| `first_blind_solve_report` | P0 | Learner self-reports a first blind solve | `placement` |
 | `lead_submit` | P1 | Email capture or waitlist success | `placement`, `source_page`, `first_utm_source`, `first_utm_campaign` |
 | `affiliate_click` | P1 | Affiliate link click | `partner`, `partner_program`, `placement`, `page_path`, `product_id`, `affiliate_sub_id`, `first_utm_source`, `first_utm_campaign` |
 | `pricing_view` | P2 | Pricing or product page view | `placement`, `plan_shown` |
 | `upgrade_click` | P2 | Buy, upgrade or waitlist CTA | `plan_id`, `placement` |
 | `begin_checkout` / `add_payment_info` | P2 | Checkout started / payment details submitted | `currency`, `value`, `items[]`, `plan_id`, `billing_period` |
-| `purchase` / `refund` | P2 | Payment or refund webhook (server) | `transaction_id`, `currency`, `value`, `items[]`, `first_utm_source`, `first_utm_campaign` |
+| `purchase` | P2 | Payment webhook (server), once per order | `transaction_id`, `currency`, `value`, `items[]`, `first_utm_source`, `first_utm_campaign` |
+| `refund` | P2 | Each refund webhook (server), once per `refund_id` | `transaction_id`, `refund_id`, `currency`, `value` |
 | `subscription_start` / `subscription_renew` / `subscription_cancel` | P2 | Subscription webhooks (server) | `plan_id`, `billing_period`, `value`, `currency` |
 
-Keep all existing event names unchanged so historical data stays comparable. Never send emails, names or free text to GA4.
+Keep existing drill event **names** (`training_session_start`, `training_session_complete`, …) so historical data stays comparable. Do not attach unused `onboarding_*` overlay events to the P0 gate. Never send emails, names, tokens or raw query strings to GA4.
 
 ---
 
 ## 9. Verification and QA checklist
 
-### 9.1 Automated
+### 9.1 Automated (CI / disposable database)
 - `npm test` passes, including `src/tests/course-pages.test.ts`. Extend it to check: raster `og:image` on every page, no `index.html?route=` links, unique titles, sitemap contains no SPA routes other than `/`.
-- Unit tests for `router.init()` query preservation (AN-6), first-touch capture (AN-10), and sub-ID building (AF-3).
-- Backend tests for the attribution endpoint (write-once) and leads endpoint (consent required, duplicates).
+- Unit tests for `router.init()` query preservation (AN-6), first-touch allowlist and claim rules (AN-10), and sub-ID building (AF-3).
+- Backend tests for the attribution endpoint (atomic write-once, no backfill of existing empty accounts, two competing writes) and leads endpoint (consent required, duplicates, unsubscribed excluded from export).
+- Alembic `upgrade head` and `downgrade -1` on a **disposable** database only. Not part of production launch verification.
 - `npm run test:e2e` passes. Suggested new Playwright specs in `tests/e2e/`:
-  - `analytics.spec.ts`: stub `window.gtag` (or read `window.dataLayer`) and assert one `page_view` per static page and per SPA route change.
-  - `utm-route.spec.ts`: open `/index.html?route=/drill&utm_source=test&utm_medium=qa&utm_campaign=tracking-check` and assert the final URL keeps the UTMs.
+  - `analytics.spec.ts`: stub `window.gtag` (or read `window.dataLayer`) and assert one `page_view` per static page and per resolved SPA route.
+  - `utm-route.spec.ts`: open `/index.html?route=/drill&utm_source=test&drill=EDGE_NOTATION_DRILL&lesson=2&count=5` and assert exactly one `/drill` `page_view`, retained campaign data, and five preselected edge questions. Also assert that an extra `email=` query param does not appear in telemetry.
   - `seo-status.spec.ts`: use `request.get()` to assert 404 for unknown paths and 200 for SPA routes.
   - `homepage-course-map.spec.ts`: the 10 lessons appear below the hero and link to Lesson 1 first.
+  - `course-path.spec.ts`: Home → Lesson 1 → Letters → five edge letters; direct Lesson 2 landing is not a skip.
+  - `tracing-complete.spec.ts`: graded edge and corner trace send complete; invalid and cancel do not.
 
 ### 9.2 Manual, on production after deploy
+Keep these checks on production. Do not run migration downgrades against production.
+
 1. **GA4 DebugView** (append `?debug_mode=1` or use the GA Debugger extension):
    - `/intro.html?utm_source=test&utm_medium=qa&utm_campaign=tracking-check&debug_mode=1` → one `page_view`, session source `test`.
    - `/features.html`, `/tutorials.html`, `/privacy.html`, `/guides/progress-tracking.html`, `/guides/speffz-notation.html` → one `page_view` each.
    - `/` → one `page_view`, and one `gtag/js` request in the Network tab.
    - Navigate `/` → `/drill` → `/stats` → back → forward → one `page_view` per step.
-   - New email account → `sign_up`; returning login → `user_sign_in`; `user_id` is the full UID.
-2. **UTM preservation:** `/index.html?route=/drill&utm_source=test&utm_medium=qa&utm_campaign=tracking-check` ends with the UTMs in the URL.
+   - Legacy URL in AN-3/AN-6: exactly one `/drill` view.
+   - New email account → `sign_up`; returning login → `user_sign_in`.
+   - **User-ID:** if AN-5 is enabled, `user_id` equals the live opaque UID (lesson-page restore, account switch, logout clears). If disabled, confirm no `user_id` is sent.
+2. **UTM preservation:** `/index.html?route=/drill&utm_source=test&utm_medium=qa&utm_campaign=tracking-check` ends with the UTMs in the URL; telemetry has allowlisted fields only.
 3. **Share previews:** paste `https://blindfoldcubing.com/`, `/intro.html` and `/guides/speffz-notation.html` into opengraph.xyz or the Facebook Sharing Debugger, and into Discord or Slack. Each shows the 1200×630 raster image and the new title.
 4. **HTTP status checks:**
    ```bash
@@ -560,21 +636,33 @@ Keep all existing event names unchanged so historical data stays comparable. Nev
    ```
    Use `GET`, not `HEAD`: the edge returns 404 to `HEAD` requests for some static files.
 5. **Homepage:** course map visible below the hero on desktop and mobile; no "Start with lesson 2" text.
-6. **Search Console:** resubmit the sitemap; inspect `/` and `/intro.html`.
-7. **Revenue (when live):** click each affiliate link and check `affiliate_click` and the sub-ID in the outbound URL; run a test-mode purchase and refund and check `orders`, `purchase` and `refund`.
+6. **Search Console / Bing / GA4 link (SEO-7):** file evidence that the sitemap is submitted, Bing imported the property, and Search Console is linked to GA4.
+7. **Revenue (when live):** click each affiliate link and check `affiliate_click` and the sub-ID in the outbound URL; run a test-mode purchase and two partial refunds plus replays (DP-2).
 
-### 9.3 P0 launch gate
-All of AN-1 … AN-10 and SEO-1 … SEO-6 pass on production, a baseline period is recorded, and every planned campaign link uses clean paths with convention-compliant UTMs.
+### 9.3 P0 launch gate (broad campaign)
+All of AN-1 … AN-10 and SEO-1 … **SEO-7** pass on production (SEO-7 as recorded configuration evidence). Every planned **broad** campaign link uses clean paths with convention-compliant UTMs. The 2–4 week baseline **start date** is recorded; it is not a gate on the tagged pilot in §1.
+
+Migration rollback is **not** in this gate.
+
+### 9.4 Learner readiness (release candidate, before a broader campaign)
+
+Proposed regression checks for the **current** build. Earlier signed-in review used simulated accounts; the application has changed since then. Verify on the release candidate. The tagged 20–50 pilot in §1 may start after this list passes; it does not wait for the 2–4 week baseline.
+
+- [ ] A first-time guest can finish the first guided exercise on desktop and a narrow phone without external help or a smart cube.
+- [ ] A weak attempt leads to useful review and a strong one offers progression. Verify both outcomes with a new sticker.
+- [ ] A returning learner can resume the right lesson. Switching accounts clears the previous learner’s history and progress from view.
+- [ ] A failed save or history request gives a recovery action. Learners can report confusing instructions from the relevant lesson.
+- [ ] The campaign dashboard distinguishes starting a drill, completing it, returning on another day, and reporting a first blind solve.
 
 ---
 
 ## 10. Open decisions for Gadi
 
-1. Primary goal for the first campaign: learners completing Lesson 9, drill usage, or sign-ups?
+1. Primary goal for the first **broad** campaign: weekly returning learners, Lesson 9 completion, or sign-ups? (Learning metric default: weekly returning learners; first-time activation is acquisition.)
 2. Budget for paid channels or creator sponsorships?
 3. Which affiliate programs to join (Cubezz application; ask SpeedCubeShop and TheCubicle), and which regions to target?
 4. Email provider for the lead magnet and newsletter.
 5. Payment provider for the digital product (merchant of record such as Paddle or Lemon Squeezy, or Stripe).
-6. Whether to send the full Firebase UID as GA4 `user_id` or stop sending `user_id` (AN-5).
+6. Whether to send the full Firebase UID as GA4 `user_id` or stop sending `user_id` (AN-5). Until this is decided, implement the enabled branch and keep the disabled tests ready. Record the choice in `public/privacy.html` and §9.2 before launch.
 7. Whether to make a new beginner-oriented share image (SEO-1).
 8. Access to GA4 and Search Console to set baselines.
