@@ -2,9 +2,9 @@
 
 | | |
 |---|---|
-| **Status** | Revised after review (PR #35) |
+| **Status** | Decisions committed 26 Dec 2026 (PR #35); P0 implementation underway |
 | **Prepared** | 26 Dec 2026 (Asia/Jerusalem) |
-| **Revised** | 26 Dec 2026: PR #35 review — every P0/P1/P2 comment below, line numbers re-checked on `main` @ `8b8d3829` |
+| **Revised** | 26 Dec 2026: committed §10 decisions; P0 implementation can start from this revision |
 | **Product** | blindfoldcubing.com: free 10-lesson beginner blindfold (3BLD) course plus drills, Old Pochmann with Speffz letters |
 | **Repo** | `gadisr/memorization_practice`, `main` at `8b8d3829` (file paths and line numbers in this revision were re-read from that commit) |
 | **Inputs** | Marketing research brief and campaign tracking plan (26 Dec 2026), the repo source on `main`, the live site (re-checked 26 Dec 2026), and `gadisr/edge-proxy` (`master`) for production routing |
@@ -177,17 +177,14 @@ Suggested order inside P0: AN-1 … AN-7 and SEO-1 … SEO-6 first (they fix bro
 
 **File:** `src/services/analytics.ts` (`setUserId()`).
 
-**Implementation:** Today `setUserId` always shortens (`userId.substring(0, 8) + '...'`, lines 114–117). Callers: Google/email sign-in and sign-up (`src/services/auth-service.ts` lines 80, 95, 111), `onAuthStateChanged` restore (line 207), logout (lines 151 and 217). Resolve open decision 6 **or** keep both branches testable until it is resolved. Default recommendation (enabled): `window.gtag('set', 'user_id', userId)` with the full opaque Firebase UID. Do not hash or shorten. Do not assume 28 characters. If disabled: delete the `user_id` `gtag('set')` call, record the decision in `public/privacy.html`, and make §9.2 match. Never send email or `displayName`. Record the chosen branch in the campaign tracker before any campaign link is posted.
+**Implementation:** **Committed (§10):** send the full opaque Firebase UID. Today `setUserId` shortens (`userId.substring(0, 8) + '...'`, lines 114–117). Callers: Google/email sign-in and sign-up (`src/services/auth-service.ts` lines 80, 95, 111), `onAuthStateChanged` restore (line 207), logout (lines 151 and 217). Change to `window.gtag('set', 'user_id', userId)` with the full UID. Do not hash or shorten. Do not assume 28 characters. Document in `public/privacy.html` that an opaque account identifier is sent to GA4 (never email or `displayName`). Keep a **disabled-branch regression test** that would fail if `user_id` were omitted, so a future privacy change is explicit; do not ship the disabled path.
 
-**Acceptance criteria (enabled branch)** — §9.2 uses this wording until decision 6 says otherwise
+**Acceptance criteria** (enabled; §9.2 matches)
 - For a signed-in user, the `user_id` sent to GA4 equals `auth.currentUser.uid` exactly (opaque, no `"..."`, no length assumption).
 - Restored sign-in on a lesson page (`/dist/ui/lesson.js` plus `onAuthStateChanged` in `src/auth-pages.ts` / auth UI) sets the same `user_id`.
 - Switching accounts (`identity-changed` / `handleIdentityChange` in `src/app.ts` lines 437–440 and 471+) replaces `user_id` with the new UID.
 - After sign-out, `user_id` is cleared (`null`).
-
-**Acceptance criteria (disabled branch, only if chosen)**
-- No `user_id` is sent on sign-in, restored session, account switch, or SPA load.
-- §9.2 is edited to drop the “full UID” check so it cannot contradict this branch.
+- `public/privacy.html` states that a non-email account id may be sent to Google Analytics.
 
 ### AN-6: Preserve query parameters on `?route=` links and move internal links to clean paths (P0 Pre-Launch)
 
@@ -269,7 +266,7 @@ Suggested order inside P0: AN-1 … AN-7 and SEO-1 … SEO-6 first (they fix bro
   - Guest: `bld_activation` in localStorage `{ sent: true, first_visit_ts, first_complete_ts, client_id }`.
   - On a **successful** AN-10 claim of that guest session, **atomically** copy `sent`, `first_visit_ts`, and `client_id` onto `users` (`activated_at`, `first_visit_at`, `activation_client_id`). Then clear the guest copy. The signed-in complete must **not** emit a second `activated_learner`.
   - If the guest never completed, the first signed-in complete emits `activated_learner` as usual.
-- **Seven-day return stitch.** Completions before and after sign-up belong to `users.id`. When AN-5 User-ID is **enabled**, GA4 User-ID is that Firebase UID after claim. When User-ID is **disabled**, still stitch in the campaign tracker / warehouse from `users.id` and `activation_client_id` plus `sessions.user_id`; do not require GA4 to merge the two browsers.
+- **Seven-day return stitch.** Completions before and after sign-up belong to `users.id`. AN-5 is **enabled**: after claim, GA4 User-ID is the Firebase UID. Still persist `activation_client_id` so warehouse reports can stitch a guest day-1 complete to a day-2 complete on another browser if User-ID is missing on one event.
 - Mark `activated_learner` and `training_session_complete` as GA4 key events.
 - Add `first_blind_solve_report` on an explicit learner action (for example a control on Lesson 9 / 10). Do not infer it from drills.
 
@@ -335,7 +332,7 @@ Keeping query parameters in the **browser URL** (AN-6) does not mean every value
 **Implementation**
 - Point every `og:image` and `twitter:image` at `https://blindfoldcubing.com/og-image.jpg` (absolute URL). Update the JSON-LD `screenshot` too.
 - Add `og:image:width` = `1200`, `og:image:height` = `630`, `og:image:alt`, and `twitter:card` = `summary_large_image` with `twitter:title`, `twitter:description` and `twitter:image` on every indexable page (most lesson pages lack Twitter tags today).
-- Optional improvement: the current image says "Free BLD memory trainer". A beginner-oriented version ("Learn to solve a Rubik's cube blindfolded: free 10-lesson course + practice") would match the positioning better. If a new image is made, give it a new file name so social caches refresh.
+- **Committed (§10):** P0 uses the existing live 1200×630 `/og-image.jpg` on every page. Do not block P0 on a new beginner-focused visual. Revisit a custom image later only if share CTR warrants it; a new file name would then be required so social caches refresh.
 - Add a check to `src/tests/course-pages.test.ts`: every `og:image`/`twitter:image` ends in `.jpg`, `.jpeg` or `.png`, and the referenced file exists in `public/`.
 
 **Acceptance criteria**
@@ -431,7 +428,7 @@ This is **in the P0 gate**. Record configuration evidence (date, operator, scree
 - Import the Search Console property into Bing Webmaster Tools.
 - Link Search Console to GA4.
 
-**Acceptance criteria:** those three actions are done and the evidence is filed. If a property cannot be created yet (missing access), record the blocker under open decision 8; SEO-7 then stays open and P0 is not closed.
+**Acceptance criteria:** Gadi confirms and links GA4 (`G-0S54NJRN55`), Google Search Console, and Bing Webmaster Tools, and files verification evidence in the campaign tracker. SEO-7 stays open until that evidence exists; P0 / §9.3 is not closed without it. This is an operational action, not a code change.
 
 ---
 
@@ -442,7 +439,7 @@ This is **in the P0 gate**. Record configuration evidence (date, operator, scree
 **Files:** new form component (for example `src/ui/lead-capture.ts`), placements in `public/index.html` (below the course map), `public/guides/speffz-notation.html`, and lesson pages; `src/services/api-client.ts`; new backend route `backend/src/api/routes/leads.py`, model `backend/src/models/lead.py`, schema, repository; Alembic migration; `backend/src/main.py` (register router); `public/privacy.html`.
 
 **Implementation**
-- Offer: "Get the printable Speffz sheet + 7-day path to your first blind solve." **Do not show the offer** unless the 7-day plan will actually be delivered: either a working email provider is configured (verified with a staging send) **or** the full plan is rendered immediately on the confirmation page (static HTML is enough). Recommended: both — show the plan on the confirmation page **and** email it when the provider is up.
+- Offer: "Get the printable Speffz sheet + 7-day path to your first blind solve." **Always** render the full 7-day plan on the confirmation page (static HTML is enough) so delivery does not wait on email. **Committed (§10):** keep the mailer behind a thin backend interface (Resend, Brevo free tier, or equivalent). Email the plan when that provider is configured; never block showing the offer on email setup.
 - Deliver the Speffz sheet right away (link to `/guides/speffz-notation.html`, which already has a print button).
 - Fields: email, optional experience level, hidden first-touch fields (AN-10 allowlist only), and an **unchecked** consent checkbox: "Email me the plan and occasional practice tips. Unsubscribe anytime." Store `consent_at` and the consent text version.
 - Backend: `leads` table with `id`, `email` (unique, lowercased), `consent_at`, `consent_version`, `source_page`, `first_utm_source`, `first_utm_medium`, `first_utm_campaign`, `first_landing_path`, `created_at`, `unsubscribed_at`. `POST /api/v1/leads` is public; rate-limit it (nginx/edge `limit_req` or app level), validate email format, and return the same success response for an existing email so the endpoint does not reveal who is subscribed. Do not send a second marketing email on duplicate submit.
@@ -503,7 +500,7 @@ Not code, but part of launch readiness:
 
 ## 7. P1–P2: Phased revenue channels and revenue tracking
 
-Affiliate commissions in cubing are small (Cubezz lists tiers from 1% base up to 5% for top affiliates; Amazon Toys about 3%; SpeedCubeShop and TheCubicle have no confirmed public affiliate rate). So affiliate links are a low-effort first step, and the paid product and Pro tier are where margin comes from. Paid ads should wait until revenue per activated learner is known.
+Affiliate commissions in cubing are small (Cubezz lists tiers from 1% base up to 5% for top affiliates; Amazon Toys about 3%; SpeedCubeShop and TheCubicle have no confirmed public affiliate rate). Affiliate links are a low-effort first step; the paid product and Pro tier are where margin comes from. **Committed (§10):** $0 paid ads for the initial organic + tagged-pilot wave. Revisit small paid tests only after the Phase 2 digital product is live.
 
 ### 7.1 Phase 1: Affiliate links (P1 Launch & Revenue v1)
 
@@ -516,7 +513,7 @@ Affiliate commissions in cubing are small (Cubezz lists tiers from 1% base up to
 - Lesson 10: a short "Optional gear" note next to the smart-cube drill mentions.
 - Disclosure next to each box: "Some links are affiliate links. If you buy through them, we may earn a small commission at no extra cost to you."
 - Links use `rel="sponsored noopener"` and `target="_blank"`.
-- Only link to programs that are confirmed active (apply to Cubezz; ask SpeedCubeShop and TheCubicle).
+- Only link to programs that are confirmed active. **Committed (§10):** apply to Cubezz (global) and reach out to SpeedCubeShop and TheCubicle; target English-speaking cubing regions (US / EU / global).
 
 **Acceptance criteria**
 - The disclosure is visible next to the links without clicking.
@@ -554,7 +551,7 @@ Affiliate commissions in cubing are small (Cubezz lists tiers from 1% base up to
 
 **Implementation**
 - Candidate products: a curated letter-pair image pack, or a printable "First Blind Solve" workbook. Validate demand with the email list (LC-1) before building.
-- Use a hosted checkout from a merchant of record or payment provider (for example Stripe, Paddle or Lemon Squeezy). The provider is an open decision (section 10).
+- **Committed (§10):** hosted checkout via a **merchant of record** (Paddle or Lemon Squeezy) so global VAT / sales tax is handled by the provider. Do not use Stripe as the merchant of record for v1.
 - Delivery: a download link sent by email or shown after payment, tied to the order.
 - Guest checkout is allowed; if the buyer is signed in, attach `user_id`.
 
@@ -605,7 +602,7 @@ Build Pro only if enough engaged learners join the waitlist. Set the threshold w
 
 Use the campaign tracker columns and formulas from the tracking plan: revenue = paid + subscription + affiliate + other − refunds; CAC = spend ÷ paying customers; cost per first-time activation = spend ÷ `activated_learner` count; cost per weekly returning learner as the learning CAC analogue; ROAS = revenue ÷ spend; affiliate EPC = affiliate revenue ÷ affiliate clicks. Affiliate revenue is estimated at click time and replaced with actual commissions by sub-ID when partner statements arrive.
 
-If paid ads run later, import GA4 key events (`purchase`, `sign_up`, `training_session_complete`, `affiliate_click`) into Google Ads.
+If paid ads run after Phase 2, import GA4 key events (`purchase`, `sign_up`, `training_session_complete`, `affiliate_click`) into Google Ads.
 
 ---
 
@@ -660,7 +657,7 @@ Keep these checks on production. Do not run migration downgrades against product
    - Navigate `/` → `/drill` → `/stats` → back → forward → one `page_view` per step.
    - Legacy URL in AN-3/AN-6: exactly one `/drill` view.
    - New email account → `sign_up`; returning login → `user_sign_in`.
-   - **User-ID:** if AN-5 is enabled, `user_id` equals the live opaque UID (lesson-page restore, account switch, logout clears). If disabled, confirm no `user_id` is sent.
+   - **User-ID (AN-5 enabled):** `user_id` equals the live opaque Firebase UID (lesson-page restore, account switch, logout clears).
 2. **UTM preservation:** `/index.html?route=/drill&utm_source=test&utm_medium=qa&utm_campaign=tracking-check` ends with the UTMs in the URL; telemetry has allowlisted fields only.
 3. **Share previews:** paste `https://blindfoldcubing.com/`, `/intro.html` and `/guides/speffz-notation.html` into opengraph.xyz or the Facebook Sharing Debugger, and into Discord or Slack. Each shows the 1200×630 raster image and the new title.
 4. **HTTP status checks:**
@@ -695,13 +692,17 @@ Proposed regression checks for the **current** build (not simulated accounts). `
 
 ---
 
-## 10. Open decisions for Gadi
+## 10. Committed decisions
 
-1. Primary goal for the first **broad** campaign: weekly returning learners, Lesson 9 completion, or sign-ups? (Learning metric default: weekly returning learners; first-time activation is acquisition.)
-2. Budget for paid channels or creator sponsorships?
-3. Which affiliate programs to join (Cubezz application; ask SpeedCubeShop and TheCubicle), and which regions to target?
-4. Email provider for the lead magnet and newsletter.
-5. Payment provider for the digital product (merchant of record such as Paddle or Lemon Squeezy, or Stripe).
-6. Whether to send the full Firebase UID as GA4 `user_id` or stop sending `user_id` (AN-5). Until this is decided, implement the enabled branch and keep the disabled tests ready. Record the choice in `public/privacy.html` and §9.2 before launch.
-7. Whether to make a new beginner-oriented share image (SEO-1).
-8. Access to GA4 and Search Console to set baselines.
+Locked in 26 Dec 2026 (Gadi). P0 implementation proceeds from these choices.
+
+| # | Topic | Decision |
+|---|---|---|
+| 1 | Primary broad-campaign goal | **Weekly returning learners** (primary learning metric, §1). First-time activation (`activated_learner`) is tracked separately as acquisition. |
+| 2 | Paid / sponsorship budget | **$0 paid ads** for the initial organic + tagged-pilot wave. Revisit small paid tests only after the Phase 2 digital product is live. |
+| 3 | Affiliates and regions | Apply to **Cubezz (global)** and reach out to **SpeedCubeShop** and **TheCubicle**. Target English-speaking cubing regions (US / EU / global). |
+| 4 | Email provider (LC-1) | Keep the mailer behind a **thin backend interface** (e.g. Resend or Brevo free tier). **Always** deliver the 7-day plan on the confirmation page so launch is not blocked on email setup. |
+| 5 | Payment provider (DP-1 / DP-2) | **Merchant of record** (Paddle or Lemon Squeezy) so global VAT / sales tax is handled automatically. |
+| 6 | GA4 `user_id` (AN-5) | **Enabled:** send the full Firebase UID as GA4 `user_id`. Document in `public/privacy.html`. Keep a disabled-branch regression test ready; do not ship the disabled path. |
+| 7 | Share image (SEO-1) | P0 uses the existing live 1200×630 `/og-image.jpg` on every page. Revisit a custom beginner-focused visual later if share CTR warrants it. |
+| 8 | GA4 and Search Console (SEO-7) | **Operational:** Gadi confirms and links GA4 (`G-0S54NJRN55`), Google Search Console, and Bing Webmaster Tools, and files verification evidence before the broad-launch gate (§9.3). |
