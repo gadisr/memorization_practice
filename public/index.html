@@ -564,11 +564,30 @@
         </div>
 
         <p id="notation-short-milestone" class="hidden">4 of 5 is a good first milestone. Pick one reversed sticker from the results and explain why the other side is a different letter. Nothing is locked if you want to continue.</p>
+        <div id="notation-recommendation" class="hidden mb-4">
+          <p id="notation-recommendation-text" class="text-text-dark-primary"></p>
+          <button id="notation-primary-action" class="btn btn-primary mt-3" type="button">Continue</button>
+        </div>
+        <div id="notation-review-panel" class="hidden mb-4 rounded-lg border border-white/10 p-4">
+          <p id="notation-review-prompt"></p>
+          <div id="notation-review-squares" class="my-3 flex gap-3"></div>
+          <p id="notation-review-side" class="text-sm text-text-dark-secondary"></p>
+          <button id="notation-review-reveal" class="btn btn-secondary mt-3" type="button">Show the letter</button>
+          <p id="notation-review-answer" class="hidden mt-3"></p>
+          <div id="notation-transfer" class="hidden mt-4">
+            <p id="notation-transfer-prompt">Now name a different edge. This question is not saved.</p>
+            <div id="notation-transfer-squares" class="my-3 flex gap-3"></div>
+            <input id="notation-transfer-input" class="input-field" maxlength="1" placeholder="?" autocomplete="off" />
+            <button id="notation-transfer-submit" class="btn btn-secondary mt-3" type="button">Check this edge</button>
+            <p id="notation-transfer-result" class="hidden mt-3"></p>
+          </div>
+        </div>
         <button id="save-notation-btn" class="btn btn-primary">Save & Continue</button>
         <button id="discard-notation-btn" class="btn btn-text">Discard</button>
         <div id="notation-lesson-actions" class="hidden">
           <a id="notation-continue-btn" class="btn btn-primary" href="/lettering-system.html">Continue</a>
           <button id="notation-retry-btn" class="btn btn-secondary" type="button">Retry mistakes</button>
+          <a id="notation-review-link" class="btn btn-text hidden" href="/lettering-system.html">Review the example</a>
           <a id="notation-back-lesson-btn" class="btn btn-text" href="/lettering-system.html">Back to lesson</a>
           <button id="notation-view-stats-btn" class="btn btn-text" type="button">View statistics</button>
         </div>
@@ -580,6 +599,14 @@
       <div id="stats-registration-prompt-container" class="hidden mb-6"></div>
       <div id="stats-loading" class="hidden rounded-xl border border-white/10 bg-[#161d2b] p-8 text-center">
         <p class="text-base text-gray-300">Loading history…</p>
+      </div>
+      <div id="stats-solve-error" class="hidden mb-4 rounded-xl border border-white/10 bg-[#161d2b] p-4">
+        <p class="text-white">Solve and pair history could not be loaded.</p>
+        <button type="button" id="stats-solve-retry" class="btn btn-secondary mt-3">Retry</button>
+      </div>
+      <div id="stats-notation-error" class="hidden mb-4 rounded-xl border border-white/10 bg-[#161d2b] p-4">
+        <p class="text-white">Notation history could not be loaded.</p>
+        <button type="button" id="stats-notation-retry" class="btn btn-secondary mt-3">Retry</button>
       </div>
       <div id="stats-empty-state" class="hidden rounded-xl border border-white/10 bg-[#161d2b] p-8 text-center">
         <h1 class="text-3xl font-bold text-white">No training sessions yet</h1>
@@ -858,18 +885,6 @@
                 <span class="material-symbols-outlined text-primary" style="font-variation-settings: 'FILL' 1;">person</span>
                 <p class="text-primary text-sm font-medium leading-normal">Profile</p>
               </a>
-              <a id="settings-nav-preferences" class="flex items-center gap-3 px-3 py-2 rounded-lg text-text-dark-primary hover:bg-primary/10 transition-colors" href="#">
-                <span class="material-symbols-outlined">tune</span>
-                <p class="text-sm font-medium leading-normal">Preferences</p>
-              </a>
-              <a id="settings-nav-customization" class="flex items-center gap-3 px-3 py-2 rounded-lg text-text-dark-primary hover:bg-primary/10 transition-colors" href="#">
-                <span class="material-symbols-outlined">shapes</span>
-                <p class="text-sm font-medium leading-normal">Drill Customization</p>
-              </a>
-              <a id="settings-nav-accessibility" class="flex items-center gap-3 px-3 py-2 rounded-lg text-text-dark-primary hover:bg-primary/10 transition-colors" href="#">
-                <span class="material-symbols-outlined">accessibility_new</span>
-                <p class="text-sm font-medium leading-normal">Accessibility</p>
-              </a>
             </nav>
           </div>
           <div class="flex flex-col gap-1">
@@ -886,63 +901,21 @@
           <!-- Page Heading -->
           <div class="mb-10">
             <h1 class="text-text-dark-primary text-4xl font-bold leading-tight tracking-[-0.033em]">Profile</h1>
-            <p class="text-text-dark-secondary text-base font-normal leading-normal mt-2">Manage your account information and preferences.</p>
+            <p class="text-text-dark-secondary text-base font-normal leading-normal mt-2">Your signed-in name and email.</p>
           </div>
-          <!-- Account Information Section -->
           <section class="mb-10">
             <h3 class="text-text-dark-primary text-lg font-bold leading-tight tracking-[-0.015em] pb-4 border-b border-border-dark">Account Information</h3>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-6 pt-6">
-              <label class="flex flex-col">
-                <p class="text-text-dark-primary text-base font-medium leading-normal pb-2">Username</p>
-                <input id="settings-username" class="form-input flex w-full min-w-0 flex-1 resize-none overflow-hidden rounded-lg bg-[#161d2b] text-text-dark-primary focus:outline-0 focus:ring-2 focus:ring-primary border border-white/10 h-12 placeholder:text-text-dark-secondary px-4 py-2 text-base font-normal leading-normal" value=""/>
-              </label>
-              <label class="flex flex-col">
-                <p class="text-text-dark-primary text-base font-medium leading-normal pb-2">Email Address</p>
-                <input id="settings-email" class="form-input flex w-full min-w-0 flex-1 resize-none overflow-hidden rounded-lg bg-[#161d2b] text-text-dark-primary focus:outline-0 focus:ring-2 focus:ring-primary border border-white/10 h-12 placeholder:text-text-dark-secondary px-4 py-2 text-base font-normal leading-normal" value=""/>
-              </label>
-            </div>
-          </section>
-          <!-- Password Management Section -->
-          <section class="mb-12">
-            <h3 class="text-text-dark-primary text-lg font-bold leading-tight tracking-[-0.015em] pb-4 border-b border-border-dark">Password Management</h3>
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-6 pt-6">
-              <label class="flex flex-col">
-                <p class="text-text-dark-primary text-base font-medium leading-normal pb-2">Current Password</p>
-                <input id="settings-current-password" class="form-input flex w-full min-w-0 flex-1 resize-none overflow-hidden rounded-lg bg-[#161d2b] text-text-dark-primary focus:outline-0 focus:ring-2 focus:ring-primary border border-white/10 h-12 placeholder:text-text-dark-secondary px-4 py-2 text-base font-normal leading-normal" placeholder="Enter current password" type="password"/>
-              </label>
-              <label class="flex flex-col">
-                <p class="text-text-dark-primary text-base font-medium leading-normal pb-2">New Password</p>
-                <input id="settings-new-password" class="form-input flex w-full min-w-0 flex-1 resize-none overflow-hidden rounded-lg bg-[#161d2b] text-text-dark-primary focus:outline-0 focus:ring-2 focus:ring-primary border border-white/10 h-12 placeholder:text-text-dark-secondary px-4 py-2 text-base font-normal leading-normal" placeholder="Enter new password" type="password"/>
-              </label>
-            </div>
-            <div class="pt-6">
-              <button id="settings-change-password-btn" class="flex items-center justify-center rounded-lg bg-primary px-6 py-2.5 text-base font-medium text-white shadow-sm hover:bg-primary/80 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 focus:ring-offset-background-dark">
-                Change Password
-              </button>
-            </div>
-          </section>
-          <!-- Danger Zone Section -->
-          <section>
-            <h3 class="text-danger text-lg font-bold leading-tight tracking-[-0.015em] pb-4 border-b border-danger/50">Danger Zone</h3>
-            <div class="flex items-center justify-between pt-6">
-              <div>
-                <p class="text-text-dark-primary font-medium">Delete your account</p>
-                <p class="text-text-dark-secondary text-sm mt-1">Permanently remove your account and all of your data. This action cannot be undone.</p>
+              <div class="flex flex-col">
+                <p class="text-text-dark-primary text-base font-medium leading-normal pb-2">Name</p>
+                <p id="settings-username" class="rounded-lg bg-[#161d2b] border border-white/10 h-12 px-4 py-2 text-base text-text-dark-primary"></p>
               </div>
-              <button id="settings-delete-account-btn" class="flex items-center justify-center rounded-lg bg-danger px-6 py-2.5 text-base font-medium text-white shadow-sm hover:bg-danger/80 focus:outline-none focus:ring-2 focus:ring-danger focus:ring-offset-2 focus:ring-offset-background-dark">
-                Delete Account
-              </button>
+              <div class="flex flex-col">
+                <p class="text-text-dark-primary text-base font-medium leading-normal pb-2">Email Address</p>
+                <p id="settings-email" class="rounded-lg bg-[#161d2b] border border-white/10 h-12 px-4 py-2 text-base text-text-dark-primary"></p>
+              </div>
             </div>
           </section>
-          <!-- Save actions footer -->
-          <footer class="mt-12 pt-6 border-t border-border-dark flex justify-end gap-4">
-            <button id="settings-reset-btn" class="flex items-center justify-center rounded-lg bg-transparent px-6 py-2.5 text-base font-medium text-text-dark-primary border border-white/10 shadow-sm hover:bg-primary/10">
-              Reset
-            </button>
-            <button id="settings-save-btn" class="flex items-center justify-center rounded-lg bg-primary px-6 py-2.5 text-base font-medium text-white shadow-sm hover:bg-primary/80 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 focus:ring-offset-background-dark">
-              Save Changes
-            </button>
-          </footer>
         </div>
       </main>
     </div>

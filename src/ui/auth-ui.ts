@@ -3,6 +3,9 @@
  */
 
 import { signInWithGoogle, logOut, subscribeToAuthState, AuthState, getAuthState } from '../services/auth-service.js';
+import { router } from '../services/router.js';
+
+let authOpenedFromSettings = false;
 import { 
   createLoginForm, 
   createRegistrationForm, 
@@ -308,7 +311,12 @@ function initializeAuthModal(): void {
 /**
  * Show auth modal with specified mode
  */
-export function showAuthModal(mode: AuthFormMode = 'login'): void {
+export async function logOutFromUi(): Promise<void> {
+  await logOut();
+}
+
+export function showAuthModal(mode: AuthFormMode = 'login', options: { fromSettings?: boolean } = {}): void {
+  authOpenedFromSettings = Boolean(options.fromSettings);
   const authModal = document.getElementById('auth-modal');
   const authModalBody = document.getElementById('auth-modal-body');
   const authModalTitle = document.getElementById('auth-modal-title');
@@ -412,6 +420,12 @@ function hideAuthModal(): void {
   if (authModal) {
     authModal.classList.add('hidden');
   }
+  if (authOpenedFromSettings && !getAuthState().isAuthenticated) {
+    authOpenedFromSettings = false;
+    router.navigate('/');
+    return;
+  }
+  authOpenedFromSettings = false;
 }
 
 /**
