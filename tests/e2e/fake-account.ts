@@ -30,6 +30,9 @@ interface AccountRecord {
     last_visited_lesson: number | null;
     last_visited_at: string | null;
   };
+  notationStatus: number;
+  sessionsStatus: number;
+  notationWriteStatus: number;
 }
 
 export interface FakeAccountBackend {
@@ -136,7 +139,10 @@ export function createFakeAccountBackend(
     records.set(user.uid, {
       notation: seed.notation ?? [],
       sessions: seed.sessions ?? [],
-      progress: seed.progress ?? emptyProgress()
+      progress: seed.progress ?? emptyProgress(),
+      notationStatus: seed.notationStatus ?? 200,
+      sessionsStatus: seed.sessionsStatus ?? 200,
+      notationWriteStatus: seed.notationWriteStatus ?? 200
     });
   });
   return { records, delays: new Map() };
@@ -179,6 +185,10 @@ export async function installFakeAccounts(
     if (url.pathname.endsWith('/notation-sessions') && request.method() === 'GET') {
       const wait = delays.get(token) ?? 0;
       if (wait) await new Promise(resolve => setTimeout(resolve, wait));
+      if (account.notationStatus !== 200) {
+        await route.fulfill({ status: account.notationStatus, body: 'unavailable' });
+        return;
+      }
       const limit = Number(url.searchParams.get('limit') || '100');
       const skip = Number(url.searchParams.get('skip') || '0');
       await route.fulfill({
@@ -189,8 +199,29 @@ export async function installFakeAccounts(
       return;
     }
 
+    if (url.pathname.endsWith('/notation-sessions') && request.method() === 'POST') {
+      if (account.notationWriteStatus !== 200) {
+        await route.fulfill({ status: account.notationWriteStatus, body: 'failed' });
+        return;
+      }
+      const incoming = request.postDataJSON() as FakeNotationSession;
+      account.notation.push({ ...incoming, id: incoming.id || `saved-${account.notation.length + 1}` });
+      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(account.notation.at(-1)) });
+      return;
+    }
+
     if (url.pathname.endsWith('/sessions') && request.method() === 'GET') {
-      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(account.sessions) });
+      if (account.sessionsStatus !== 200) {
+        await route.fulfill({ status: account.sessionsStatus, body: 'unavailable' });
+        return;
+      }
+      const limit = Number(url.searchParams.get('limit') || '100');
+      const skip = Number(url.searchParams.get('skip') || '0');
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify(account.sessions.slice(skip, skip + limit))
+      });
       return;
     }
 
@@ -219,6 +250,10 @@ export async function installFakeAccounts(
 
   return {
     delayNotation: (uid, ms) => delays.set(uid, ms),
+    setNotationStatus: (uid: string, status: number) => {
+      const account = records.get(uid);
+      if (account) account.notationStatus = status;
+    },
     backend
   };
 }

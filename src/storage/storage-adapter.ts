@@ -5,6 +5,7 @@
 import { SessionData, NotationSessionData } from '../types.js';
 import { getAuthState, getIdentityVersion, waitForAuthInit } from '../services/auth-service.js';
 import { keepUnmigrated } from '../services/learning-path.js';
+import { collectPagedRecords } from '../services/session-paging.js';
 import * as apiClient from '../services/api-client.js';
 import * as localSessionStorage from './session-storage.js';
 import * as localNotationStorage from './notation-storage.js';
@@ -25,7 +26,7 @@ export async function getAllSessions(): Promise<SessionData[]> {
   
   if (isAuthenticated) {
     console.log('Loading sessions from API...');
-    return await apiClient.getUserSessions();
+    return await collectPagedRecords((skip, limit) => apiClient.getUserSessions(skip, limit));
   } else {
     console.log('Loading sessions from localStorage...');
     return localSessionStorage.getAllSessions();
@@ -48,7 +49,7 @@ export async function getAllNotationSessions(): Promise<NotationSessionData[]> {
   
   if (isAuthenticated) {
     console.log('Loading notation sessions from API...');
-    return await apiClient.getUserNotationSessions();
+    return await collectPagedRecords((skip, limit) => apiClient.getUserNotationSessions(skip, limit));
   } else {
     console.log('Loading notation sessions from localStorage...');
     return localNotationStorage.getAllNotationSessions();

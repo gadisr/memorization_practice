@@ -55,7 +55,9 @@ import { startSmartCubeDrill } from './ui/smart-cube-renderer.js';
 import { loadChartJS } from './ui/chart-renderer.js';
 import { initializePlayground } from './ui/playground.js';
 import { renderTutorialsGrid } from './ui/tutorials-renderer.js';
-import { getSessionRank, getNotationSessionRank } from './services/session-ranker.js';
+import { getSessionRank, getNotationSessionRank, type RankInfo } from './services/session-ranker.js';
+import { pickTransferEdge, recommendNextAction, type NotationRecommendation } from './services/notation-recommendation.js';
+import { loadEdgePieces } from './services/piece-generator.js';
 import {
   createColorMemorizationSession,
   getActiveColorMemorizationSession,
@@ -128,6 +130,9 @@ let sessionSaved = false;
 let allowEmptyRecall = false;
 let notationLessonFirstAnswer = false;
 let lastNotationMistakes: (EdgePiece | CornerPiece)[] = [];
+let lastNotationRecommendation: NotationRecommendation | null = null;
+let reviewEdge: EdgePiece | null = null;
+let transferEdge: EdgePiece | null = null;
 let lastNotationWasShort = false;
 
 const STATS_TIME_RANGE_LABELS: Record<StatsTimeRangeKey, string> = {
@@ -393,6 +398,24 @@ function attachEventListeners(): void {
   document.getElementById('notation-retry-btn')?.addEventListener('click', () => {
     void retryNotationMistakes();
   });
+  document.getElementById('notation-primary-action')?.addEventListener('click', () => {
+    void handlePrimaryRecommendation();
+  });
+  document.getElementById('notation-review-reveal')?.addEventListener('click', () => {
+    void revealReviewLetter();
+  });
+  document.getElementById('notation-transfer-submit')?.addEventListener('click', () => {
+    checkTransferAnswer();
+  });
+  document.getElementById('stats-solve-retry')?.addEventListener('click', () => {
+    void loadAndRenderStatsPage();
+  });
+  document.getElementById('stats-notation-retry')?.addEventListener('click', () => {
+    void loadAndRenderStatsPage();
+  });
+  document.getElementById('settings-logout-btn')?.addEventListener('click', () => {
+    void logOutFromSettings();
+  });
   document.getElementById('notation-view-stats-btn')?.addEventListener('click', () => {
     router.navigate('/stats');
   });
@@ -422,7 +445,12 @@ async function ensureGuestSessionsMigrated(): Promise<void> {
   writeActiveAccountId(getAuthState().user?.uid ?? null);
   if (!getAuthState().isAuthenticated) return;
   try {
-    await migrateLocalDataToAPI();
+    const result = await migrateLocalDataToAPI();
+    if (result.uploaded > 0 || result.failed > 0) {
+      const transferred = result.uploaded === 1 ? '1 session' : `${result.uploaded} sessions`;
+      const failed = result.failed === 1 ? '1 session failed' : `${result.failed} sessions failed`;
+      showNotification(`Transferred ${transferred}. ${failed}.`, result.failed ? 'error' : 'success');
+    }
   } catch (error) {
     console.error('Migration failed:', error);
   }
@@ -535,7 +563,7 @@ function setupHomeDashboardListeners(): void {
       }
     }
     
-    // Registration signup button
+    // Sign-in invitation. Registration stays one click away inside the dialog.
     if (target.classList.contains('registration-signup-btn') || target.closest('.registration-signup-btn')) {
       e.preventDefault();
       handleRegistrationSignup();
@@ -613,21 +641,33 @@ async function loadAndRenderStatsPage(): Promise<void> {
     const version = getIdentityVersion();
     
     // Load sessions (from API if authenticated, from localStorage if not)
-    const sessions = await getAllSessions();
-    const notationSessions = await getAllNotationSessions();
+    showScreen('stats-screen');
+    document.getElementById('stats-loading')?.classList.remove('hidden');
+    document.getElementById('stats-empty-state')?.classList.add('hidden');
+    document.getElementById('stats-body')?.classList.add('hidden');
+
+    const [sessionsResult, notationResult] = await Promise.allSettled([
+      getAllSessions(),
+      getAllNotationSessions()
+    ]);
     if (getIdentityVersion() !== version) return;
+
+    const sessions = sessionsResult.status === 'fulfilled' ? sessionsResult.value : [];
+    const notationSessions = notationResult.status === 'fulfilled' ? notationResult.value : [];
+    const loadState = {
+      sessionsOk: sessionsResult.status === 'fulfilled',
+      notationOk: notationResult.status === 'fulfilled'
+    };
 
     statsPageSessions = sessions;
     statsPageNotationSessions = notationSessions;
     updateHomeStartCta(sessions.length, notationSessions.length);
 
-    // Show Stats screen first (this will trigger refreshAuthUI via showScreen)
-    showScreen('stats-screen');
-
-    // Render Stats Page (refreshAuthUI is already called by showScreen, but we call it again to be safe)
-    renderStatsPage(sessions, notationSessions);
+    renderStatsPage(sessions, notationSessions, loadState);
     await applyStatsTimeRange('30');
-    updateStatsRegistrationPrompt(sessions.length, notationSessions.length);
+    if (loadState.sessionsOk && loadState.notationOk) {
+      updateStatsRegistrationPrompt(sessions.length, notationSessions.length);
+    }
     
     // Ensure auth UI is refreshed after screen is shown and DOM is ready
     setTimeout(() => {
@@ -639,8 +679,7 @@ async function loadAndRenderStatsPage(): Promise<void> {
     showScreen('stats-screen');
     statsPageSessions = [];
     statsPageNotationSessions = [];
-    renderStatsPage([], []);
-    updateStatsRegistrationPrompt(0, 0);
+    renderStatsPage([], [], { sessionsOk: false, notationOk: false });
     await applyStatsTimeRange('30');
     setTimeout(() => {
       refreshAuthUI();
@@ -709,9 +748,10 @@ function setupRoutes(): void {
     const { isAuthenticated } = getAuthState();
     if (!isAuthenticated) {
       const { showAuthModal } = await import('./ui/auth-ui.js');
-      showAuthModal('login');
+      showAuthModal('login', { fromSettings: true });
       return;
     }
+    renderSettingsProfile();
     showScreen('settings-screen');
   });
 }
@@ -744,6 +784,13 @@ function updateHomeStartCta(
 }
 
 async function handleHomeStartCta(): Promise<void> {
+  if ((homeStartCta.kind === 'learn' || homeStartCta.kind === 'continue') && homeStartCta.href) {
+    if (homeStartCta.kind === 'learn') startActiveCourse();
+    if (getAuthState().isAuthenticated) void syncAccountCourseProgress();
+    window.location.href = homeStartCta.href;
+    return;
+  }
+
   const sessions = await getAllSessions();
   const notationSessions = await getAllNotationSessions();
   homeStartCta = getHomeStartCta(
@@ -769,6 +816,30 @@ async function handleHomeStartCta(): Promise<void> {
     return;
   }
   router.navigate('/drill');
+}
+
+function renderSettingsProfile(): void {
+  const user = getAuthState().user;
+  const name = user?.displayName || user?.email || 'Signed-in learner';
+  const email = user?.email || '';
+  const nameEl = document.getElementById('settings-user-name');
+  const emailEl = document.getElementById('settings-user-email');
+  const usernameEl = document.getElementById('settings-username');
+  const settingsEmailEl = document.getElementById('settings-email');
+  const avatar = document.getElementById('settings-user-avatar');
+  if (nameEl) nameEl.textContent = name;
+  if (emailEl) emailEl.textContent = email;
+  if (usernameEl) usernameEl.textContent = name;
+  if (settingsEmailEl) settingsEmailEl.textContent = email;
+  if (avatar) {
+    avatar.style.backgroundImage = user?.photoURL ? `url("${user.photoURL}")` : '';
+    avatar.textContent = user?.photoURL ? '' : name.slice(0, 1).toUpperCase();
+  }
+}
+
+async function logOutFromSettings(): Promise<void> {
+  const { logOutFromUi } = await import('./ui/auth-ui.js');
+  await logOutFromUi();
 }
 
 function renderGuestProgressOffer(): void {
@@ -877,10 +948,10 @@ function startDrillFromCard(drillType: DrillType): void {
 async function handleRegistrationSignup(): Promise<void> {
   try {
     const { showAuthModal } = await import('./ui/auth-ui.js');
-    showAuthModal('register');
+    showAuthModal('login');
   } catch (error) {
     console.error('Failed to open auth modal:', error);
-    showNotification('Failed to open sign up. Please try again.', 'error');
+    showNotification('Failed to open sign in. Please try again.', 'error');
   }
 }
 
@@ -1182,14 +1253,13 @@ async function handleSaveSession(): Promise<void> {
       session_id: completedSession.id
     });
     
-    // Calculate and display ranking
-    const rankInfo = await getSessionRank(completedSession);
+    const rankMessage = await rankMessageAfterSave(() => getSessionRank(completedSession));
     
     // Show validation feedback and keep it on screen
     if (completedSession.recallValidation) {
       renderRecallFeedback(completedSession.recallValidation);
     }
-    showSavedSessionResult(`Session saved. ${rankInfo.message}`);
+    showSavedSessionResult(`Session saved. ${rankMessage}`);
   } catch (error) {
     console.error('Error saving session:', error);
     const saveBtn = document.getElementById('save-btn') as HTMLButtonElement | null;
@@ -1574,14 +1644,13 @@ async function handleSaveColorMemorizationSession(): Promise<void> {
       session_id: completedSession.id
     });
     
-    // Calculate and display ranking
-    const rankInfo = await getSessionRank(completedSession as any);
+    const rankMessage = await rankMessageAfterSave(() => getSessionRank(completedSession as any));
     
     // Show validation feedback
     if (completedSession.recallValidation) {
       renderRecallFeedback(completedSession.recallValidation);
     }
-    showSavedSessionResult(`Session saved. ${rankInfo.message}`);
+    showSavedSessionResult(`Session saved. ${rankMessage}`);
   } catch (error) {
     console.error('Error saving color memorization session:', error);
     showNotification('Error saving session', 'error');
@@ -1762,6 +1831,122 @@ function missedNotationPieces(session: NotationSessionData, pieces: (EdgePiece |
   return session.attempts.flatMap((attempt, index) => attempt.isCorrect ? [] : [pieces[index]]).filter(Boolean);
 }
 
+function paintEdgeSquares(containerId: string, colors: [string, string], askedIndex: number): void {
+  const container = document.getElementById(containerId);
+  if (!container) return;
+  const palette: Record<string, string> = {
+    white: '#FFFFFF', yellow: '#FFD700', red: '#E53935', orange: '#FF6F00', green: '#43A047', blue: '#1E88E5'
+  };
+  container.innerHTML = '';
+  colors.forEach((color, index) => {
+    const square = document.createElement('div');
+    square.style.width = '72px';
+    square.style.height = '72px';
+    square.style.borderRadius = '4px';
+    square.style.backgroundColor = palette[color.toLowerCase()] || '#CCC';
+    square.style.border = index === askedIndex ? '4px solid #3b82f6' : '2px solid #333';
+    square.dataset.side = index === 0 ? 'first' : 'second';
+    container.appendChild(square);
+  });
+}
+
+function renderNotationRecommendation(session: NotationSessionData): void {
+  if (session.drillType !== DrillType.EDGE_NOTATION_DRILL && session.drillType !== DrillType.CORNER_NOTATION_DRILL) return;
+  lastNotationRecommendation = recommendNextAction(session.correctCount, session.totalPieces, session.drillType);
+  const panel = document.getElementById('notation-recommendation');
+  const text = document.getElementById('notation-recommendation-text');
+  const primary = document.getElementById('notation-primary-action');
+  if (text) text.textContent = lastNotationRecommendation.detail;
+  if (primary) primary.textContent = lastNotationRecommendation.label;
+  panel?.classList.remove('hidden');
+  document.getElementById('notation-review-panel')?.classList.add('hidden');
+  trackEvent('notation_recommendation', {
+    action: lastNotationRecommendation.action,
+    accuracy: lastNotationRecommendation.accuracy,
+    correct_count: session.correctCount,
+    total_pieces: session.totalPieces,
+    drill_type: session.drillType
+  });
+}
+
+async function handlePrimaryRecommendation(): Promise<void> {
+  const action = lastNotationRecommendation?.action;
+  switch (action) {
+    case 'review':
+      await startEdgeReview();
+      return;
+    case 'retry':
+      await retryNotationMistakes();
+      return;
+    case 'continue':
+      document.getElementById('notation-continue-btn')?.click();
+      return;
+    case undefined:
+      return;
+    default: {
+      const exhaustive: never = action;
+      return exhaustive;
+    }
+  }
+}
+
+async function startEdgeReview(): Promise<void> {
+  const missed = lastNotationMistakes.find((piece): piece is EdgePiece => piece.colors.length === 2);
+  if (!missed) {
+    await retryNotationMistakes();
+    return;
+  }
+  reviewEdge = missed;
+  const edges = await loadEdgePieces();
+  transferEdge = pickTransferEdge(edges, missed.colors) ?? null;
+  paintEdgeSquares('notation-review-squares', missed.colors, 0);
+  const prompt = document.getElementById('notation-review-prompt');
+  const side = document.getElementById('notation-review-side');
+  if (prompt) {
+    prompt.textContent = `The ${missed.colors[0]} and ${missed.colors[1]} stickers belong to the same piece. Which side are you naming?`;
+  }
+  if (side) side.textContent = `You are naming the ${missed.colors[0]} side.`;
+  document.getElementById('notation-review-answer')?.classList.add('hidden');
+  document.getElementById('notation-transfer')?.classList.add('hidden');
+  document.getElementById('notation-review-reveal')?.classList.remove('hidden');
+  document.getElementById('notation-review-panel')?.classList.remove('hidden');
+}
+
+async function revealReviewLetter(): Promise<void> {
+  if (!reviewEdge) return;
+  const edges = await loadEdgePieces();
+  const match = edges.find(edge => edge.colors[0] === reviewEdge?.colors[0] && edge.colors[1] === reviewEdge?.colors[1]);
+  const answer = document.getElementById('notation-review-answer');
+  if (answer) {
+    answer.textContent = `The ${reviewEdge.colors[0]} side is ${match?.notation ?? reviewEdge.notation}. The other sticker is a different letter.`;
+    answer.classList.remove('hidden');
+  }
+  document.getElementById('notation-review-reveal')?.classList.add('hidden');
+  if (transferEdge) {
+    paintEdgeSquares('notation-transfer-squares', transferEdge.colors, 0);
+    const prompt = document.getElementById('notation-transfer-prompt');
+    if (prompt) {
+      prompt.textContent = `Now name a different edge. You are naming the ${transferEdge.colors[0]} side. This question is not saved.`;
+    }
+    document.getElementById('notation-transfer')?.classList.remove('hidden');
+  }
+}
+
+function checkTransferAnswer(): void {
+  if (!transferEdge) return;
+  const input = document.getElementById('notation-transfer-input') as HTMLInputElement | null;
+  const result = document.getElementById('notation-transfer-result');
+  const given = input?.value.trim().toLowerCase() ?? '';
+  const correct = given === transferEdge.notation.toLowerCase();
+  if (result) {
+    result.textContent = correct
+      ? 'Correct. That edge was not the one you just reviewed.'
+      : `Not quite. The ${transferEdge.colors[0]} side is ${transferEdge.notation}.`;
+    result.classList.remove('hidden');
+  }
+  trackEvent('notation_transfer_answer', { correct, asked_side: transferEdge.colors[0] });
+}
+
 function showNotationLessonActions(session: NotationSessionData): void {
   const actions = document.getElementById('notation-lesson-actions');
   const lessonNumber = getActiveLessonNumber();
@@ -1774,6 +1959,7 @@ function showNotationLessonActions(session: NotationSessionData): void {
   const continueBtn = document.getElementById('notation-continue-btn') as HTMLAnchorElement | null;
   const backBtn = document.getElementById('notation-back-lesson-btn') as HTMLAnchorElement | null;
   const retryBtn = document.getElementById('notation-retry-btn');
+  const reviewLink = document.getElementById('notation-review-link') as HTMLAnchorElement | null;
   const countQuery = lastNotationWasShort ? '&count=5' : '';
   if (continueBtn) {
     if (session.drillType === DrillType.EDGE_NOTATION_DRILL) {
@@ -1786,7 +1972,12 @@ function showNotationLessonActions(session: NotationSessionData): void {
     }
   }
   if (backBtn) backBtn.href = lesson.href;
+  if (reviewLink) {
+    reviewLink.href = lesson.href;
+    reviewLink.classList.toggle('hidden', session.drillType !== DrillType.EDGE_NOTATION_DRILL);
+  }
   retryBtn?.classList.toggle('hidden', lastNotationMistakes.length === 0);
+  renderNotationRecommendation(session);
   actions.classList.remove('hidden');
 }
 
@@ -1816,6 +2007,8 @@ function showNotationResults(): void {
   
   renderNotationResults(session);
   document.getElementById('notation-registration-prompt-container')?.classList.add('hidden');
+  document.getElementById('notation-recommendation')?.classList.add('hidden');
+  document.getElementById('notation-review-panel')?.classList.add('hidden');
   showScreen('notation-results-screen');
 
   const saveBtn = document.getElementById('save-notation-btn');
@@ -1835,6 +2028,8 @@ function showNotationResults(): void {
     saveBtn?.classList.remove('hidden');
     discardBtn?.classList.remove('hidden');
     document.getElementById('notation-lesson-actions')?.classList.add('hidden');
+    document.getElementById('notation-recommendation')?.classList.add('hidden');
+    document.getElementById('notation-review-panel')?.classList.add('hidden');
   }
   
   // Clear keyboard callbacks
@@ -1868,15 +2063,23 @@ async function handleSaveNotation(): Promise<void> {
       return;
     }
 
-    // Calculate and display ranking
-    const rankInfo = await getNotationSessionRank(completedSession);
-    showNotification(`Notation training saved successfully! ${rankInfo.message}`, 'success');
+    const rankMessage = await rankMessageAfterSave(() => getNotationSessionRank(completedSession));
+    showNotification(`Notation training saved successfully! ${rankMessage}`, 'success');
     
     // Navigate to dashboard
     router.navigate('/stats');
   } catch (error) {
     console.error('Error saving notation session:', error);
     showNotification('Error saving notation session', 'error');
+  }
+}
+
+async function rankMessageAfterSave(rank: () => Promise<RankInfo>): Promise<string> {
+  try {
+    return (await rank()).message;
+  } catch (error) {
+    console.error('Ranking failed after a successful save:', error);
+    return 'Saved.';
   }
 }
 

@@ -285,16 +285,24 @@ export function renderDashboard(sessions: SessionData[], notationSessions: any[]
 /**
  * Render Stats Page with filtering and pagination
  */
-export function renderStatsPage(sessions: SessionData[], notationSessions: any[] = []): void {
+export function renderStatsPage(
+  sessions: SessionData[],
+  notationSessions: any[] = [],
+  loadState: { sessionsOk: boolean; notationOk: boolean } = { sessionsOk: true, notationOk: true }
+): void {
   const emptyState = document.getElementById('stats-empty-state');
   const statsBody = document.getElementById('stats-body');
   const loading = document.getElementById('stats-loading');
+  const bothReady = loadState.sessionsOk && loadState.notationOk;
   const hasSessions = sessions.length > 0 || notationSessions.length > 0;
+  const showEmpty = bothReady && !hasSessions;
 
   loading?.classList.add('hidden');
+  document.getElementById('stats-solve-error')?.classList.toggle('hidden', loadState.sessionsOk);
+  document.getElementById('stats-notation-error')?.classList.toggle('hidden', loadState.notationOk);
   if (emptyState && statsBody) {
-    emptyState.classList.toggle('hidden', hasSessions);
-    statsBody.classList.toggle('hidden', !hasSessions);
+    emptyState.classList.toggle('hidden', !showEmpty);
+    statsBody.classList.toggle('hidden', showEmpty || (!hasSessions && !bothReady));
   }
 
   if (hasSessions) {
@@ -814,6 +822,8 @@ export function clearAccountDependentView(): void {
   emptyState?.classList.add('hidden');
   statsBody?.classList.add('hidden');
   loading?.classList.remove('hidden');
+  document.getElementById('stats-solve-error')?.classList.add('hidden');
+  document.getElementById('stats-notation-error')?.classList.add('hidden');
 
   ['solve', 'notation'].forEach(prefix => {
     ['avg-time', 'accuracy', 'best-time'].forEach(metric => {
