@@ -78,7 +78,8 @@ export class TracingRenderer {
           <div class="tracing-input">
             <label for="tracing-sequence">Your ${isCornerDrill ? 'Corner' : 'Edge'} Sequence:</label>
             <textarea 
-              id="tracing-sequence" 
+              id="tracing-sequence"
+              class="input-field"
               placeholder="Enter letter sequence (e.g., a b c d e f)"
               rows="3"
             ></textarea>
