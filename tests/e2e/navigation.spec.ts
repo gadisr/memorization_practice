@@ -83,17 +83,16 @@ test.describe('Navigation and Link Tests', () => {
       await page.goto('/intro.html');
       await page.waitForLoadState('networkidle');
       
-      const introHeader = page.locator('h1').filter({ hasText: /blindfold/i });
+      const introHeader = page.locator('h1').filter({ hasText: /blind solve/i });
       await expect(introHeader).toBeVisible({ timeout: 5000 });
     });
 
-    test('should load try-blind-solve.html', async ({ page }) => {
+    test('should redirect the old tiny blind solve page to lesson 1', async ({ page }) => {
       await page.goto('/try-blind-solve.html');
       await page.waitForLoadState('networkidle');
 
-      const tryHeader = page.locator('h1').filter({ hasText: /tiny blind solve/i });
-      await expect(tryHeader).toBeVisible({ timeout: 5000 });
-      await expect(page.locator('#mini-solve')).toBeVisible();
+      await expect(page).toHaveURL(/intro\.html/);
+      await expect(page.locator('h1')).toHaveText('How a blind solve works');
     });
 
     test('should load features.html', async ({ page }) => {
@@ -108,7 +107,7 @@ test.describe('Navigation and Link Tests', () => {
       await page.goto('/lettering-system.html');
       await page.waitForLoadState('networkidle');
       
-      const letteringHeader = page.locator('h1').filter({ hasText: /fundamental|letters|lettering|speffz/i });
+      const letteringHeader = page.locator('h1').filter({ hasText: /letters|lettering|speffz/i });
       await expect(letteringHeader).toBeVisible({ timeout: 5000 });
     });
 
@@ -209,12 +208,12 @@ test.describe('Navigation and Link Tests', () => {
       await page.waitForLoadState('networkidle');
       
       // Click link to intro.html (use first() to handle multiple links)
-      const introLink = page.locator('a[href="intro.html"]').filter({ hasText: /introduction/i }).first();
+      const introLink = page.locator('a[href="intro.html"]').filter({ hasText: /blind solve/i }).first();
       await introLink.click();
       await page.waitForLoadState('networkidle');
       
       expect(page.url()).toContain('/intro.html');
-      const introHeader = page.locator('h1').filter({ hasText: /blindfold/i });
+      const introHeader = page.locator('h1').filter({ hasText: /blind solve/i });
       await expect(introHeader).toBeVisible({ timeout: 5000 });
     });
 

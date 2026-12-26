@@ -39,6 +39,8 @@
   padding-left: 12px;
 }
 
+.lesson .start-links { text-align: left; margin: 12px 0 0; }
+
 .lesson code {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   background: var(--bg-muted);
@@ -75,17 +77,15 @@
 
 .lesson .lesson-nav { margin: 30px 0 10px; }
 
-.mini-solve-cube { max-width: 560px; margin: 12px auto; }
-.mini-solve-cube svg { display: block; width: 100%; height: auto; }
-.mini-solve-cube [data-letter] { cursor: pointer; }
-#mini-solve-execute-form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 12px 0; }
-#mini-solve-hints { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
-#mini-solve .hidden { display: none; }
-#mini-solve-answer { min-width: 8rem; padding: 8px; }
-.skill-row { border-top: 1px solid var(--bg-muted); padding-top: 12px; margin-top: 12px; }
-.skill-row .button { margin-top: 4px; }
-.skill-row .button:disabled { opacity: 0.7; cursor: default; }
-
+.cube-3d { width: 240px; height: 260px; margin: 0 auto; }
+.lesson-strip { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin: 16px 0; }
+.lesson-strip .strip-box { background: var(--bg-muted); border-radius: 8px; padding: 10px 12px; min-width: 7rem; text-align: center; }
+.lesson-strip .strip-arrow { align-self: center; color: var(--text-secondary); }
+.chunk-strip { display: flex; flex-wrap: wrap; gap: 10px; margin: 12px 0; }
+.chunk-strip .chunk { background: var(--bg-muted); border-radius: 8px; padding: 8px 10px; text-align: center; min-width: 4.5rem; }
+.chunk-strip .chunk strong { display: block; font-size: 1.1em; }
+.order-strip { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 12px 0; }
+.order-strip span { background: var(--bg-muted); border-radius: 8px; padding: 8px 10px; }
 @media (max-width: 600px) {
   .lesson { padding: 10px; }
   .lesson section { padding: 14px; }

@@ -3,32 +3,69 @@
 import { applyMovesToFacelets, SOLVED_FACELETS } from '../services/cube-facelets.js';
 import { applyLetter } from '../services/execution-tracker.js';
 import { PARITY_ALGORITHM } from '../services/move-applier.js';
-import { renderCubeDiagram } from './cube-diagram.js';
+import { renderCubeDiagram, type LetterFilter } from './cube-diagram.js';
+import { LETTER_ORIENTATIONS, toAnimCubeFacelets, toAnimCubeLetters } from './animcube-view.js';
 import { initializeAnalytics, trackEvent, trackPageView } from '../services/analytics.js';
 import { COURSE_LESSONS, LESSON_SKILL_LABEL, markLessonComplete, markLessonVisited } from '../services/learning-path.js';
-import { startMiniSolve, startSkillMap } from './mini-solve.js';
 
 // Lesson pages have no Firebase import map, so do not import firebase-config here.
 const measurementId = 'G-0S54NJRN55';
 
 declare const AnimCube3: (params: string) => void;
 
+interface AnimCubeWindow {
+  acjs_setLetters?: Record<string, (letters: string) => void>;
+  acjs_setShowLetters?: Record<string, (show: boolean) => void>;
+  acjs_letterOrientations?: Record<string, Record<number, string>>;
+}
+
+function animCubeWindow(): AnimCubeWindow {
+  return window as unknown as AnimCubeWindow;
+}
+
+/** AnimCube3 copies its hooks onto these arrays. Letters cannot go in the param string: a leading space is trimmed and the cube falls back to random letters. */
+function prepareAnimCubeHooks(): void {
+  const animWindow = animCubeWindow();
+  // AnimCube3 only installs a hook when the window property is an array
+  animWindow.acjs_setLetters ??= [] as unknown as Record<string, (letters: string) => void>;
+  animWindow.acjs_setShowLetters ??= [] as unknown as Record<string, (show: boolean) => void>;
+  animWindow.acjs_letterOrientations ??= {};
+}
+
 const words = (value: string | undefined): string[] => (value ?? '').split(' ').filter(Boolean);
 
-/** data-cube is the scramble; data-edges, data-parity and data-corners are then solved in that order */
-function diagramState({ cube, edges, parity, corners }: DOMStringMap): string {
-  let facelets = applyMovesToFacelets(SOLVED_FACELETS, words(cube));
-  facelets = words(edges).reduce(applyLetter, facelets);
-  if (parity !== undefined) facelets = applyMovesToFacelets(facelets, words(PARITY_ALGORITHM));
-  return words(corners).reduce(applyLetter, facelets);
+function letterFilter(value: string | undefined): LetterFilter | undefined {
+  if (value === 'off' || value === 'edges' || value === 'corners' || value === 'all') return value;
+  return undefined;
+}
+
+function parseArrows(value: string | undefined): [string, string][] {
+  return words(value).flatMap(pair => {
+    const [from, to] = pair.split('>');
+    return from && to ? [[from, to] as [string, string]] : [];
+  });
+}
+
+/** data-cube is the scramble; data-facelets overrides it; data-edges, data-parity and data-corners are then solved in that order */
+function diagramState({ cube, facelets, edges, parity, corners }: DOMStringMap): string {
+  let state = facelets && facelets.length === 54
+    ? facelets
+    : applyMovesToFacelets(SOLVED_FACELETS, words(cube));
+  state = words(edges).reduce(applyLetter, state);
+  if (parity !== undefined) state = applyMovesToFacelets(state, words(PARITY_ALGORITHM));
+  return words(corners).reduce(applyLetter, state);
 }
 
 function drawDiagrams(): void {
-  document.querySelectorAll<HTMLElement>('figure[data-cube]').forEach(figure => {
+  document.querySelectorAll<HTMLElement>('figure[data-cube], figure[data-facelets]').forEach(figure => {
     figure.insertAdjacentHTML('afterbegin', renderCubeDiagram({
       facelets: diagramState(figure.dataset),
       highlight: words(figure.dataset.highlight),
-      steps: words(figure.dataset.steps)
+      steps: words(figure.dataset.steps),
+      letters: letterFilter(figure.dataset.letters),
+      arrows: parseArrows(figure.dataset.arrows),
+      tintFaces: words(figure.dataset.tintFaces),
+      faceLabels: words(figure.dataset.faceLabels)
     }));
   });
 }
@@ -43,11 +80,49 @@ function drawAnimations(): void {
       'wca=1',
       'edit=0',
       'bgcolor=ffffff',
-      // Faces U D F B L R
       'facelets=wwwwwwwwwyyyyyyyyygggggggggbbbbbbbbbooooooooorrrrrrrrr',
       solves !== undefined ? `initrevmove=${moves}` : `initmove=${scramble ?? ''}`,
       `move=${moves}`
     ].join('&'));
+  });
+}
+
+function drawCube3d(): void {
+  const animWindow = animCubeWindow();
+  document.querySelectorAll<HTMLElement>('[data-cube3d]').forEach((container, i) => {
+    const id = `cube-3d-${i}`;
+    container.id = id;
+    const filter = letterFilter(container.dataset.letters) ?? 'off';
+    const keep = words(container.dataset.keep);
+    const facelets = toAnimCubeFacelets(diagramState(container.dataset), keep.length ? keep : undefined);
+    const showLetters = filter !== 'off';
+    if (showLetters) {
+      animWindow.acjs_letterOrientations ??= {};
+      animWindow.acjs_letterOrientations[id] = LETTER_ORIENTATIONS;
+    }
+    AnimCube3([
+      `id=${id}`,
+      'wca=1',
+      'edit=0',
+      'buttonbar=0',
+      'bgcolor=ffffff',
+      `facelets=${facelets}`,
+      'showletters=0'
+    ].join('&'));
+    if (showLetters) {
+      animWindow.acjs_setLetters?.[id]?.(toAnimCubeLetters(filter === 'edges' || filter === 'corners' ? filter : 'all'));
+      animWindow.acjs_setShowLetters?.[id]?.(true);
+    }
+
+    const button = container.parentElement?.querySelector<HTMLButtonElement>('[data-toggle-letters]');
+    button?.addEventListener('click', () => {
+      const setter = animWindow.acjs_setShowLetters?.[id];
+      if (!setter) return;
+      const shown = button.dataset.shown !== '0';
+      setter(!shown);
+      button.dataset.shown = shown ? '0' : '1';
+      button.textContent = shown ? 'Show letters' : 'Hide letters';
+    });
   });
 }
 
@@ -79,8 +154,6 @@ function trackLessonPage(): void {
   document.querySelectorAll<HTMLAnchorElement>('.lesson-nav a[rel="next"], [data-finish-course]').forEach(link => {
     link.addEventListener('click', () => {
       markLessonComplete(localStorage, lessonNumber);
-      // The bottom Fundamentals link leaves the intro unfinished unless lesson 1 is marked too
-      if (lessonNumber === 2) markLessonComplete(localStorage, 1);
       if (measurementId) trackEvent('lesson_complete', { lesson: lessonNumber });
     });
   });
@@ -89,12 +162,14 @@ function trackLessonPage(): void {
 showLessonPlace();
 drawDiagrams();
 trackLessonPage();
-startMiniSolve();
-startSkillMap();
 
-if (document.querySelector('.cube-anim')) {
+if (document.querySelector('.cube-anim, [data-cube3d]')) {
+  prepareAnimCubeHooks();
   const script = document.createElement('script');
   script.src = '/AnimCube3.js';
-  script.onload = drawAnimations;
+  script.onload = () => {
+    drawAnimations();
+    drawCube3d();
+  };
   document.head.appendChild(script);
 }

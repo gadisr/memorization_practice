@@ -103,13 +103,13 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://blindfoldcubing.com/guides/first-blind-solve.html</loc>
-    <lastmod>2026-12-25</lastmod>
+    <loc>https://blindfoldcubing.com/guides/parity.html</loc>
+    <lastmod>2026-12-26</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://blindfoldcubing.com/try-blind-solve.html</loc>
+    <loc>https://blindfoldcubing.com/guides/first-blind-solve.html</loc>
     <lastmod>2026-12-25</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
