@@ -9,6 +9,8 @@ from typing import Protocol
 logger = logging.getLogger(__name__)
 
 SPEFFZ_SHEET_URL = "https://blindfoldcubing.com/guides/speffz-notation.html"
+MAILER_USER_AGENT = "BlindfoldCubing-Mailer/1.0"
+_HTTP_ERROR_BODY_LIMIT = 500
 
 
 class Mailer(Protocol):
@@ -79,16 +81,56 @@ def _welcome_html(unsubscribe_url: str) -> str:
     )
 
 
+def _redact_secrets(text: str, headers: dict[str, str]) -> str:
+    """Strip provider credentials from log snippets if they appear in a response."""
+    secrets: list[str] = []
+    for key, value in headers.items():
+        if not value:
+            continue
+        if key.lower() in {"authorization", "api-key"}:
+            secrets.append(value)
+            if value.lower().startswith("bearer "):
+                token = value.split(" ", 1)[1]
+                if token:
+                    secrets.append(token)
+    for secret in secrets:
+        text = text.replace(secret, "[redacted]")
+    return text
+
+
+def _http_error_body_snippet(exc: urllib.error.HTTPError, headers: dict[str, str]) -> str:
+    try:
+        raw = exc.read()
+    except OSError:
+        raw = b""
+    snippet = raw.decode("utf-8", errors="replace")[:_HTTP_ERROR_BODY_LIMIT]
+    return _redact_secrets(snippet, headers)
+
+
 def _post_json(url: str, body: dict, headers: dict[str, str]) -> bool:
     request = urllib.request.Request(
         url,
         data=json.dumps(body).encode("utf-8"),
-        headers={"Content-Type": "application/json", **headers},
+        headers={
+            "Content-Type": "application/json",
+            "Accept": "application/json",
+            **headers,
+            "User-Agent": MAILER_USER_AGENT,
+        },
         method="POST",
     )
     try:
         with urllib.request.urlopen(request, timeout=10) as response:
             return 200 <= response.status < 300
+    except urllib.error.HTTPError as exc:
+        snippet = _http_error_body_snippet(exc, headers)
+        logger.error(
+            "Lead welcome email failed: HTTP %s %s body=%s",
+            exc.code,
+            exc.reason,
+            snippet,
+        )
+        return False
     except urllib.error.URLError as exc:
         logger.error("Lead welcome email failed: %s", exc)
         return False
