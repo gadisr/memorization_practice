@@ -35,9 +35,9 @@ test.describe('Tutorials Page', () => {
     await expect(page.locator('#tutorials-guides-grid')).toContainText('Execution');
     await expect(page.locator('#tutorials-guides-grid')).toContainText('First solve');
 
-    const memorizationCard = page.locator('#tutorials-guides-grid a').filter({ hasText: '6. Memorization' });
+    const memorizationCard = page.locator('#tutorials-guides-grid a').filter({ hasText: '5. Memorization' });
     await expect(memorizationCard.locator('span', { hasText: /^Memorization$/ })).toHaveCount(1);
-    const executionCard = page.locator('#tutorials-guides-grid a').filter({ hasText: '7. Executing edges' });
+    const executionCard = page.locator('#tutorials-guides-grid a').filter({ hasText: '6. Executing edges' });
     await expect(executionCard.locator('span', { hasText: /^Execution$/ })).toHaveCount(1);
   });
 });

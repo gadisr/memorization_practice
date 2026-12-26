@@ -3,14 +3,14 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Parity and corners - Blindfold Course, Lesson 8</title>
-  <meta name="description" content="Fix parity when the edge memo is odd, then execute corners in blindfolded solving with the Old Pochmann method and the full corner setup table.">
+  <title>Executing corners - Blindfold Course, Lesson 7</title>
+  <meta name="description" content="Execute corners in blindfolded solving: setup, corner swap and undo, which setup moves are allowed, and a worked example that finishes an even scramble.">
   <meta name="robots" content="index, follow">
   <link rel="canonical" href="https://blindfoldcubing.com/guides/solving-corners.html">
   <meta property="og:type" content="article">
   <meta property="og:url" content="https://blindfoldcubing.com/guides/solving-corners.html">
-  <meta property="og:title" content="Parity and corners - Blindfold Course, Lesson 8">
-  <meta property="og:description" content="Fix parity when the edge memo is odd, then execute corners in blindfolded solving with the Old Pochmann method and the full corner setup table.">
+  <meta property="og:title" content="Executing corners - Blindfold Course, Lesson 7">
+  <meta property="og:description" content="Execute corners with setup, swap and undo, and learn which setup moves are allowed.">
   <meta property="og:image" content="https://blindfoldcubing.com/og-image.svg">
   <link rel="icon" type="image/svg+xml" href="/media/favicon.svg">
   <link rel="icon" type="image/png" href="/media/favicon.png">
@@ -28,35 +28,50 @@
 </head>
 <body>
 <main class="lesson">
-<nav class="lesson-top"><a href="/tutorials">← All lessons</a><span>Execution: Lesson 8 of 10</span></nav>
+<nav class="lesson-top"><a href="/tutorials">← All lessons</a><span>Execution: Lesson 7 of 10</span></nav>
 <header>
-  <h1>Parity and corners</h1>
-  <p class="goal"><strong>Goal:</strong> fix parity when needed, then solve any corner letter.</p>
-  <p>Need a reminder of the moves? See the <a href="/intro.html#move-notation">move reminder in lesson 1</a>.</p>
+  <h1>Executing corners</h1>
+  <p class="goal"><strong>Goal:</strong> solve any corner letter from your memo without looking.</p>
+  <p>Need a reminder of the moves? See the <a href="/guides/solving-edges.html#move-notation">move reminder in lesson 6</a>.</p>
 </header>
 <section>
-  <h2>Parity</h2>
-  <p>You already counted the edge letters in lesson 6. If that count is <strong>odd</strong>, run the parity algorithm once, after the last edge and before the first corner. If it is even, skip it. No setup is needed.</p>
-  <p><code>R U R' F' R U2 R' U2 R' F R U R U2 R' U'</code></p>
-  <ol>
-    <li>Every swap also moves two pieces of the other kind.</li>
-    <li>After an even number of swaps, those extra pieces are back.</li>
-    <li>After an odd number of edge swaps, corners <code>B</code> and <code>C</code> are still swapped.</li>
-    <li>Parity swaps those corners back. It also swaps edges <code>a</code> and <code>d</code>.</li>
-    <li>Your odd number of corner swaps puts <code>a</code> and <code>d</code> back.</li>
-  </ol>
-  <div class="anim-row"><figure><div class="cube-anim" data-moves="R U R' F' R U2 R' U2 R' F R U R U2 R' U'"></div><figcaption>The parity algorithm.</figcaption></figure></div>
-</section>
-<section>
   <h2>The corner swap</h2>
+  <p>Same idea as the edges. One algorithm, always between the buffer <code>A</code> and the spot <code>P</code>.</p>
   <p><code>R U' R' U' R U R' F' R U R' U' R' F R</code></p>
-  <p>It swaps the corner in the buffer <code>A</code> with the corner at <code>P</code>. It also swaps the edges <code>a</code> and <code>d</code>.</p>
   <div class="anim-row">
     <figure data-cube="" data-highlight="A P"><figcaption>Before</figcaption></figure>
     <figure data-cube="" data-corners="P" data-highlight="A P"><figcaption>After one swap</figcaption></figure>
   </div>
   <div class="anim-row"><figure><div class="cube-anim" data-moves="R U' R' U' R U R' F' R U R' U' R' F R"></div><figcaption>Play or step through the swap.</figcaption></figure></div>
-  <p>Each letter works like an edge letter: setup to bring the target sticker to <code>P</code>, swap, undo.</p>
+</section>
+<section>
+  <h2>What else the swap moves</h2>
+  <p>The swap also trades two edges: top-back and top-left, <code>a</code> and <code>d</code>. Do the swap a second time and they trade back. After an even number of corner letters, those edges are back. Practice in even numbers.</p>
+  <div class="anim-row">
+    <figure data-cube="" data-corners="P" data-highlight="a q d e"><figcaption>After one corner swap. Edges <code>a</code> and <code>d</code> have traded places.</figcaption></figure>
+    <figure data-cube=""><figcaption>After two corner swaps. The cube is solved again.</figcaption></figure>
+  </div>
+</section>
+<section>
+  <h2>Setup, swap, undo</h2>
+  <p>For each letter: setup to bring the target sticker to <code>P</code>, swap, undo.</p>
+  <h3>Example: the letter K</h3>
+  <p>Setup <code>D R</code>, swap, undo <code>R' D'</code>.</p>
+  <div class="anim-row">
+    <figure data-facelets="FUUUUUUUURRRRRRLRRFFFFFFFFUDDBDDDDDDRBLLLLLLLBLDBBBBBB" data-highlight="K P"><figcaption>The target is at <code>K</code>.</figcaption></figure>
+    <figure data-facelets="FUFUUFUULFRRFRRURRFFDFFDLLBDDLDDBDDBRBLLLLBBBULDUBBURR" data-highlight="P"><figcaption>After the setup. The target is now in <code>P</code>.</figcaption></figure>
+    <figure data-cube=""><figcaption>After the swap and the undo.</figcaption></figure>
+  </div>
+</section>
+<section>
+  <h2>Which moves a setup may use</h2>
+  <p>Same rule as lesson 6: do not move a piece the swap moves. The corner swap moves the buffer corner, the corner in <code>P</code>, and the top-back and top-left edges.</p>
+  <figure data-cube="" data-highlight="A E R P K V a q d e" data-tint-faces="R F D" data-face-labels="U L B"><figcaption>The pieces the corner swap moves. Allowed setup layers are <code>R</code>, <code>F</code> and <code>D</code>. Not allowed: <code>U</code>, <code>L</code> and <code>B</code>.</figcaption></figure>
+  <ul>
+    <li><strong>Not allowed:</strong> <code>U</code>, <code>L</code> and <code>B</code>. Each of them moves the buffer corner, and each moves at least one of those two edges.</li>
+    <li><strong>Allowed:</strong> <code>R</code>, <code>F</code> and <code>D</code>. Every setup in the table uses only these.</li>
+  </ul>
+  <p><code>L</code> is the main edge setup move and is forbidden here. <code>R</code> and <code>F</code> are forbidden for edges and allowed here. The rule is the same. The pieces to protect are different.</p>
 </section>
 <section>
   <h2>All corner setups</h2>
@@ -85,18 +100,34 @@
 <tr data-letter="X"><td><strong>X</strong></td><td class="setup"><code>D F'</code></td><td class="undo"><code>F D'</code></td></tr>
 </table></div>
 </section>
-<section>
+<section data-example-scramble="F R2 B' D2 F' B">
+  <h2>Worked example: finish the scramble from lesson 6</h2>
+  <p>Continue from the cube whose edges you solved in lesson 6, or scramble again with <code>F R2 B' D2 F' B</code> and solve the edges first.</p>
+  <figure data-cube="F R2 B' D2 F' B" data-edges="v x c n p c"><figcaption>Where lesson 6 stopped. Edges are home. Corners are still as the scramble left them.</figcaption></figure>
+  <p>Edge memo: <code class="memo-edges">v x c n p c</code><br>Corner memo: <code class="memo-corners">B V M D O B</code></p>
+  <div class="table-scroll"><table><tr><th>#</th><th>Letter</th><th>Setup</th><th>Then</th><th>Undo</th></tr>
+    <tr><td>1</td><td><strong>B</strong></td><td><code>R D'</code></td><td>corner swap</td><td><code>D R'</code></td></tr>
+    <tr><td>2</td><td><strong>V</strong></td><td><code>D' F'</code></td><td>corner swap</td><td><code>F D</code></td></tr>
+    <tr><td>3</td><td><strong>M</strong></td><td><code>R'</code></td><td>corner swap</td><td><code>R</code></td></tr>
+    <tr><td>4</td><td><strong>D</strong></td><td><code>F R'</code></td><td>corner swap</td><td><code>R F'</code></td></tr>
+    <tr><td>5</td><td><strong>O</strong></td><td><code>R</code></td><td>corner swap</td><td><code>R'</code></td></tr>
+    <tr><td>6</td><td><strong>B</strong></td><td><code>R D'</code></td><td>corner swap</td><td><code>D R'</code></td></tr>
+  </table></div>
+  <figure data-cube="F R2 B' D2 F' B" data-edges="v x c n p c" data-corners="B V M D O B"><figcaption>Solved. Edges, then corners, with nothing in between.</figcaption></figure>
+</section>
+<section data-example-letters="K N">
   <h2>Practice</h2>
-  <p><strong>With any cube:</strong> from solved, do the edge letter <code>d</code>, then parity, then the corner letter <code>P</code>. One edge letter and one corner letter is the smallest parity case. Then run the same three in reverse order (<code>P</code>, parity, <code>d</code>) to get back to solved.</p>
-  <p>The drill needs a Bluetooth smart cube. A normal cube is enough to practice this lesson.</p>
-  <a class="button" href="/drill?drill=LETTER_EXECUTION&lesson=8">Letter Execution drill</a>
+  <p><strong>With any cube:</strong> from solved, do the corner letters <code>K</code> then <code>N</code>. Three corners are out of place. Solve with <code>N K</code>.</p>
+  <p>Memo: <code class="memo-corners">N K</code></p>
+  <p>Then finish the worked example, from lesson 6 or from a fresh scramble. The drill needs a Bluetooth smart cube. A normal cube is enough to practice this lesson.</p>
+  <a class="button" href="/drill?drill=LETTER_EXECUTION&lesson=7">Letter Execution drill</a>
 </section>
 <section>
   <h2>Check yourself</h2>
-  <details><summary>Your edge memo has 7 letters. What do you do between edges and corners?</summary><p>Run the parity algorithm once.</p></details>
   <details><summary>Which letter needs no setup?</summary><p><code>P</code>.</p></details>
+  <details><summary>Which three faces may a corner setup not turn, and what do they have in common?</summary><p><code>U</code>, <code>L</code> and <code>B</code>. Each moves the buffer corner, and each moves at least one of the two edges the swap trades.</p></details>
 </section>
-<nav class="lesson-nav"><a rel="prev" href="/guides/solving-edges.html">← 7. Executing edges</a><a rel="next" href="/guides/first-blind-solve.html">9. Your first blind solve →</a></nav>
+<nav class="lesson-nav"><a rel="prev" href="/guides/solving-edges.html">← 6. Executing edges</a><a rel="next" href="/guides/parity.html">8. Parity →</a></nav>
 </main>
 </body>
 </html>

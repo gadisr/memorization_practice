@@ -2,7 +2,7 @@
  * Tutorials screen: guide cards, search, and category filters.
  */
 
-import { COURSE_LESSONS, LESSON_SKILL_LABEL, getContinueLesson, readCourseProgress, skippedLessonNumbers } from '../services/learning-path.js';
+import { COURSE_LESSONS, LESSON_SKILL_LABEL, getContinueLesson, readCourseProgress } from '../services/learning-path.js';
 
 type TutorialCategory = 'beginner' | 'memorization' | 'execution' | 'advanced';
 
@@ -19,58 +19,58 @@ interface TutorialGuide {
 // The ten course lessons in order, then the reference pages
 export const TUTORIAL_GUIDES: TutorialGuide[] = [
   {
-    title: '1. Introduction',
-    description: 'What blind solving is, the three phases, and what you need first.',
+    title: '1. How a blind solve works',
+    description: 'A chain of swaps through one fixed spot, written down before you start.',
     href: 'intro.html',
     categories: ['beginner'],
     icon: 'school',
   },
   {
-    title: '2. Try a tiny blind solve',
-    description: 'A short cube with three edges out of place, then a map of the course.',
-    href: 'try-blind-solve.html',
-    categories: ['beginner'],
-    icon: 'play_circle',
-  },
-  {
-    title: '3. Fundamentals',
-    description: 'Pieces, orientation, buffers and letters.',
+    title: '2. Letters',
+    description: 'Hold the cube one way and name any sticker by its letter.',
     href: 'lettering-system.html',
     categories: ['beginner'],
     icon: 'abc',
   },
   {
-    title: '4. Tracing edges',
+    title: '3. Tracing edges',
     description: 'Follow cycles, circuit-break, handle flipped edges.',
     href: 'guides/tracing-edges.html',
     categories: ['memorization'],
     icon: 'route',
   },
   {
-    title: '5. Tracing corners',
+    title: '4. Tracing corners',
     description: 'The same with three stickers, and twisted corners.',
     href: 'guides/tracing-corners.html',
     categories: ['memorization'],
     icon: 'route',
   },
   {
-    title: '6. Memorization',
-    description: 'Letter pairs, pictures, stories, and the parity check.',
+    title: '5. Memorization',
+    description: 'Letter pairs, pictures and stories.',
     href: 'guides/improve-visualization-memory.html',
     categories: ['memorization'],
     icon: 'psychology',
   },
   {
-    title: '7. Executing edges',
-    description: 'Setup, swap, undo.',
+    title: '6. Executing edges',
+    description: 'Setup, swap, undo, and which setup moves are allowed.',
     href: 'guides/solving-edges.html',
     categories: ['execution'],
     icon: 'swap_horiz',
   },
   {
-    title: '8. Parity and corners',
-    description: 'When to run the parity fix, then the corner swap.',
+    title: '7. Executing corners',
+    description: 'The corner swap, allowed setup moves, and finishing an even scramble.',
     href: 'guides/solving-corners.html',
+    categories: ['execution'],
+    icon: 'sync_alt',
+  },
+  {
+    title: '8. Parity',
+    description: 'When one extra algorithm is needed between edges and corners.',
+    href: 'guides/parity.html',
     categories: ['execution'],
     icon: 'sync_alt',
   },
@@ -183,16 +183,13 @@ function renderGuideCard(guide: TutorialGuide): string {
   const progress = readCourseProgress(localStorage);
   const lessonNumber = Number(guide.title.match(/^(\d+)\./)?.[1] ?? '');
   const isCompleted = Number.isInteger(lessonNumber) && progress.completedLessons.includes(lessonNumber);
-  const isSkipped = Number.isInteger(lessonNumber) && skippedLessonNumbers(progress).includes(lessonNumber);
   const isNext = getContinueLesson(progress)?.number === lessonNumber;
   const borderClass = isNext ? 'border-primary' : 'border-white/10';
   const status = isCompleted
     ? '<span class="text-xs font-semibold uppercase tracking-wider text-green-400">Completed</span>'
-    : isSkipped
-      ? '<span class="text-xs font-semibold uppercase tracking-wider text-amber-300">Skipped</span>'
-      : isNext
-        ? '<span class="text-xs font-semibold uppercase tracking-wider text-primary">Next</span>'
-        : '';
+    : isNext
+      ? '<span class="text-xs font-semibold uppercase tracking-wider text-primary">Next</span>'
+      : '';
   const skill = Number.isInteger(lessonNumber) ? LESSON_SKILL_LABEL[lessonNumber] : '';
   const skillBadge = skill
     ? `<span class="text-xs font-semibold uppercase tracking-wider text-white/70">${skill}</span>`

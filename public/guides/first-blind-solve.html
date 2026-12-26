@@ -4,13 +4,13 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Your first blind solve - Blindfold Course, Lesson 9</title>
-  <meta name="description" content="Do your first blindfolded solve: a complete worked solve from scramble to solved cube, a checklist, and what to do when it fails.">
+  <meta name="description" content="Do your first blindfolded solve: what you need, the worked scramble, both memos, and a checklist.">
   <meta name="robots" content="index, follow">
   <link rel="canonical" href="https://blindfoldcubing.com/guides/first-blind-solve.html">
   <meta property="og:type" content="article">
   <meta property="og:url" content="https://blindfoldcubing.com/guides/first-blind-solve.html">
   <meta property="og:title" content="Your first blind solve - Blindfold Course, Lesson 9">
-  <meta property="og:description" content="Do your first blindfolded solve: a complete worked solve from scramble to solved cube, a checklist, and what to do when it fails.">
+  <meta property="og:description" content="Do your first blindfolded solve from scramble to solved cube.">
   <meta property="og:image" content="https://blindfoldcubing.com/og-image.svg">
   <link rel="icon" type="image/svg+xml" href="/media/favicon.svg">
   <link rel="icon" type="image/png" href="/media/favicon.png">
@@ -33,49 +33,52 @@
   <h1>Your first blind solve</h1>
   <p class="goal"><strong>Goal:</strong> solve a scrambled cube from start to finish without looking.</p>
 </header>
+<section>
+  <h2>What you need</h2>
+  <ul>
+    <li>A cube you can already solve with your eyes open.</li>
+    <li>A blindfold, or a towel if you do not have one.</li>
+    <li>Paper, for the first attempts.</li>
+  </ul>
+  <p>The first attempts are slow, and many do not finish solved. That is normal. In official solves the limit is 10 minutes, including memorization.</p>
+</section>
 <section data-example-scramble="F R2 B D' F' B'">
   <h2>One full solve</h2>
   <p>Scramble a solved cube with <code>F R2 B D' F' B'</code>, white up and green front.</p>
   <div class="anim-row"><figure><div class="cube-anim" data-moves="F R2 B D' F' B'"></div><figcaption>Play the scramble from a solved cube.</figcaption></figure></div>
   <figure data-cube="F R2 B D' F' B'"><figcaption>The scrambled cube.</figcaption></figure>
-  <p>Edge memo (lesson 4): <code class="memo-edges">v h x p c n c</code><br>Corner memo (lesson 5): <code class="memo-corners">K N C S D O D</code></p>
-  <p>Do it with your eyes open the first time.</p>
-  <h3>1. Edges</h3>
-  <p>Edge swap: <code>R U R' U' R' F R2 U' R' U' R U R' F'</code></p>
-  <div class="table-scroll"><table><tr><th>#</th><th>Letter</th><th>Setup</th><th>Then</th><th>Undo</th></tr><tr><td>1</td><td><strong>v</strong></td><td><code>D2 L2</code></td><td>edge swap</td><td><code>L2 D2</code></td></tr><tr><td>2</td><td><strong>h</strong></td><td><code>Dw L'</code></td><td>edge swap</td><td><code>L Dw'</code></td></tr><tr><td>3</td><td><strong>x</strong></td><td><code>L2</code></td><td>edge swap</td><td><code>L2</code></td></tr><tr><td>4</td><td><strong>p</strong></td><td><code>Dw' L'</code></td><td>edge swap</td><td><code>L Dw</code></td></tr><tr><td>5</td><td><strong>c</strong></td><td><code>Lw2 D L2</code></td><td>edge swap</td><td><code>L2 D' Lw2</code></td></tr><tr><td>6</td><td><strong>n</strong></td><td><code>Dw L</code></td><td>edge swap</td><td><code>L' Dw'</code></td></tr><tr><td>7</td><td><strong>c</strong></td><td><code>Lw2 D L2</code></td><td>edge swap</td><td><code>L2 D' Lw2</code></td></tr></table></div>
-  <figure data-cube="F R2 B D' F' B'" data-edges="v h x p c n c"><figcaption>After the edges: every edge is home. The corners <code>B</code> and <code>C</code> carry an extra swap.</figcaption></figure>
-  <h3>2. Parity</h3>
-  <p>There are 7 edge letters, an odd number, so run: <code>R U R' F' R U2 R' U2 R' F R U R U2 R' U'</code></p>
-  <figure data-cube="F R2 B D' F' B'" data-edges="v h x p c n c" data-parity><figcaption>After parity. Edges <code>a</code> and <code>d</code> are swapped for now.</figcaption></figure>
-  <h3>3. Corners</h3>
-  <p>Corner swap: <code>R U' R' U' R U R' F' R U R' U' R' F R</code></p>
-  <div class="table-scroll"><table><tr><th>#</th><th>Letter</th><th>Setup</th><th>Then</th><th>Undo</th></tr><tr><td>1</td><td><strong>K</strong></td><td><code>D R</code></td><td>corner swap</td><td><code>R' D'</code></td></tr><tr><td>2</td><td><strong>N</strong></td><td><code>R2</code></td><td>corner swap</td><td><code>R2</code></td></tr><tr><td>3</td><td><strong>C</strong></td><td><code>F</code></td><td>corner swap</td><td><code>F'</code></td></tr><tr><td>4</td><td><strong>S</strong></td><td><code>D' R</code></td><td>corner swap</td><td><code>R' D</code></td></tr><tr><td>5</td><td><strong>D</strong></td><td><code>F R'</code></td><td>corner swap</td><td><code>R F'</code></td></tr><tr><td>6</td><td><strong>O</strong></td><td><code>R</code></td><td>corner swap</td><td><code>R'</code></td></tr><tr><td>7</td><td><strong>D</strong></td><td><code>F R'</code></td><td>corner swap</td><td><code>R F'</code></td></tr></table></div>
-  <figure data-cube="F R2 B D' F' B'" data-edges="v h x p c n c" data-parity data-corners="K N C S D O D"><figcaption>Solved.</figcaption></figure>
+  <p>Edge memo: <code class="memo-edges">v h x p c n c</code><br>Corner memo: <code class="memo-corners">K N C S D O D</code></p>
+  <p>Do the whole thing yourself. Trace, memorize, then execute with your eyes open once. After that, try it blindfolded.</p>
+  <ol>
+    <li>Trace the edges and the corners.</li>
+    <li>Memorize both lists.</li>
+    <li>Execute edges, the fix from <a href="/guides/parity.html">lesson 8</a> because the edge count is odd, then corners. The letter-by-letter tables are on that page.</li>
+  </ol>
 </section>
 <section>
   <h2>Checklist for every attempt</h2>
   <ul>
     <li>White up, green front.</li>
     <li>Trace all edges, then all corners, including flipped and twisted pieces.</li>
-    <li>Count the edge letters: odd means parity.</li>
+    <li>Count the edge letters: odd means run the fix after the edges.</li>
     <li>Repeat both stories 3 to 5 times, then put the blindfold on.</li>
-    <li>Edges, parity if odd, corners. Never rotate the cube.</li>
+    <li>Edges, the fix if the count is odd, then corners. Never rotate the cube.</li>
     <li>For each letter: setup, swap, undo.</li>
   </ul>
 </section>
 <section>
   <h2>Practice</h2>
-  <p><strong>With any cube:</strong> repeat the solve above blindfolded, then try your own short scrambles.</p>
+  <p><strong>With any cube:</strong> repeat the solve above blindfolded. For a second attempt, use the even scramble from lessons 6 and 7: <code>F R2 B' D2 F' B</code>.</p>
   <p><strong>With a smart cube</strong> (Chrome or Edge): Blind Sequence shows letters, hides them and checks what you execute.</p>
   <p>The drill needs a Bluetooth smart cube. A normal cube is enough to practice this lesson.</p>
   <a class="button" href="/drill?drill=BLIND_SEQUENCE&lesson=9">Blind Sequence drill</a>
 </section>
 <section>
   <h2>Check yourself</h2>
-  <details><summary>In what order do you execute?</summary><p>All edge letters, parity if the edge count is odd, then all corner letters.</p></details>
+  <details><summary>In what order do you execute?</summary><p>All edge letters, the fix if the edge count is odd, then all corner letters.</p></details>
   <details><summary>A solve failed. What do you check first?</summary><p>Redo the same scramble with eyes open. That shows whether the trace, the memory or the execution was wrong. Lesson 10 lists the usual causes.</p></details>
 </section>
-<nav class="lesson-nav"><a rel="prev" href="/guides/solving-corners.html">← 8. Parity and corners</a><a rel="next" href="/guides/practice-and-troubleshooting.html">10. Practice and troubleshooting →</a></nav>
+<nav class="lesson-nav"><a rel="prev" href="/guides/parity.html">← 8. Parity</a><a rel="next" href="/guides/practice-and-troubleshooting.html">10. Practice and troubleshooting →</a></nav>
 </main>
 </body>
 </html>

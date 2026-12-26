@@ -1,8 +1,6 @@
 /**
- * Course onboarding: skills, saved progress, and the homepage CTA.
+ * Course onboarding: saved progress and the homepage CTA.
  */
-
-export type CourseSkill = 'read' | 'remember' | 'execute';
 
 export interface CourseLesson {
   number: number;
@@ -13,7 +11,6 @@ export interface CourseLesson {
 export interface CourseProgress {
   started: boolean;
   completedLessons: number[];
-  knownSkills: CourseSkill[];
   lastVisitedLesson: number | null;
 }
 
@@ -30,7 +27,9 @@ export interface HomeStartCta {
 
 /** Previous releases saved 8-lesson progress here. New progress uses COURSE_PROGRESS_KEY. */
 export const LEGACY_COURSE_PROGRESS_KEY = 'bld_course_progress';
-export const COURSE_PROGRESS_KEY = 'bld_course_progress_v2';
+/** The 10-lesson course that included the tiny blind solve. */
+export const PREVIOUS_COURSE_PROGRESS_KEY = 'bld_course_progress_v2';
+export const COURSE_PROGRESS_KEY = 'bld_course_progress_v3';
 export const ACTIVE_LESSON_KEY = 'bld_active_lesson';
 export const DRILL_CTA_LABEL = 'Start Your Drills Now';
 export const START_LEARNING_LABEL = 'Start learning';
@@ -41,55 +40,56 @@ export const FIRST_SOLVE_LESSON = 9;
 export const PRACTICE_LESSON = 10;
 
 export const COURSE_LESSONS: CourseLesson[] = [
-  { number: 1, title: 'Introduction', href: '/intro.html' },
-  { number: 2, title: 'Try a tiny blind solve', href: '/try-blind-solve.html' },
-  { number: 3, title: 'Fundamentals', href: '/lettering-system.html' },
-  { number: 4, title: 'Tracing edges', href: '/guides/tracing-edges.html' },
-  { number: 5, title: 'Tracing corners', href: '/guides/tracing-corners.html' },
-  { number: 6, title: 'Memorization', href: '/guides/improve-visualization-memory.html' },
-  { number: 7, title: 'Executing edges', href: '/guides/solving-edges.html' },
-  { number: 8, title: 'Parity and corners', href: '/guides/solving-corners.html' },
+  { number: 1, title: 'How a blind solve works', href: '/intro.html' },
+  { number: 2, title: 'Letters', href: '/lettering-system.html' },
+  { number: 3, title: 'Tracing edges', href: '/guides/tracing-edges.html' },
+  { number: 4, title: 'Tracing corners', href: '/guides/tracing-corners.html' },
+  { number: 5, title: 'Memorization', href: '/guides/improve-visualization-memory.html' },
+  { number: 6, title: 'Executing edges', href: '/guides/solving-edges.html' },
+  { number: 7, title: 'Executing corners', href: '/guides/solving-corners.html' },
+  { number: 8, title: 'Parity', href: '/guides/parity.html' },
   { number: 9, title: 'Your first blind solve', href: '/guides/first-blind-solve.html' },
   { number: 10, title: 'Practice and troubleshooting', href: '/guides/practice-and-troubleshooting.html' }
 ];
 
-/** Lessons taught by each skill. Lessons 1–2 introduce; 9–10 combine and practice. */
-export const SKILL_LESSONS: Record<CourseSkill, number[]> = {
-  read: [3, 4, 5],
-  remember: [6],
-  execute: [7, 8]
-};
-
 export const LESSON_SKILL_LABEL: Record<number, string> = {
-  1: 'Introduction',
-  2: 'Try it',
-  3: 'Fundamentals',
+  1: 'How it works',
+  2: 'Letters',
+  3: 'Tracing',
   4: 'Tracing',
-  5: 'Tracing',
-  6: 'Memorization',
+  5: 'Memorization',
+  6: 'Execution',
   7: 'Execution',
-  8: 'Execution',
+  8: 'Parity',
   9: 'First solve',
   10: 'Practice'
 };
 
-/** Old 8-lesson numbers → current numbers. Old lesson 1 also completed the new try lesson. */
-const OLD_TO_NEW_LESSON: Record<number, number[]> = {
-  1: [1, 2],
-  2: [3],
-  3: [4],
-  4: [5],
-  5: [6],
-  6: [7],
-  7: [8],
+/** 8-lesson numbers → current numbers. Old lesson 7 covered corners and parity. */
+const OLDEST_TO_NEW_LESSON: Record<number, number[]> = {
+  1: [1],
+  2: [2],
+  3: [3],
+  4: [4],
+  5: [5],
+  6: [6],
+  7: [7, 8],
   8: [9]
 };
 
-const COURSE_SKILLS: CourseSkill[] = ['read', 'remember', 'execute'];
-
-function isCourseSkill(value: unknown): value is CourseSkill {
-  return value === 'read' || value === 'remember' || value === 'execute';
-}
+/** Previous 10-lesson numbers → current numbers. Lessons 1 and 2 both become lesson 1. */
+const PREVIOUS_TO_NEW_LESSON: Record<number, number[]> = {
+  1: [1],
+  2: [1],
+  3: [2],
+  4: [3],
+  5: [4],
+  6: [5],
+  7: [6],
+  8: [7, 8],
+  9: [9],
+  10: [10]
+};
 
 function uniqueLessons(lessons: number[]): number[] {
   return [...new Set(lessons)].sort((a, b) => a - b);
@@ -104,47 +104,35 @@ function currentLessonNumbers(lessons: unknown): number[] {
   return lessons.filter((lesson): lesson is number => isLessonNumber(lesson));
 }
 
-function migrateLessonNumbers(lessons: unknown): number[] {
+function migrateLessonNumbers(lessons: unknown, map: Record<number, number[]>): number[] {
   if (!Array.isArray(lessons)) return [];
   const numbers = lessons.filter((lesson): lesson is number => Number.isInteger(lesson));
-  return uniqueLessons(numbers.flatMap(lesson => OLD_TO_NEW_LESSON[lesson] ?? []));
+  return uniqueLessons(numbers.flatMap(lesson => map[lesson] ?? []));
 }
 
-function migrateLastVisited(value: unknown): number | null {
+function migrateLastVisited(value: unknown, map: Record<number, number[]>): number | null {
   if (!Number.isInteger(value)) return null;
-  const mapped = OLD_TO_NEW_LESSON[value as number];
+  const mapped = map[value as number];
   return mapped ? mapped[0] : null;
 }
 
-export function skippedLessonNumbers(progress: CourseProgress): number[] {
-  return uniqueLessons(progress.knownSkills.flatMap(skill => SKILL_LESSONS[skill]));
-}
-
 export function lessonIsOpen(progress: CourseProgress, lessonNumber: number): boolean {
-  return !progress.completedLessons.includes(lessonNumber) && !skippedLessonNumbers(progress).includes(lessonNumber);
+  return !progress.completedLessons.includes(lessonNumber);
 }
 
-function readProgressFields(raw: string, migrateOldLessons: boolean): CourseProgress {
-  const empty: CourseProgress = { started: false, completedLessons: [], knownSkills: [], lastVisitedLesson: null };
+function readProgressFields(raw: string, lessonMap: Record<number, number[]> | null): CourseProgress {
+  const empty: CourseProgress = { started: false, completedLessons: [], lastVisitedLesson: null };
   try {
     const parsed = JSON.parse(raw) as Partial<CourseProgress> & { level?: unknown; courseVersion?: unknown };
-    const knownSkills = Array.isArray(parsed.knownSkills)
-      ? parsed.knownSkills.filter(isCourseSkill)
-      : [];
-    const skipped = uniqueLessons(knownSkills.flatMap(skill => SKILL_LESSONS[skill]));
-    // courseVersion 2 was written only by this unreleased branch, already in current numbers
-    const alreadyCurrent = !migrateOldLessons || parsed.courseVersion === 2;
-    const completedLessons = (alreadyCurrent
-      ? currentLessonNumbers(parsed.completedLessons)
-      : migrateLessonNumbers(parsed.completedLessons)
-    ).filter(lesson => !skipped.includes(lesson));
-    const lastVisitedLesson = alreadyCurrent
-      ? (isLessonNumber(parsed.lastVisitedLesson) ? parsed.lastVisitedLesson : null)
-      : migrateLastVisited(parsed.lastVisitedLesson);
+    const completedLessons = lessonMap
+      ? migrateLessonNumbers(parsed.completedLessons, lessonMap)
+      : currentLessonNumbers(parsed.completedLessons);
+    const lastVisitedLesson = lessonMap
+      ? migrateLastVisited(parsed.lastVisitedLesson, lessonMap)
+      : (isLessonNumber(parsed.lastVisitedLesson) ? parsed.lastVisitedLesson : null);
     return {
-      started: parsed.started === true || parsed.level != null || completedLessons.length > 0 || knownSkills.length > 0 || lastVisitedLesson != null,
+      started: parsed.started === true || parsed.level != null || completedLessons.length > 0 || lastVisitedLesson != null,
       completedLessons: uniqueLessons(completedLessons),
-      knownSkills: COURSE_SKILLS.filter(skill => knownSkills.includes(skill)),
       lastVisitedLesson
     };
   } catch {
@@ -153,17 +141,22 @@ function readProgressFields(raw: string, migrateOldLessons: boolean): CourseProg
 }
 
 export function parseCourseProgress(raw: string | null): CourseProgress {
-  if (!raw) return { started: false, completedLessons: [], knownSkills: [], lastVisitedLesson: null };
-  return readProgressFields(raw, false);
+  if (!raw) return { started: false, completedLessons: [], lastVisitedLesson: null };
+  return readProgressFields(raw, null);
 }
 
-/** Convert progress saved under the old key. Lesson numbers follow the previous 8-lesson course. */
+/** Convert progress saved under the oldest key. Lesson numbers follow the 8-lesson course. */
 export function migrateLegacyCourseProgress(raw: string): CourseProgress {
-  return readProgressFields(raw, true);
+  return readProgressFields(raw, OLDEST_TO_NEW_LESSON);
+}
+
+/** Convert progress saved by the course that included the tiny blind solve. */
+export function migratePreviousCourseProgress(raw: string): CourseProgress {
+  return readProgressFields(raw, PREVIOUS_TO_NEW_LESSON);
 }
 
 export function hasCourseProgress(progress: CourseProgress): boolean {
-  return progress.started || progress.completedLessons.length > 0 || progress.knownSkills.length > 0 || progress.lastVisitedLesson != null;
+  return progress.started || progress.completedLessons.length > 0 || progress.lastVisitedLesson != null;
 }
 
 export function getLesson(number: number): CourseLesson | undefined {
@@ -221,6 +214,13 @@ export function readCourseProgress(store: KeyValueStore): CourseProgress {
   const current = store.getItem(COURSE_PROGRESS_KEY);
   if (current) return parseCourseProgress(current);
 
+  const previous = store.getItem(PREVIOUS_COURSE_PROGRESS_KEY);
+  if (previous) {
+    const progress = migratePreviousCourseProgress(previous);
+    writeCourseProgress(store, progress);
+    return progress;
+  }
+
   const legacy = store.getItem(LEGACY_COURSE_PROGRESS_KEY);
   if (!legacy) return parseCourseProgress(null);
 
@@ -260,27 +260,6 @@ export function markLessonComplete(store: KeyValueStore, lessonNumber: number): 
     ...current,
     started: true,
     completedLessons
-  };
-  writeCourseProgress(store, progress);
-  return progress;
-}
-
-export function markSkillKnown(store: KeyValueStore, skill: CourseSkill): CourseProgress {
-  const current = readCourseProgress(store);
-  const progress: CourseProgress = {
-    ...current,
-    started: true,
-    knownSkills: current.knownSkills.includes(skill) ? current.knownSkills : [...current.knownSkills, skill]
-  };
-  writeCourseProgress(store, progress);
-  return progress;
-}
-
-export function unmarkSkillKnown(store: KeyValueStore, skill: CourseSkill): CourseProgress {
-  const current = readCourseProgress(store);
-  const progress: CourseProgress = {
-    ...current,
-    knownSkills: current.knownSkills.filter(known => known !== skill)
   };
   writeCourseProgress(store, progress);
   return progress;

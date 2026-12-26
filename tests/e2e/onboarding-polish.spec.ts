@@ -24,10 +24,10 @@ test.describe('Onboarding polish', () => {
   test('direct /drill shows a first-drill hint only for new visitors', async ({ page }) => {
     await page.goto('/drill');
     await expect(page.locator('#first-drill-hint')).toBeVisible();
-    await expect(page.locator('#first-drill-hint')).toContainText('lesson 3: Fundamentals');
+    await expect(page.locator('#first-drill-hint')).toContainText('lesson 2: Letters');
     await expect(page.locator('#first-drill-hint a').nth(1)).toHaveAttribute(
       'href',
-      '/drill?drill=EDGE_NOTATION_DRILL&lesson=3&count=5'
+      '/drill?drill=EDGE_NOTATION_DRILL&lesson=2&count=5'
     );
 
     await page.goto('/drill?drill=EDGE_NOTATION_DRILL');
@@ -62,19 +62,18 @@ test.describe('Onboarding polish', () => {
     await expect(page.locator('#registration-prompt-container')).toBeHidden();
   });
 
-  test('app footer labels the intro page Introduction', async ({ page }) => {
+  test('app footer labels the intro page How a blind solve works', async ({ page }) => {
     await page.goto('/');
-    await expect(page.locator('#main-footer a[href="intro.html"]')).toHaveText('Introduction');
+    await expect(page.locator('#main-footer a[href="intro.html"]')).toHaveText('How a blind solve works');
   });
 
-  test('lessons 2 and 8 link to the help in lesson 1', async ({ page }) => {
-    await page.goto('/try-blind-solve.html');
-    await page.getByRole('link', { name: 'beginner guides in lesson 1' }).click();
-    await expect(page).toHaveURL(/intro\.html#learn-to-solve/);
+  test('lesson 1 keeps the beginner anchor and lesson 7 links to the move reminder', async ({ page }) => {
+    await page.goto('/intro.html#learn-to-solve');
     await expect(page.locator('#learn-to-solve')).toBeInViewport();
     await page.goto('/guides/solving-corners.html');
-    await page.getByRole('link', { name: 'move reminder in lesson 1' }).click();
-    await expect(page).toHaveURL(/intro\.html#move-notation/);
+    await page.getByRole('link', { name: 'move reminder in lesson 6' }).click();
+    await expect(page).toHaveURL(/solving-edges\.html#move-notation/);
+    await expect(page.locator('#move-notation')).toBeInViewport();
   });
 
   test('favicon.ico is served', async ({ request }) => {

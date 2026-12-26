@@ -97,10 +97,40 @@ for (const [, link] of readFileSync('public/sitemap.xml', 'utf8').matchAll(/<loc
 }
 
 assert(examples.length >= 6, `expected worked examples, found ${examples.length}`);
-assert(existsSync('public/try-blind-solve.html'), 'missing try-blind-solve.html');
+assert(existsSync('public/try-blind-solve.html'), 'missing try-blind-solve.html redirect');
+assert(readFileSync('public/try-blind-solve.html', 'utf8').includes('/intro.html'), 'try-blind-solve.html should redirect to lesson 1');
+assert(existsSync('public/guides/parity.html'), 'missing parity.html');
 assert(existsSync('public/guides/practice-and-troubleshooting.html'), 'missing practice-and-troubleshooting.html');
-assert(readFileSync('public/sitemap.xml', 'utf8').includes('/try-blind-solve.html'), 'sitemap missing try-blind-solve.html');
+assert(!readFileSync('public/sitemap.xml', 'utf8').includes('/try-blind-solve.html'), 'sitemap should not list the dropped lesson');
+assert(readFileSync('public/sitemap.xml', 'utf8').includes('/guides/parity.html'), 'sitemap missing parity page');
 assert(readFileSync('public/sitemap.xml', 'utf8').includes('/guides/practice-and-troubleshooting.html'), 'sitemap missing practice page');
+
+const evenScramble = readFileSync('public/guides/solving-edges.html', 'utf8');
+const oddScramble = readFileSync('public/guides/parity.html', 'utf8');
+const evenEdges = words(evenScramble.match(/<code class="memo-edges">([^<]*)</)?.[1]);
+const evenCorners = words(evenScramble.match(/<code class="memo-corners">([^<]*)</)?.[1]);
+const oddEdges = words(oddScramble.match(/<code class="memo-edges">([^<]*)</)?.[1]);
+const oddCorners = words(oddScramble.match(/<code class="memo-corners">([^<]*)</)?.[1]);
+assert(evenEdges.length % 2 === 0 && evenCorners.length % 2 === 0, 'no-parity example must have even letter counts');
+assert(oddEdges.length % 2 === 1 && oddCorners.length % 2 === 1, 'parity example must have odd letter counts');
+assert(evenScramble.includes('data-example-scramble="F R2 B\' D2 F\' B"'), 'lesson 6 missing the no-parity scramble');
+assert(readFileSync('public/guides/solving-corners.html', 'utf8').includes('data-example-scramble="F R2 B\' D2 F\' B"'), 'lesson 7 missing the no-parity scramble');
+assert(evenScramble.includes('data-example-letters="v v"') && evenScramble.includes('data-example-letters="j c"'), 'lesson 6 missing letter-built practice cases');
+assert(readFileSync('public/guides/solving-corners.html', 'utf8').includes('data-example-letters="K N"'), 'lesson 7 missing the letter-built practice case');
+
+const allowedEdgeFaces = new Set(['L', 'D', 'Lw', 'Dw']);
+const allowedCornerFaces = new Set(['R', 'F', 'D']);
+function setupFaces(setup: string): string[] {
+  return setup.split(' ').filter(Boolean).map(move => move.replace(/['2]/g, ''));
+}
+for (const page of ['public/guides/solving-edges.html', 'public/guides/solving-corners.html', 'public/guides/speffz-notation.html']) {
+  const html = readFileSync(page, 'utf8');
+  for (const [, letter, setupCell] of html.matchAll(/<tr data-letter="(\w)">.*?<td class="setup">(.*?)<\/td>/g)) {
+    const setup = setupCell === 'none' ? '' : setupCell.replace(/<\/?code>/g, '');
+    const allowed = letter === letter.toLowerCase() ? allowedEdgeFaces : allowedCornerFaces;
+    assert(setupFaces(setup).every(face => allowed.has(face)), `${page}: setup for ${letter} uses a forbidden face`);
+  }
+}
 
 const allLetters = [...EDGE_LETTERS, ...CORNER_LETTERS].sort().join();
 const lessonSetups = ['public/guides/solving-edges.html', 'public/guides/solving-corners.html']

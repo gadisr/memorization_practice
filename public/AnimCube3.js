@@ -1035,7 +1035,7 @@ function AnimCube3(params) {
                                         baseTx2 = dx2 / len2,
                                         baseTy2 = dy2 / len2;
                                     var orientation = "flip-vertical";
-                                    if ("undefined" != typeof window && window.acjs_letterOrientations && window.acjs_letterOrientations["cube"] && window.acjs_letterOrientations["cube"][i]) orientation = window.acjs_letterOrientations["cube"][i];
+                                    if ("undefined" != typeof window && window.acjs_letterOrientations && window.acjs_letterOrientations[getParameter("id")] && window.acjs_letterOrientations[getParameter("id")][i]) orientation = window.acjs_letterOrientations[getParameter("id")][i];
                                     var tx1, ty1, tx2, ty2;
                                     if ("object" == typeof orientation && null != orientation && "undefined" != typeof orientation.topFace && "undefined" != typeof orientation.bottomFace) {
                                         tx1 = baseTy2, ty1 = -baseTx2, tx2 = -baseTy1, ty2 = baseTx1

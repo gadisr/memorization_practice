@@ -3,14 +3,14 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Executing edges - Blindfold Course, Lesson 7</title>
-  <meta name="description" content="Execute edges in blindfolded solving with the Old Pochmann method: setup move, edge swap algorithm and undo, with the full setup table.">
+  <title>Executing edges - Blindfold Course, Lesson 6</title>
+  <meta name="description" content="Execute edges in blindfolded solving: setup, edge swap and undo, which setup moves are allowed, and a worked example with an even letter count.">
   <meta name="robots" content="index, follow">
   <link rel="canonical" href="https://blindfoldcubing.com/guides/solving-edges.html">
   <meta property="og:type" content="article">
   <meta property="og:url" content="https://blindfoldcubing.com/guides/solving-edges.html">
-  <meta property="og:title" content="Executing edges - Blindfold Course, Lesson 7">
-  <meta property="og:description" content="Execute edges in blindfolded solving with the Old Pochmann method: setup move, edge swap algorithm and undo, with the full setup table.">
+  <meta property="og:title" content="Executing edges - Blindfold Course, Lesson 6">
+  <meta property="og:description" content="Execute edges with setup, swap and undo, and learn which setup moves are allowed.">
   <meta property="og:image" content="https://blindfoldcubing.com/og-image.svg">
   <link rel="icon" type="image/svg+xml" href="/media/favicon.svg">
   <link rel="icon" type="image/png" href="/media/favicon.png">
@@ -28,47 +28,70 @@
 </head>
 <body>
 <main class="lesson">
-<nav class="lesson-top"><a href="/tutorials">← All lessons</a><span>Execution: Lesson 7 of 10</span></nav>
+<nav class="lesson-top"><a href="/tutorials">← All lessons</a><span>Execution: Lesson 6 of 10</span></nav>
 <header>
   <h1>Executing edges</h1>
   <p class="goal"><strong>Goal:</strong> solve any edge letter from your memo without looking.</p>
-  <p>Need a reminder of the moves? See the <a href="/intro.html#move-notation">move reminder in lesson 1</a>.</p>
 </header>
 <section>
   <h2>Safe execution rules</h2>
   <ul>
     <li>Keep white on top and green in front. Never rotate the cube.</li>
-    <li>Execute edges, then parity if needed, then corners.</li>
     <li>Do one letter at a time, in memo order.</li>
     <li>Always undo the setup.</li>
-    <li>Never execute a buffer letter: skip <code>b</code>, <code>m</code>, <code>A</code>, <code>E</code> and <code>R</code>.</li>
+    <li>Never execute a buffer letter: skip <code>b</code> and <code>m</code>.</li>
   </ul>
 </section>
-<section>
-  <h2>The edge swap</h2>
+<section id="move-notation">
+  <h2>The swap, with real turns</h2>
+  <p>This is the lesson 1 swap. One algorithm does it, always between the buffer <code>b</code> and the spot <code>d</code>, the top-left edge.</p>
   <p><code>R U R' U' R' F R2 U' R' U' R U R' F'</code></p>
-  <p>It swaps the edge in the buffer <code>b</code> with the edge at <code>d</code>. It also swaps two corners, <code>B</code> and <code>C</code>. Ignore that for now: lesson 8 deals with it.</p>
+  <p>Moves: a letter turns that face clockwise. A prime turns it the other way. A 2 turns it halfway. <code>Lw</code> and <code>Dw</code> turn the left or bottom face together with the middle slice beside it. Hold the cube still; only the named layer turns.</p>
   <div class="anim-row">
     <figure data-cube="" data-highlight="b m d e"><figcaption>Before. Both stickers of the buffer edge (<code>b</code> and <code>m</code>) and the target edge (<code>d</code> and <code>e</code>) are outlined.</figcaption></figure>
-    <figure data-cube="" data-edges="d" data-highlight="b m d e"><figcaption>After one swap. The pieces that sat at <code>b</code>/<code>m</code> and <code>d</code>/<code>e</code> have traded places. The two swapped corners are not outlined.</figcaption></figure>
+    <figure data-cube="" data-edges="d" data-highlight="b m d e"><figcaption>After one swap. The pieces that sat at <code>b</code>/<code>m</code> and <code>d</code>/<code>e</code> have traded places.</figcaption></figure>
   </div>
   <div class="anim-row"><figure><div class="cube-anim" data-moves="R U R' U' R' F R2 U' R' U' R U R' F'"></div><figcaption>Play or step through the swap.</figcaption></figure></div>
 </section>
 <section>
+  <h2>What else the swap moves</h2>
+  <p>The swap also trades two corners: top back-right and top front-right, <code>B</code> and <code>C</code>. Do the swap a second time and they trade back. After an even number of edge letters, the corners are untouched. For now, practice in even numbers.</p>
+  <div class="anim-row">
+    <figure data-cube="" data-edges="d" data-highlight="B N Q C J M"><figcaption>After one swap. Corners <code>B</code> and <code>C</code> have traded places.</figcaption></figure>
+    <figure data-cube=""><figcaption>After two swaps. The cube is solved again, corners included.</figcaption></figure>
+  </div>
+</section>
+<section>
   <h2>Setup, swap, undo</h2>
-  <p>Your target is rarely at <code>d</code>. So for each letter:</p>
+  <p>Your target is rarely at <code>d</code>. For each letter:</p>
   <ol>
-    <li><strong>Setup</strong>: move the target sticker to <code>d</code> without touching the buffer.</li>
+    <li><strong>Setup</strong>: move the target sticker to <code>d</code>.</li>
     <li><strong>Swap</strong>: run the algorithm.</li>
     <li><strong>Undo</strong>: reverse the setup exactly. Everything else returns to its place.</li>
   </ol>
   <h3>Example: the letter v</h3>
-  <p>Setup <code>D2 L2</code>, swap, undo <code>L2 D2</code>. The animation starts on a cube where <code>v</code> is the only target left.</p>
+  <p>Setup <code>D2 L2</code>, swap, undo <code>L2 D2</code>.</p>
+  <div class="anim-row">
+    <figure data-facelets="UUUUUDUUUBRFRRRRRRFFRFFFFFFDDDDDUDDDLLLLLLLLLRBBBBBBBB" data-highlight="v d"><figcaption>The target is at <code>v</code>.</figcaption></figure>
+    <figure data-facelets="DUUUUDDUUBRFRRRLLLFFRBFFBBBUDDUDDUDDRRRLLLLLLRBBBBFFFF" data-highlight="d"><figcaption>After the setup. The target is now in <code>d</code>.</figcaption></figure>
+    <figure data-cube=""><figcaption>After the swap and the undo.</figcaption></figure>
+  </div>
   <div class="anim-row"><figure><div class="cube-anim" data-moves="D2 L2 R U R' U' R' F R2 U' R' U' R U R' F' L2 D2" data-solves></div><figcaption>Letter <code>v</code> from setup to undo.</figcaption></figure></div>
 </section>
 <section>
+  <h2>Which moves a setup may use</h2>
+  <p>A setup may not move any piece that the swap itself moves, apart from bringing the target into <code>d</code>. The swap moves four pieces: the buffer edge, the edge in <code>d</code>, and the two corners on the right of the top face.</p>
+  <figure data-cube="" data-highlight="b m d e B N Q C J M" data-tint-faces="L D" data-face-labels="U R F B"><figcaption>The four pieces the swap moves. Allowed setup layers are the left face and the bottom face, including <code>Lw</code> and <code>Dw</code>. Not allowed: <code>U</code>, <code>R</code>, <code>F</code> and <code>B</code>.</figcaption></figure>
+  <ul>
+    <li><strong>Not allowed:</strong> <code>U</code> moves the buffer and both corners. <code>R</code> moves the buffer and both corners. <code>F</code> moves the top front-right corner. <code>B</code> moves the top back-right corner.</li>
+    <li><strong>Allowed:</strong> <code>L</code> and <code>D</code>, and their wide versions <code>Lw</code> and <code>Dw</code>. None of them touches the buffer or those two corners. Every setup in the table uses only these.</li>
+  </ul>
+  <p>If the setup moves the buffer, the swap no longer starts from the piece the chain handed you, and a different piece gets sent to the target. If the setup moves one of the two corners, the swap trades a different pair of corners each time, so they no longer trade back on the next letter, and the cube ends with corners out of place that no later letter fixes.</p>
+  <p>The setup and its undo cancel for every piece the swap left alone. That is why undo restores everything else.</p>
+</section>
+<section>
   <h2>All edge setups</h2>
-  <p>Learn them a few at a time. <code>b</code> and <code>m</code> are the buffer and are never executed.</p>
+  <p>Learn them in this order: no setup (<code>d</code>), one move (<code>l</code>, <code>r</code>, <code>x</code>), two moves, then the rest. <code>b</code> and <code>m</code> are the buffer and are never executed.</p>
   <div class="table-scroll"><table><tr><th>Letter</th><th>Setup</th><th>Undo</th></tr>
 <tr data-letter="a"><td><strong>a</strong></td><td class="setup"><code>Lw2 D' L2</code></td><td class="undo"><code>L2 D Lw2</code></td></tr>
 <tr data-letter="c"><td><strong>c</strong></td><td class="setup"><code>Lw2 D L2</code></td><td class="undo"><code>L2 D' Lw2</code></td></tr>
@@ -94,19 +117,42 @@
 <tr data-letter="x"><td><strong>x</strong></td><td class="setup"><code>L2</code></td><td class="undo"><code>L2</code></td></tr>
 </table></div>
 </section>
-<section>
+<section data-example-scramble="F R2 B' D2 F' B">
+  <h2>Worked example: the edges of a whole scramble</h2>
+  <p>Scramble a real cube with <code>F R2 B' D2 F' B</code>. Trace it first as revision of lessons 3 and 4, then check the memos.</p>
+  <div class="anim-row"><figure><div class="cube-anim" data-moves="F R2 B' D2 F' B"></div><figcaption>Play the scramble from a solved cube.</figcaption></figure></div>
+  <figure data-cube="F R2 B' D2 F' B"><figcaption>The scrambled cube.</figcaption></figure>
+  <p>Edge memo: <code class="memo-edges">v x c n p c</code><br>Corner memo, for lesson 7: <code class="memo-corners">B V M D O B</code></p>
+  <div class="table-scroll"><table><tr><th>#</th><th>Letter</th><th>Setup</th><th>Then</th><th>Undo</th></tr>
+    <tr><td>1</td><td><strong>v</strong></td><td><code>D2 L2</code></td><td>edge swap</td><td><code>L2 D2</code></td></tr>
+    <tr><td>2</td><td><strong>x</strong></td><td><code>L2</code></td><td>edge swap</td><td><code>L2</code></td></tr>
+    <tr><td>3</td><td><strong>c</strong></td><td><code>Lw2 D L2</code></td><td>edge swap</td><td><code>L2 D' Lw2</code></td></tr>
+    <tr><td>4</td><td><strong>n</strong></td><td><code>Dw L</code></td><td>edge swap</td><td><code>L' Dw'</code></td></tr>
+    <tr><td>5</td><td><strong>p</strong></td><td><code>Dw' L'</code></td><td>edge swap</td><td><code>L Dw</code></td></tr>
+    <tr><td>6</td><td><strong>c</strong></td><td><code>Lw2 D L2</code></td><td>edge swap</td><td><code>L2 D' Lw2</code></td></tr>
+  </table></div>
+  <figure data-cube="F R2 B' D2 F' B" data-edges="v x c n p c"><figcaption>After all edge letters. Every edge is home. The corners are exactly where the scramble left them. Keep the cube as it is for lesson 7.</figcaption></figure>
+</section>
+<section data-example-letters="v v">
   <h2>Practice</h2>
-  <p><strong>With any cube:</strong> from solved, do the letter <code>v</code>. Compare with the picture below, then do <code>v</code> again: the cube is solved again. Repeat with other letters.</p>
-  <figure data-cube="" data-edges="v" data-highlight="b m v o"><figcaption>After doing <code>v</code> once. The buffer edge (<code>b</code>/<code>m</code>) and the <code>v</code>/<code>o</code> edge have traded places. The <code>B</code> and <code>C</code> corners are swapped too.</figcaption></figure>
-  <p>The drill needs a Bluetooth smart cube. A normal cube is enough to practice this lesson.</p>
-  <a class="button" href="/drill?drill=LETTER_EXECUTION&lesson=7">Letter Execution drill</a>
+  <p><strong>With any cube:</strong> from solved, do the letter <code>v</code> twice. The cube is solved again.</p>
+  <p>Memo: <code class="memo-edges">v v</code></p>
+  <figure data-cube="" data-edges="v" data-highlight="b m v o"><figcaption>After doing <code>v</code> once. The buffer edge and the <code>v</code>/<code>o</code> edge have traded places. The <code>B</code> and <code>C</code> corners are swapped too.</figcaption></figure>
+</section>
+<section data-example-letters="j c">
+  <p>Then the two-letter list <code>c j</code> from lesson 1. From solved, do <code>j</code> then <code>c</code> to scramble, then solve with <code>c j</code>.</p>
+  <p>Memo: <code class="memo-edges">c j</code></p>
+  <p>Then do the worked example above. The drill needs a Bluetooth smart cube. A normal cube is enough to practice this lesson.</p>
+  <a class="button" href="/drill?drill=LETTER_EXECUTION&lesson=6">Letter Execution drill</a>
 </section>
 <section>
   <h2>Check yourself</h2>
   <details><summary>Which letter needs no setup?</summary><p><code>d</code>: it is already where the swap takes from.</p></details>
   <details><summary>What happens if you forget to undo the setup?</summary><p>The pieces moved by the setup stay displaced. Always say the setup to yourself so you can reverse it.</p></details>
+  <details><summary>Why can a setup not use <code>R</code>?</summary><p><code>R</code> moves the buffer and both corners the swap trades. The swap would start from the wrong piece, and those corners would not trade back on the next letter.</p></details>
+  <details><summary><code>F</code> does not move the buffer. Why is it still not allowed?</summary><p><code>F</code> moves the top front-right corner. The swap would then trade a different pair of corners, so they would not come back on the next letter.</p></details>
 </section>
-<nav class="lesson-nav"><a rel="prev" href="/guides/improve-visualization-memory.html">← 6. Memorization</a><a rel="next" href="/guides/solving-corners.html">8. Parity and corners →</a></nav>
+<nav class="lesson-nav"><a rel="prev" href="/guides/improve-visualization-memory.html">← 5. Memorization</a><a rel="next" href="/guides/solving-corners.html">7. Executing corners →</a></nav>
 </main>
 </body>
 </html>
