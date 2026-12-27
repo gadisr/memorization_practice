@@ -230,7 +230,7 @@ function renderGuideCard(guide: TutorialGuide): string {
   return `
     <a href="${guide.href}" class="bg-[#161d2b] rounded-lg p-6 flex flex-col gap-4 border ${borderClass} hover:border-primary/50 transition-all duration-300">
       <div class="flex items-center justify-center h-32 bg-slate-700 rounded-lg">
-        <span class="material-symbols-outlined text-4xl text-slate-500">${guide.icon}</span>
+        <span class="material-symbols-outlined text-4xl text-slate-500" aria-hidden="true">${guide.icon}</span>
       </div>
       <div class="flex flex-col gap-2 flex-1">
         <div class="flex flex-wrap gap-2">${skillBadge}${categoryBadges}${status}</div>
@@ -250,7 +250,7 @@ function renderGuidesGrid(): void {
   if (filteredGuides.length === 0) {
     grid.innerHTML = `
       <div class="col-span-full rounded-lg bg-[#161d2b] p-8 text-center border border-white/10">
-        <span class="material-symbols-outlined text-4xl text-slate-500 mb-3">search_off</span>
+        <span class="material-symbols-outlined text-4xl text-slate-500 mb-3" aria-hidden="true">search_off</span>
         <p class="text-white font-medium">No guides match your search</p>
         <p class="text-white/60 text-sm mt-1">Try a different keyword or category filter.</p>
       </div>

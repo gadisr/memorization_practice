@@ -137,10 +137,45 @@ for (const path of [
   '/practice/speffz-trainer.html',
   '/practice/letter-pairs.html',
   '/practice/edge-tracing.html',
-  '/guides/gear.html'
+  '/guides/gear.html',
+  '/about.html'
 ]) {
   assert(readFileSync('public/sitemap.xml', 'utf8').includes(path), `sitemap missing ${path}`);
   assert(existsSync(join('public', path.slice(1))), `missing ${path}`);
+}
+assert(readFileSync('public/sitemap.xml', 'utf8').includes('<lastmod>2026-12-27</lastmod>'), 'sitemap missing about lastmod');
+assert(existsSync('public/favicon.ico'), 'missing /favicon.ico');
+assert(existsSync('public/media/favicon-32.png'), 'missing 32x32 favicon');
+assert(existsSync('public/media/apple-touch-icon.png'), 'missing apple-touch-icon');
+assert(!readFileSync('public/index.html', 'utf8').includes('cdn.tailwindcss.com'), 'homepage still loads Tailwind Play CDN');
+assert(existsSync('public/tailwind.css'), 'missing compiled tailwind.css');
+
+const stripTags = (html: string): string => html.replace(/<script[\s\S]*?<\/script>/gi, ' ').replace(/<style[\s\S]*?<\/style>/gi, ' ').replace(/<[^>]+>/g, ' ');
+for (const page of pages) {
+  const html = readFileSync(page, 'utf8');
+  const description = html.match(/<meta name="description" content="([^"]*)"/)?.[1] ?? '';
+  assert(description.length <= 155, `${page}: meta description is ${description.length} chars`);
+}
+for (const lesson of [
+  'public/guides/tracing-edges.html',
+  'public/guides/tracing-corners.html',
+  'public/guides/solving-edges.html',
+  'public/guides/solving-corners.html',
+  'public/guides/parity.html',
+  'public/guides/first-blind-solve.html',
+  'public/guides/practice-and-troubleshooting.html'
+]) {
+  const html = readFileSync(lesson, 'utf8');
+  assert(html.includes('"@type": "Article"'), `${lesson}: missing Article JSON-LD`);
+  assert(html.includes('"@type": "BreadcrumbList"'), `${lesson}: missing BreadcrumbList JSON-LD`);
+}
+for (const practice of [
+  'public/practice/edge-tracing.html',
+  'public/practice/letter-pairs.html',
+  'public/practice/speffz-trainer.html'
+]) {
+  const words = stripTags(readFileSync(practice, 'utf8')).split(/\s+/).filter(Boolean);
+  assert(words.length >= 250, `${practice}: thin content (${words.length} words)`);
 }
 
 const evenScramble = readFileSync('public/guides/solving-edges.html', 'utf8');
