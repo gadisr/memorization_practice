@@ -19,8 +19,11 @@
   <meta name="twitter:title" content="Edge Tracing Practice: Learn to Trace Edges for Blindfold Cubing">
   <meta name="twitter:description" content="Practice tracing edges for 3BLD with the Edge Tracing drill. Free, in your browser.">
   <meta name="twitter:image" content="https://blindfoldcubing.com/og-image.jpg">
+  <link rel="icon" href="/favicon.ico" sizes="any">
   <link rel="icon" type="image/svg+xml" href="/media/favicon.svg">
-  <script src="/ga-init.js"></script>
+  <link rel="icon" type="image/png" sizes="32x32" href="/media/favicon-32.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="/media/apple-touch-icon.png">
+<script src="/ga-init.js"></script>
   <link rel="stylesheet" href="/styles.css">
   <link rel="stylesheet" href="/course.css">
   <script type="module" src="/dist/analytics-static.js"></script>
@@ -44,10 +47,37 @@
   </div>
 </section>
 <section>
+  <h2>How to use this drill</h2>
+  <p>The drill shows a scrambled cube. You do not execute algorithms. You only write the edge memo: the chain of Speffz letters that pass through the buffer (UF, letter <code>b</code> in this course).</p>
+  <ol>
+    <li>Hold the cube white up, green front. Do not rotate the whole cube to “make tracing easier.”</li>
+    <li>Look at the buffer sticker. If that edge is already solved, skip to a new cycle (a circuit-break) the way Lesson 3 describes.</li>
+    <li>Write the letter of the sticker that belongs in the buffer, then follow that piece to its home, and keep going until you return.</li>
+    <li>Include flipped edges. A flip is still a letter. Leaving it out is a tracing miss, not an execution miss.</li>
+    <li>Submit the full list. The grader checks letters, not your story.</li>
+  </ol>
+  <p>Work with your eyes open. Speed comes after two clean traces in a row. Lesson 3 uses that as the gate before <a href="/guides/tracing-corners.html">Lesson 4 (corners)</a>.</p>
+</section>
+<section>
+  <h2>Common mistakes</h2>
+  <ul>
+    <li><strong>Rotating the cube.</strong> Centers define the letter map. A y rotation makes every letter wrong even if the cycle “looks” the same.</li>
+    <li><strong>Skipping the buffer when it is unsolved.</strong> If UF is not home, that piece is the start of the cycle you must write.</li>
+    <li><strong>Writing piece names instead of sticker letters.</strong> Speffz names a sticker. The same physical edge has two letters.</li>
+    <li><strong>Dropping a 2-cycle.</strong> Two swapped edges still need their letters. Missing them also flips your later parity decision.</li>
+    <li><strong>Guessing after a pause.</strong> If you lose the thread, restart from the buffer. A guessed letter poisons the rest of the memo.</li>
+  </ul>
+</section>
+<section>
+  <h2>A short practice plan</h2>
+  <p>Do one graded attempt, then read the mismatch. On the next scramble, say each letter out loud before you type it. When you can write two full traces without a redo, move on to corners. Come back here whenever a blind attempt fails with “edges were a mess” — that is almost always tracing, not the T-perm.</p>
+</section>
+<section>
   <h2>FAQ</h2>
   <details><summary>What does “tracing” mean?</summary><p>You look at the cube and write the chain of stickers that must swap through one buffer edge, including flipped pieces.</p></details>
   <details><summary>When should I move on?</summary><p>Lesson 3 suggests two correct traces in a row before Lesson 4 (corners).</p></details>
   <details><summary>Do tracing drills count as practice?</summary><p>Yes. A graded tracing attempt sends a training complete event, including 0% scores.</p></details>
+  <details><summary>Why is my letter count odd?</summary><p>An odd number of edge letters means you will later do parity before corners. That is normal. An even count means you skip parity. Do not “fix” the count by dropping a letter.</p></details>
 </section>
 <div data-lead-capture data-placement="practice_edge_tracing"></div>
 </main>

@@ -44,7 +44,7 @@ STATIC_EXTENSIONS = (
 )
 
 # HTML is rewritten so these files load from /v/<version>/..., which can be cached for a year.
-VERSIONED_CSS = ('styles.css', 'course.css')
+VERSIONED_CSS = ('styles.css', 'course.css', 'tailwind.css')
 VERSION_PREFIX = re.compile(r'^/v/[^/]+/')
 ASSET_REF = re.compile(r'\b(src|href)=(["\'])([^"\']+)\2', re.IGNORECASE)
 
@@ -155,10 +155,20 @@ class MyHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
         self.is_error_response = True
         super().send_error(*args, **kwargs)
 
+    def _write_body(self, data):
+        if getattr(self, 'head_only', False):
+            return
+        self.wfile.write(data)
+
+    def do_HEAD(self):
+        self.head_only = True
+        self.do_GET()
+
     def end_headers(self):
-        # Allow ES modules
-        self.send_header('Access-Control-Allow-Origin', '*')
         path_lower = self._request_path().lower()
+        # Local ES module loads from another origin; keep CORS on static assets only
+        if path_lower.endswith(('.js', '.mjs', '.css', '.map', '.woff', '.woff2', '.json')):
+            self.send_header('Access-Control-Allow-Origin', '*')
         # Serve .ts files with JavaScript MIME type for development
         if path_lower.endswith('.ts'):
             self.send_header('Content-Type', 'application/javascript')
@@ -212,6 +222,7 @@ class MyHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
             self.send_response(301)
             self.send_header('Location', '/intro.html')
             self.send_header('Cache-Control', 'public, max-age=3600')
+            self.send_header('Content-Length', '0')
             self.end_headers()
             return
 
@@ -257,10 +268,12 @@ class MyHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
                     content = f.read()
             except FileNotFoundError:
                 content = '<!DOCTYPE html><title>Not found</title><h1>Not found</h1>'
+            body = content.encode('utf-8')
             self.send_response(404)
             self.send_header('Content-Type', 'text/html; charset=utf-8')
+            self.send_header('Content-Length', str(len(body)))
             self.end_headers()
-            self.wfile.write(content.encode('utf-8'))
+            self._write_body(body)
             return
 
         # Check if this is an HTML file that needs API base URL injection
@@ -289,11 +302,12 @@ class MyHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
                 else:
                     content = f'{script_tag}\n{content}'
 
-                # Send the modified content
+                body = content.encode('utf-8')
                 self.send_response(200)
                 self.send_header('Content-Type', 'text/html; charset=utf-8')
+                self.send_header('Content-Length', str(len(body)))
                 self.end_headers()
-                self.wfile.write(content.encode('utf-8'))
+                self._write_body(body)
                 return
 
             except FileNotFoundError:
@@ -301,7 +315,9 @@ class MyHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
                 pass
 
         self.path = self.path + query
-        # For all other files, use the default behavior
+        if getattr(self, 'head_only', False):
+            super().do_HEAD()
+            return
         super().do_GET()
 
 

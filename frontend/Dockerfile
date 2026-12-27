@@ -7,14 +7,16 @@ WORKDIR /app
 # Copy package files and tsconfig
 COPY package*.json ./
 COPY tsconfig.json ./
+COPY tailwind.config.cjs ./
 
 # Install dependencies
 RUN npm install
 
-# Copy source files
+# Copy sources needed for TypeScript and the Tailwind content scan
 COPY src/ ./src/
+COPY public/ ./public/
 
-# Compile TypeScript
+# Compile TypeScript and the production Tailwind stylesheet
 RUN npm run build
 
 # Use Python 3.12 slim image for serving static files
@@ -29,8 +31,9 @@ COPY serve.py ./
 # Copy the compiled JavaScript from the builder stage
 COPY --from=builder /app/dist ./dist
 
-# Copy public directory if it exists
+# Copy public directory, then overlay the compiled Tailwind CSS from the builder
 COPY public/ ./public/
+COPY --from=builder /app/public/tailwind.css ./public/tailwind.css
 
 # Install any Python dependencies if needed
 # (The serve.py script uses only standard library modules)

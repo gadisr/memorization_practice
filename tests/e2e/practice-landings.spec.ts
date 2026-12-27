@@ -34,6 +34,8 @@ for (const landing of pages) {
       await expect(page.locator(`a[href*="drill=${drill}"]`)).toBeVisible();
     }
     await expect(page.locator('[data-lead-form]')).toHaveCount(1);
+    await expect(page.getByRole('heading', { name: 'How to use' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Common mistakes' })).toBeVisible();
   });
 }
 

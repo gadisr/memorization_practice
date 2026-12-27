@@ -33,4 +33,19 @@ test.describe('HTTP status', () => {
     expect(tutorialsHtml).toMatch(/Tutorials &amp; Guides|Tutorials & Guides/);
     expect(tutorialsHtml).not.toContain('cdn.tailwindcss.com');
   });
+
+  test('HEAD matches GET for routed paths', async ({ request }) => {
+    const paths = ['/', '/onboarding.html', '/tutorials', '/ga-init.js', '/favicon.ico', '/about.html'];
+    for (const path of paths) {
+      const get = await request.get(path, { maxRedirects: 0 });
+      const head = await request.head(path, { maxRedirects: 0 });
+      expect(head.status(), `HEAD ${path}`).toBe(get.status());
+    }
+  });
+
+  test('about page is served', async ({ request }) => {
+    const response = await request.get('/about.html');
+    expect(response.status()).toBe(200);
+    expect(await response.text()).toContain('hello@blindfoldcubing.com');
+  });
 });
