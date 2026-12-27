@@ -40,8 +40,9 @@ export function renderEdgeSquares(colors: [string, string]): void {
   topSquare.style.backgroundColor = topColor || '#CCC';
   topSquare.style.width = '100px';
   topSquare.style.height = '100px';
-  topSquare.style.border = '2px solid #333';
+  topSquare.style.border = '4px solid #3b82f6';
   topSquare.style.borderRadius = '4px';
+  topSquare.setAttribute('aria-label', `${colors[0]} sticker (asked)`);
   
   const bottomSquare = document.createElement('div');
   bottomSquare.className = 'color-square color-additional';
@@ -54,6 +55,7 @@ export function renderEdgeSquares(colors: [string, string]): void {
   bottomSquare.style.height = '100px';
   bottomSquare.style.border = '2px solid #333';
   bottomSquare.style.borderRadius = '4px';
+  bottomSquare.setAttribute('aria-label', `${colors[1]} sticker`);
   
   container.appendChild(topSquare);
   container.appendChild(bottomSquare);
@@ -87,8 +89,9 @@ export function renderCornerSquares(colors: [string, string, string]): void {
   topSquare.style.backgroundColor = topColor || '#CCC';
   topSquare.style.width = '80px';
   topSquare.style.height = '80px';
-  topSquare.style.border = '2px solid #333';
+  topSquare.style.border = '4px solid #3b82f6';
   topSquare.style.borderRadius = '4px';
+  topSquare.setAttribute('aria-label', `${colors[0]} sticker (asked)`);
   
   const bottomRow = document.createElement('div');
   bottomRow.className = 'corner-bottom-row';
@@ -171,8 +174,8 @@ export function renderNotationResults(session: NotationSessionData): void {
             <span class="attempt-number">#${index + 1}</span>
             <span class="attempt-colors">${attempt.pieceColors.join(' - ')}</span>
             <span class="attempt-answer">
-              Your answer: <strong>${attempt.userAnswer || '(no answer)'}</strong>
-              ${!attempt.isCorrect ? `<br>Correct: <strong>${attempt.correctAnswer}</strong>` : ''}
+              Your answer: <strong>${(attempt.userAnswer || '(no answer)').toUpperCase()}</strong>
+              ${!attempt.isCorrect ? `<br>Correct: <strong>${attempt.correctAnswer.toUpperCase()}</strong>` : ''}
             </span>
             <span class="attempt-time">${attempt.timeSeconds.toFixed(2)}s</span>
             <span class="attempt-icon">${attempt.isCorrect ? '✓' : '✗'}</span>

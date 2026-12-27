@@ -92,17 +92,7 @@
     ]
   }
   </script>
-  
-  <!-- Google Analytics 4 -->
-  <script async src="https://www.googletagmanager.com/gtag/js?id=G-0S54NJRN55"></script>
-  <script>
-    window.dataLayer = window.dataLayer || [];
-    function gtag(){dataLayer.push(arguments);}
-    gtag('js', new Date());
-    gtag('config', 'G-0S54NJRN55', {
-      send_page_view: false
-    });
-  </script>
+  <script src="/ga-init.js"></script>
   <script type="module" src="/dist/analytics-static.js"></script>
   
   <link rel="stylesheet" href="styles.css">
@@ -126,7 +116,7 @@
           <a href="/">Dashboard</a>
           <a href="/drill">Drills</a>
           <a href="/stats">History</a>
-          <a href="tutorials.html">Tutorials</a>
+          <a href="/tutorials.html">Tutorials</a>
           <a href="/playground">Playground</a>
         </div>
       </div>
@@ -144,43 +134,43 @@
         <p style="color: var(--text-secondary);">Ten lessons, in order.</p>
         <ol style="list-style: decimal; padding-left: 1.5rem;">
           <li style="margin-bottom: 1rem;">
-            <a href="intro.html" style="font-size: 1.1rem; font-weight: 600; color: var(--color-primary); text-decoration: none;">How a blind solve works</a>
+            <a href="/intro.html" style="font-size: 1.1rem; font-weight: 600; color: var(--color-primary); text-decoration: none;">How a blind solve works</a>
             <p style="margin-top: 0.25rem; color: var(--text-secondary);">A chain of swaps through one fixed spot, written down before you start.</p>
           </li>
           <li style="margin-bottom: 1rem;">
-            <a href="lettering-system.html" style="font-size: 1.1rem; font-weight: 600; color: var(--color-primary); text-decoration: none;">Letters</a>
+            <a href="/lettering-system.html" style="font-size: 1.1rem; font-weight: 600; color: var(--color-primary); text-decoration: none;">Letters</a>
             <p style="margin-top: 0.25rem; color: var(--text-secondary);">Hold the cube one way and name any sticker by its letter.</p>
           </li>
           <li style="margin-bottom: 1rem;">
-            <a href="guides/tracing-edges.html" style="font-size: 1.1rem; font-weight: 600; color: var(--color-primary); text-decoration: none;">Tracing edges</a>
+            <a href="/guides/tracing-edges.html" style="font-size: 1.1rem; font-weight: 600; color: var(--color-primary); text-decoration: none;">Tracing edges</a>
             <p style="margin-top: 0.25rem; color: var(--text-secondary);">Follow cycles, circuit-break, handle flipped edges.</p>
           </li>
           <li style="margin-bottom: 1rem;">
-            <a href="guides/tracing-corners.html" style="font-size: 1.1rem; font-weight: 600; color: var(--color-primary); text-decoration: none;">Tracing corners</a>
+            <a href="/guides/tracing-corners.html" style="font-size: 1.1rem; font-weight: 600; color: var(--color-primary); text-decoration: none;">Tracing corners</a>
             <p style="margin-top: 0.25rem; color: var(--text-secondary);">The same with three stickers, and twisted corners.</p>
           </li>
           <li style="margin-bottom: 1rem;">
-            <a href="guides/improve-visualization-memory.html" style="font-size: 1.1rem; font-weight: 600; color: var(--color-primary); text-decoration: none;">Memorization</a>
+            <a href="/guides/improve-visualization-memory.html" style="font-size: 1.1rem; font-weight: 600; color: var(--color-primary); text-decoration: none;">Memorization</a>
             <p style="margin-top: 0.25rem; color: var(--text-secondary);">Letter pairs, pictures and stories.</p>
           </li>
           <li style="margin-bottom: 1rem;">
-            <a href="guides/solving-edges.html" style="font-size: 1.1rem; font-weight: 600; color: var(--color-primary); text-decoration: none;">Executing edges</a>
+            <a href="/guides/solving-edges.html" style="font-size: 1.1rem; font-weight: 600; color: var(--color-primary); text-decoration: none;">Executing edges</a>
             <p style="margin-top: 0.25rem; color: var(--text-secondary);">Setup, swap, undo, and which setup moves are allowed.</p>
           </li>
           <li style="margin-bottom: 1rem;">
-            <a href="guides/solving-corners.html" style="font-size: 1.1rem; font-weight: 600; color: var(--color-primary); text-decoration: none;">Executing corners</a>
+            <a href="/guides/solving-corners.html" style="font-size: 1.1rem; font-weight: 600; color: var(--color-primary); text-decoration: none;">Executing corners</a>
             <p style="margin-top: 0.25rem; color: var(--text-secondary);">The corner swap, allowed setup moves, and finishing an even scramble.</p>
           </li>
           <li style="margin-bottom: 1rem;">
-            <a href="guides/parity.html" style="font-size: 1.1rem; font-weight: 600; color: var(--color-primary); text-decoration: none;">Parity</a>
+            <a href="/guides/parity.html" style="font-size: 1.1rem; font-weight: 600; color: var(--color-primary); text-decoration: none;">Parity</a>
             <p style="margin-top: 0.25rem; color: var(--text-secondary);">When one extra algorithm is needed between edges and corners.</p>
           </li>
           <li style="margin-bottom: 1rem;">
-            <a href="guides/first-blind-solve.html" style="font-size: 1.1rem; font-weight: 600; color: var(--color-primary); text-decoration: none;">Your first blind solve</a>
+            <a href="/guides/first-blind-solve.html" style="font-size: 1.1rem; font-weight: 600; color: var(--color-primary); text-decoration: none;">Your first blind solve</a>
             <p style="margin-top: 0.25rem; color: var(--text-secondary);">One full solve and a checklist.</p>
           </li>
           <li style="margin-bottom: 1rem;">
-            <a href="guides/practice-and-troubleshooting.html" style="font-size: 1.1rem; font-weight: 600; color: var(--color-primary); text-decoration: none;">Practice and troubleshooting</a>
+            <a href="/guides/practice-and-troubleshooting.html" style="font-size: 1.1rem; font-weight: 600; color: var(--color-primary); text-decoration: none;">Practice and troubleshooting</a>
             <p style="margin-top: 0.25rem; color: var(--text-secondary);">Practice stages, a daily routine, and what to check when a solve fails.</p>
           </li>
         </ol>
@@ -190,31 +180,31 @@
         <h2>Reference</h2>
         <ul style="list-style: none; padding: 0;">
           <li style="margin-bottom: 1rem;">
-            <a href="guides/speffz-notation.html" style="font-size: 1.1rem; font-weight: 600; color: var(--color-primary); text-decoration: none;">Speffz reference sheet</a>
+            <a href="/guides/speffz-notation.html" style="font-size: 1.1rem; font-weight: 600; color: var(--color-primary); text-decoration: none;">Speffz reference sheet</a>
             <p style="margin-top: 0.25rem; color: var(--text-secondary);">Letters, setup moves and algorithms on a printable page.</p>
           </li>
           <li style="margin-bottom: 1rem;">
-            <a href="practice/speffz-trainer.html" style="font-size: 1.1rem; font-weight: 600; color: var(--color-primary); text-decoration: none;">Speffz letter trainer</a>
+            <a href="/practice/speffz-trainer.html" style="font-size: 1.1rem; font-weight: 600; color: var(--color-primary); text-decoration: none;">Speffz letter trainer</a>
             <p style="margin-top: 0.25rem; color: var(--text-secondary);">Edge and corner notation drills.</p>
           </li>
           <li style="margin-bottom: 1rem;">
-            <a href="practice/letter-pairs.html" style="font-size: 1.1rem; font-weight: 600; color: var(--color-primary); text-decoration: none;">Letter pair practice</a>
+            <a href="/practice/letter-pairs.html" style="font-size: 1.1rem; font-weight: 600; color: var(--color-primary); text-decoration: none;">Letter pair practice</a>
             <p style="margin-top: 0.25rem; color: var(--text-secondary);">Flash pairs and memorization drills.</p>
           </li>
           <li style="margin-bottom: 1rem;">
-            <a href="practice/edge-tracing.html" style="font-size: 1.1rem; font-weight: 600; color: var(--color-primary); text-decoration: none;">Edge tracing practice</a>
+            <a href="/practice/edge-tracing.html" style="font-size: 1.1rem; font-weight: 600; color: var(--color-primary); text-decoration: none;">Edge tracing practice</a>
             <p style="margin-top: 0.25rem; color: var(--text-secondary);">The Edge Tracing drill from Lesson 3.</p>
           </li>
           <li style="margin-bottom: 1rem;">
-            <a href="guides/gear.html" style="font-size: 1.1rem; font-weight: 600; color: var(--color-primary); text-decoration: none;">Blindfold cubing gear</a>
+            <a href="/guides/gear.html" style="font-size: 1.1rem; font-weight: 600; color: var(--color-primary); text-decoration: none;">Blindfold cubing gear</a>
             <p style="margin-top: 0.25rem; color: var(--text-secondary);">What you actually need for a first blind solve.</p>
           </li>
           <li style="margin-bottom: 1rem;">
-            <a href="guides/progress-tracking.html" style="font-size: 1.1rem; font-weight: 600; color: var(--color-primary); text-decoration: none;">Progress tracking</a>
+            <a href="/guides/progress-tracking.html" style="font-size: 1.1rem; font-weight: 600; color: var(--color-primary); text-decoration: none;">Progress tracking</a>
             <p style="margin-top: 0.25rem; color: var(--text-secondary);">Read your statistics and set goals.</p>
           </li>
           <li style="margin-bottom: 1rem;">
-            <a href="features.html" style="font-size: 1.1rem; font-weight: 600; color: var(--color-primary); text-decoration: none;">Features</a>
+            <a href="/features.html" style="font-size: 1.1rem; font-weight: 600; color: var(--color-primary); text-decoration: none;">Features</a>
             <p style="margin-top: 0.25rem; color: var(--text-secondary);">What the trainer offers and what you need to use it.</p>
           </li>
         </ul>
@@ -237,16 +227,16 @@
         <div class="footer-section">
           <h3>Learn</h3>
           <ul>
-            <li><a href="intro.html">Start the course</a></li>
-            <li><a href="lettering-system.html">Letters</a></li>
-            <li><a href="guides/speffz-notation.html">Reference Sheet</a></li>
-            <li><a href="guides/progress-tracking.html">Progress Tracking</a></li>
+            <li><a href="/intro.html">Start the course</a></li>
+            <li><a href="/lettering-system.html">Letters</a></li>
+            <li><a href="/guides/speffz-notation.html">Reference Sheet</a></li>
+            <li><a href="/guides/progress-tracking.html">Progress Tracking</a></li>
           </ul>
         </div>
         <div class="footer-section">
           <h3>Features</h3>
           <ul>
-            <li><a href="features.html">Features</a></li>
+            <li><a href="/features.html">Features</a></li>
             <li><a href="/drill">Training Drills</a></li>
             <li><a href="/">Progress Dashboard</a></li>
           </ul>
@@ -254,14 +244,14 @@
         <div class="footer-section">
           <h3>About</h3>
           <ul>
-            <li><a href="intro.html">What is BLD?</a></li>
-            <li><a href="features.html">How It Works</a></li>
-            <li><a href="privacy.html">Privacy</a></li>
+            <li><a href="/intro.html">What is BLD?</a></li>
+            <li><a href="/features.html">How It Works</a></li>
+            <li><a href="/privacy.html">Privacy</a></li>
           </ul>
         </div>
       </div>
       <div class="footer-bottom">
-        <p>&copy; 2026 BlindfoldCubing.com - Free BLD Training Tool · <a href="privacy.html">Privacy</a></p>
+        <p>&copy; 2026 BlindfoldCubing.com - Free BLD Training Tool · <a href="/privacy.html">Privacy</a></p>
       </div>
     </footer>
   </div>

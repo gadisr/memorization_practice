@@ -131,15 +131,20 @@ test.describe('Recommendations, settings and history', () => {
     await expect(page.locator('#login-button-nav')).toBeVisible();
   });
 
-  test('closing Settings sign-in returns Home, and signing in opens Settings', async ({ page }) => {
+  test('signed-out Settings explains why sign-in is needed, and signing in opens Settings', async ({ page }) => {
     await installFakeAccounts(page, [learner]);
     await page.goto('/settings');
+    await expect(page.locator('#settings-signed-out')).toBeVisible();
+    await expect(page.locator('#settings-signed-out')).toContainText('Sign in to use Settings');
+    await expect(page.locator('#auth-modal')).toHaveClass(/hidden/);
+    await page.locator('#settings-sign-in-btn').click();
     await expect(page.locator('#auth-modal')).not.toHaveClass(/hidden/);
+    await expect(page.locator('#auth-modal-title')).toHaveText('Sign In');
+    await expect(page.locator('h3', { hasText: 'Sign In' })).toHaveCount(0);
     await page.locator('#close-auth-modal-btn').click();
-    await expect(page).toHaveURL(/\/$/);
-    await expect(page.locator('#home-dashboard-screen')).not.toHaveClass(/hidden/);
+    await expect(page).toHaveURL(/\/settings/);
+    await expect(page.locator('#settings-signed-out')).toBeVisible();
 
-    await page.goto('/settings');
     await signIn(page, learner);
     await expect(page.locator('#settings-screen')).not.toHaveClass(/hidden/);
     await expect(page.locator('#settings-user-name')).toHaveText('Learner A');

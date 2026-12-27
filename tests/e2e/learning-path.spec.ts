@@ -255,7 +255,8 @@ test.describe('Course onboarding', () => {
   });
 
   test('beginner filter keeps every course lesson visible', async ({ page }) => {
-    await page.goto('/tutorials');
+    await page.goto('/');
+    await page.locator('a[data-route="/tutorials"]').first().click();
     await page.locator('#tutorials-filter-beginner').click();
     await expect(page.getByRole('heading', { name: '3. Tracing edges' })).toBeVisible();
     await expect(page.getByRole('heading', { name: '8. Parity' })).toBeVisible();

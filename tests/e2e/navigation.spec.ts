@@ -34,7 +34,7 @@ test.describe('Navigation and Link Tests', () => {
       await page.waitForLoadState('networkidle');
       
       // Check if drill setup screen is visible
-      const drillHeader = page.locator('h1').filter({ hasText: /start training/i });
+      const drillHeader = page.locator('#setup-screen h2').filter({ hasText: /start training/i });
       await expect(drillHeader).toBeVisible({ timeout: 5000 });
       
       // Verify URL is correct
@@ -45,12 +45,10 @@ test.describe('Navigation and Link Tests', () => {
       await page.goto('/tutorials');
       await page.waitForLoadState('networkidle');
       
-      // Check if tutorials screen is visible
-      const tutorialsHeader = page.locator('#tutorials-screen').getByText(/guides & resources/i);
+      const tutorialsHeader = page.locator('h1').filter({ hasText: /tutorials/i });
       await expect(tutorialsHeader).toBeVisible({ timeout: 5000 });
       
-      // Verify URL is correct
-      expect(page.url()).toContain('/tutorials');
+      expect(page.url()).toMatch(/\/tutorials\/?$/);
     });
 
     test('should load playground screen from /playground URL', async ({ page }) => {
@@ -154,7 +152,7 @@ test.describe('Navigation and Link Tests', () => {
       await drillLink.click();
       await page.waitForLoadState('networkidle');
       
-      const drillHeader = page.locator('h1').filter({ hasText: /start training/i });
+      const drillHeader = page.locator('#setup-screen h2').filter({ hasText: /start training/i });
       await expect(drillHeader).toBeVisible({ timeout: 5000 });
       expect(page.url()).toContain('/drill');
     });
@@ -208,7 +206,7 @@ test.describe('Navigation and Link Tests', () => {
       await page.waitForLoadState('networkidle');
       
       // Click link to intro.html (use first() to handle multiple links)
-      const introLink = page.locator('a[href="intro.html"]').filter({ hasText: /blind solve/i }).first();
+      const introLink = page.locator('a[href="/intro.html"]').filter({ hasText: /blind solve/i }).first();
       await introLink.click();
       await page.waitForLoadState('networkidle');
       
@@ -222,7 +220,7 @@ test.describe('Navigation and Link Tests', () => {
       await page.waitForLoadState('networkidle');
       
       // Click link to visualization guide
-      const guideLink = page.locator('a[href="guides/improve-visualization-memory.html"]').first();
+      const guideLink = page.locator('a[href="/guides/improve-visualization-memory.html"]').first();
       await guideLink.click();
       await page.waitForLoadState('networkidle');
       
@@ -279,7 +277,7 @@ test.describe('Navigation and Link Tests', () => {
       await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
       await page.waitForTimeout(500); // Wait for scroll
       
-      const footerLink = page.locator('footer a[href="intro.html"]').first();
+      const footerLink = page.locator('footer a[href="/intro.html"]').first();
       await expect(footerLink).toBeVisible({ timeout: 5000 });
       await footerLink.click();
       
@@ -296,7 +294,7 @@ test.describe('Navigation and Link Tests', () => {
       await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
       await page.waitForTimeout(500);
       
-      const footerLink = page.locator('footer a[href="privacy.html"]').first();
+      const footerLink = page.locator('footer a[href="/privacy.html"]').first();
       await expect(footerLink).toBeVisible({ timeout: 5000 });
       await footerLink.click();
       
@@ -404,7 +402,7 @@ test.describe('Navigation and Link Tests', () => {
         await expect(setupScreen).not.toHaveClass(/hidden/, { timeout: 10000 });
         
         // Verify we're on the drill setup screen with the correct header
-        const drillHeader = page.locator('#setup-screen h1').filter({ hasText: /start training/i });
+        const drillHeader = page.locator('#setup-screen h2').filter({ hasText: /start training/i });
         await expect(drillHeader).toBeVisible({ timeout: 5000 });
       } else {
         test.skip();

@@ -9,7 +9,7 @@ import { isOrderRequired } from '../services/recall-validator.js';
 import { formatDrillName } from '../utils/drill-name-formatter.js';
 import { calculateUserStats, calculateDrillGroupStats, UserStats, getUnderPracticedDrills } from '../services/stats-calculator.js';
 import { calculateUserPercentiles, getPerformanceBadge, generateValueIndicators, formatPercentile, compareToAverage, PopulationStats } from '../services/population-stats-service.js';
-import { getAllDrillConfigs, isSmartCubeDrill } from '../config/drill-config.js';
+import { drillCountLabel, getAllDrillConfigs, isSmartCubeDrill } from '../config/drill-config.js';
 import { getAuthState } from '../services/auth-service.js';
 import { refreshAuthUI } from './auth-ui.js';
 import { updateLessonPracticeBar } from './lesson-practice.js';
@@ -70,7 +70,7 @@ export function updateDrillDescription(config: DrillConfig): void {
   
   const countLabel = document.querySelector('label[for="pair-count"]');
   if (countLabel) {
-    countLabel.textContent = isSmartCubeDrill(config.type) ? 'Number of Letters' : 'Number of Pairs';
+    countLabel.textContent = drillCountLabel(config.type);
   }
   
   if (pairCountInput) {
@@ -753,6 +753,7 @@ export function showPairCountWarning(warning: string): void {
   const warningEl = document.getElementById('pair-count-warning');
   if (warningEl) {
     warningEl.textContent = warning;
+    warningEl.classList.remove('hidden');
   }
 }
 
@@ -760,6 +761,7 @@ export function clearPairCountWarning(): void {
   const warningEl = document.getElementById('pair-count-warning');
   if (warningEl) {
     warningEl.textContent = '';
+    warningEl.classList.add('hidden');
   }
 }
 

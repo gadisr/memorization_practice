@@ -72,7 +72,6 @@ export function leadFormHtml(placement: string): string {
   return `
     <form class="lead-capture-form" data-lead-form data-placement="${placement}" novalidate>
       <h3>Get the printable Speffz sheet + 7-day path to your first blind solve</h3>
-      <p>The plan is shown as soon as you submit, even if email is not set up yet.</p>
       <label>
         <span>Email</span>
         <input type="email" name="email" autocomplete="email" required maxlength="254">

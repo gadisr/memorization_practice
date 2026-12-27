@@ -187,6 +187,7 @@ export async function initializeApp(): Promise<void> {
     rememberCourseStartTrigger('course_map');
   });
   router.onRouteChange(path => {
+    updateActiveNav(path);
     trackPageView(path, document.title);
   });
 
@@ -238,6 +239,10 @@ function attachEventListeners(): void {
   if (startBtn) {
     startBtn.addEventListener('click', handleStartSession);
   }
+
+  document.getElementById('settings-sign-in-btn')?.addEventListener('click', () => {
+    void handleRegistrationSignup();
+  });
   
   if (viewDashboardBtn) {
     viewDashboardBtn.addEventListener('click', async () => {
@@ -772,14 +777,31 @@ function setupRoutes(): void {
   // Settings route
   router.register('/settings', async () => {
     await waitForAuthInit();
+    const signedOut = document.getElementById('settings-signed-out');
+    const signedIn = document.getElementById('settings-signed-in');
     const { isAuthenticated } = getAuthState();
     if (!isAuthenticated) {
-      const { showAuthModal } = await import('./ui/auth-ui.js');
-      showAuthModal('login', { fromSettings: true });
+      signedOut?.classList.remove('hidden');
+      signedIn?.classList.add('hidden');
+      showScreen('settings-screen');
       return;
     }
+    signedOut?.classList.add('hidden');
+    signedIn?.classList.remove('hidden');
     renderSettingsProfile();
     showScreen('settings-screen');
+  });
+}
+
+function updateActiveNav(path: string): void {
+  document.querySelectorAll<HTMLAnchorElement>('a.nav-link[data-route]').forEach(link => {
+    const route = link.getAttribute('data-route');
+    const isActive = route === path;
+    if (isActive) {
+      link.setAttribute('aria-current', 'page');
+    } else {
+      link.removeAttribute('aria-current');
+    }
   });
 }
 
@@ -1037,6 +1059,9 @@ async function handleRegistrationSignup(): Promise<void> {
 
 function handleDrillChange(): void {
   const select = document.getElementById('drill-select') as HTMLSelectElement;
+  const setupValidation = document.getElementById('setup-validation');
+  setupValidation?.classList.add('hidden');
+  if (setupValidation) setupValidation.textContent = '';
   if (!select || !select.value) {
     clearPairCountWarning();
     return;
@@ -1085,9 +1110,18 @@ async function handleStartSession(): Promise<void> {
   const select = document.getElementById('drill-select') as HTMLSelectElement;
   const input = document.getElementById('pair-count') as HTMLInputElement;
   
+  const setupValidation = document.getElementById('setup-validation');
   if (!select?.value) {
-    showNotification('Please select a drill type', 'error');
+    if (setupValidation) {
+      setupValidation.textContent = 'Select a drill before starting a session.';
+      setupValidation.classList.remove('hidden');
+    }
+    select?.focus();
     return;
+  }
+  if (setupValidation) {
+    setupValidation.textContent = '';
+    setupValidation.classList.add('hidden');
   }
   
   const drillType = select.value as DrillType;
@@ -1793,10 +1827,27 @@ function displayCurrentPiece(): void {
   
   isNotationSubmitting = false;
 
+  const prompt = document.getElementById('notation-prompt');
+  const stickerHint = document.getElementById('notation-sticker-hint');
+  if (session.drillType === DrillType.EDGE_NOTATION_DRILL) {
+    const colors = (piece as EdgePiece).colors;
+    if (prompt) prompt.textContent = `Type the Speffz letter for the highlighted ${colors[0]} sticker`;
+    if (stickerHint) {
+      stickerHint.textContent = `This edge has ${colors[0]} and ${colors[1]}. Name the ${colors[0]} sticker, shown with the thicker border.`;
+    }
+  } else {
+    const colors = (piece as CornerPiece).colors;
+    if (prompt) prompt.textContent = `Type the Speffz letter for the highlighted ${colors[0]} sticker`;
+    if (stickerHint) {
+      stickerHint.textContent = `This corner has ${colors[0]}, ${colors[1]}, and ${colors[2]}. Name the ${colors[0]} sticker, shown with the thicker border.`;
+    }
+  }
+
   // Clear input and focus
   const input = document.getElementById('notation-input') as HTMLInputElement;
   if (input) {
     input.value = '';
+    input.readOnly = false;
     input.focus();
   }
   
@@ -1853,6 +1904,7 @@ async function handleNotationSubmit(): Promise<void> {
   if (!userAnswer) return;
 
   isNotationSubmitting = true;
+  if (input) input.readOnly = true;
   
   // Stop timer
   if (timerInterval) {
@@ -1873,6 +1925,7 @@ async function handleNotationSubmit(): Promise<void> {
     console.error('Error validating answer:', error);
     showNotification('Error validating answer', 'error');
     isNotationSubmitting = false;
+    if (input) input.readOnly = false;
     return;
   }
   
@@ -1899,10 +1952,12 @@ async function handleNotationSubmit(): Promise<void> {
     feedback.classList.remove('hidden', 'correct', 'incorrect');
     feedback.classList.add(validation.isCorrect ? 'correct' : 'incorrect');
     
+    const shownAnswer = validation.correctAnswer.toUpperCase();
+    const shownGuess = userAnswer.toUpperCase();
     if (validation.isCorrect) {
-      feedback.innerHTML = `✓ Correct! (${elapsed.toFixed(2)}s)`;
+      feedback.innerHTML = `✓ Correct: <strong>${shownAnswer}</strong> (${elapsed.toFixed(2)}s)`;
     } else {
-      feedback.innerHTML = `✗ Incorrect<br>Correct: <strong>${validation.correctAnswer}</strong> (${elapsed.toFixed(2)}s)`;
+      feedback.innerHTML = `✗ Incorrect<br>Your answer: <strong>${shownGuess}</strong><br>Correct: <strong>${shownAnswer}</strong> (${elapsed.toFixed(2)}s)`;
     }
   }
   

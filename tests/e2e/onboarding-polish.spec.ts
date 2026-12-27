@@ -64,7 +64,7 @@ test.describe('Onboarding polish', () => {
 
   test('app footer labels the intro page How a blind solve works', async ({ page }) => {
     await page.goto('/');
-    await expect(page.locator('#main-footer a[href="intro.html"]')).toHaveText('How a blind solve works');
+    await expect(page.locator('#main-footer a[href="/intro.html"]')).toHaveText('How a blind solve works');
   });
 
   test('lesson 1 keeps the beginner anchor and lesson 7 links to the move reminder', async ({ page }) => {
