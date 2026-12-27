@@ -11,7 +11,7 @@ import {
   sanitizeReferrer,
   toAttributionPayload
 } from '../services/attribution.js';
-import { drillFamilyFor, setGa4UserIdEnabled, isGa4UserIdEnabled } from '../services/analytics.js';
+import { drillFamilyFor, setGa4UserIdEnabled, isGa4UserIdEnabled, isLocalAnalyticsHost } from '../services/analytics.js';
 import { rewriteLegacyRouteUrl } from '../services/spa-routes.js';
 import { DrillType } from '../types.js';
 
@@ -62,6 +62,9 @@ assert.equal(
   rewritten?.href,
   '/drill?utm_source=test&utm_medium=qa&utm_campaign=tracking-check&drill=EDGE_NOTATION_DRILL&lesson=2&count=5'
 );
+assert.equal(isLocalAnalyticsHost('localhost'), true);
+assert.equal(isLocalAnalyticsHost('127.0.0.1'), true);
+assert.equal(isLocalAnalyticsHost('blindfoldcubing.com'), false);
 
 const inProgress = markClaimInProgress('uid-1', store);
 assert.equal(inProgress?.status, 'claim_in_progress');

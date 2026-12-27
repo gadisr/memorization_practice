@@ -16,4 +16,21 @@ test.describe('HTTP status', () => {
     const withQuery = await request.get('/drill?drill=FLASH_PAIRS&lesson=5');
     expect(withQuery.status()).toBe(200);
   });
+
+  test('onboarding.html redirects to intro.html', async ({ request }) => {
+    const response = await request.get('/onboarding.html', { maxRedirects: 0 });
+    expect(response.status()).toBe(301);
+    expect(response.headers()['location']).toBe('/intro.html');
+  });
+
+  test('app shells are not indexed as homepage copies', async ({ request }) => {
+    const drill = await request.get('/drill');
+    const html = await drill.text();
+    expect(html).toContain('noindex');
+    expect(html).toContain('<title>Drills — Blindfold Cubing Training</title>');
+    const tutorials = await request.get('/tutorials');
+    const tutorialsHtml = await tutorials.text();
+    expect(tutorialsHtml).toMatch(/Tutorials &amp; Guides|Tutorials & Guides/);
+    expect(tutorialsHtml).not.toContain('cdn.tailwindcss.com');
+  });
 });

@@ -6,6 +6,8 @@
 let sequence: string[] = [];
 let cubeInitialized = false;
 let currentCubeState = ''; // Track moves that have been applied to maintain cube state
+let playgroundListenersAttached = false;
+const CUBE_SIZE = 480;
 
 // AnimCubeJS global variables (declared as any to avoid type errors)
 declare global {
@@ -96,7 +98,7 @@ function loadAnimCubeJS(): Promise<void> {
 
     console.log('Loading AnimCubeJS script from local file...');
     const script = document.createElement('script');
-    script.src = 'public/AnimCube3.js';
+    script.src = '/AnimCube3.js';
     script.async = true;
     script.onload = () => {
       console.log('AnimCubeJS script loaded successfully');
@@ -122,6 +124,47 @@ function loadAnimCubeJS(): Promise<void> {
 /**
  * Initialize the cube
  */
+function prepareAnimCubeHooks(): void {
+  window.acjs_setLetters ??= [] as unknown as { [key: string]: (letters: string) => void };
+  window.acjs_setShowLetters ??= [] as unknown as { [key: string]: (show: boolean) => void };
+  window.acjs_letterOrientations ??= {};
+}
+
+function cubeParams(initmove = '', move = ''): string {
+  const parts = [
+    'id=cube',
+    `size=${CUBE_SIZE}`,
+    'bgColor=white',
+    'scheme=WOBGRY',
+    'edit=0',
+    'buttons=1',
+    'sliders=1',
+    'colors=WOBGRY',
+    'speed=1',
+    'wca=1',
+    'facelets=wwwwwwwwwyyyyyyyyygggggggggbbbbbbbbbooooooooorrrrrrrrr',
+    `initmove=${initmove}`
+  ];
+  if (move) parts.push(`move=${move}`);
+  return parts.join('&');
+}
+
+function reapplyLettersWhenReady(): void {
+  let retries = 0;
+  const maxRetries = 12;
+  const tryApply = () => {
+    if (applyLettersFromJSON()) {
+      cubeInitialized = true;
+      return;
+    }
+    if (retries < maxRetries) {
+      retries += 1;
+      setTimeout(tryApply, 150);
+    }
+  };
+  setTimeout(tryApply, 200);
+}
+
 function initializeCube(): void {
   const container = document.getElementById('cube');
   if (!container) {
@@ -137,20 +180,8 @@ function initializeCube(): void {
   }
 
   try {
-    const params = [
-      'id=cube',
-      'size=350',
-      'bgColor=white',
-      'scheme=WOBGRY',
-      'edit=0',
-      'buttons=1',
-      'sliders=1',
-      'colors=WOBGRY',
-      'speed=1',
-      'wca=1',
-      'facelets=wwwwwwwwwyyyyyyyyygggggggggbbbbbbbbbooooooooorrrrrrrrr',
-      'initmove='
-    ].join('&');
+    prepareAnimCubeHooks();
+    const params = cubeParams();
     
     console.log('Initializing cube with params:', params);
     window.AnimCube3!(params);
@@ -161,23 +192,7 @@ function initializeCube(): void {
       if (cubeElement && cubeElement.children.length > 0) {
         cubeInitialized = true;
         console.log('Cube initialized successfully');
-        // Load and apply letters from JSON after a delay to ensure AnimCube3 is fully initialized
-        setTimeout(() => {
-          // Retry a few times if setLetters isn't available yet
-          let retries = 0;
-          const maxRetries = 10;
-          const tryApply = () => {
-            if (window.acjs_setLetters && window.acjs_setLetters['cube'] && typeof window.acjs_setLetters['cube'] === 'function') {
-              applyLettersFromJSON();
-            } else if (retries < maxRetries) {
-              retries++;
-              setTimeout(tryApply, 200);
-            } else {
-              console.error('Failed to apply letters: setLetters function not available after retries');
-            }
-          };
-          tryApply();
-        }, 800);
+        reapplyLettersWhenReady();
       } else {
         console.warn('Cube container appears empty, retrying...');
         setTimeout(initializeCube, 200);
@@ -251,33 +266,16 @@ function executeSequence(): void {
     window.acjs_removeListeners['cube']();
   }
   
-  // Use initmove to preserve current cube state, then apply new moves
-  const params = [
-    'id=cube',
-    'size=350',
-    'bgColor=white',
-    'scheme=WOBGRY',
-    'edit=0',
-    'buttons=1',
-    'sliders=1',
-    'colors=WOBGRY',
-    'speed=1',
-    'wca=1',
-    'facelets=wwwwwwwwwyyyyyyyyygggggggggbbbbbbbbbooooooooorrrrrrrrr',
-    `initmove=${currentCubeState}`,
-    `move=${sequenceString}`
-  ].join('&');
+  prepareAnimCubeHooks();
+  window.AnimCube3!(cubeParams(currentCubeState, sequenceString));
   
-  window.AnimCube3!(params);
-  
-  // Update current cube state to include the executed sequence
   if (currentCubeState) {
     currentCubeState = currentCubeState + ' ' + sequenceString;
   } else {
     currentCubeState = sequenceString;
   }
   
-  // Auto-trigger the play button after a short delay to ensure cube is ready
+  reapplyLettersWhenReady();
   setTimeout(() => {
     triggerPlayButton();
   }, 200);
@@ -360,33 +358,16 @@ function executeLastMove(): void {
     window.acjs_removeListeners['cube']();
   }
   
-  // Use initmove to preserve current cube state, then apply the last move
-  const params = [
-    'id=cube',
-    'size=350',
-    'bgColor=#ffffff',
-    'scheme=WOBGRY',
-    'edit=0',
-    'buttons=1',
-    'sliders=1',
-    'colors=WOBGRY',
-    'speed=1',
-    'wca=1',
-    'facelets=wwwwwwwwwyyyyyyyyygggggggggbbbbbbbbbooooooooorrrrrrrrr',
-    `initmove=${currentCubeState}`,
-    `move=${lastMove}`
-  ].join('&');
+  prepareAnimCubeHooks();
+  window.AnimCube3!(cubeParams(currentCubeState, lastMove));
   
-  window.AnimCube3!(params);
-  
-  // Update current cube state to include the executed move
   if (currentCubeState) {
     currentCubeState = currentCubeState + ' ' + lastMove;
   } else {
     currentCubeState = lastMove;
   }
   
-  // Auto-trigger the play button after a short delay
+  reapplyLettersWhenReady();
   setTimeout(() => {
     triggerPlayButton();
   }, 200);
@@ -536,6 +517,7 @@ function toggleLetters(): void {
     alert('Cube is still loading. Please wait...');
     return;
   }
+  applyLettersFromJSON();
   if (window.acjs_toggleLetters && window.acjs_toggleLetters['cube'] && typeof window.acjs_toggleLetters['cube'] === 'function') {
     window.acjs_toggleLetters['cube']();
     const btn = document.getElementById('toggle-letters-btn');
@@ -561,31 +543,11 @@ function resetCube(): void {
     window.acjs_removeListeners['cube']();
   }
   
-  // Reinitialize cube to solved state
-  const params = [
-    'id=cube',
-    'size=350',
-    'bgColor=white',
-    'scheme=WOBGRY',
-    'edit=0',
-    'buttons=1',
-    'sliders=1',
-    'colors=WOBGRY',
-    'speed=1',
-    'wca=1',
-    'facelets=wwwwwwwwwyyyyyyyyygggggggggbbbbbbbbbooooooooorrrrrrrrr',
-    'initmove='
-  ].join('&');
-  
-  window.AnimCube3!(params);
+  prepareAnimCubeHooks();
+  window.AnimCube3!(cubeParams());
   currentCubeState = '';
   clearSequence();
-  
-  // Reload letters after reset
-  setTimeout(() => {
-    cubeInitialized = true;
-    applyLettersFromJSON();
-  }, 500);
+  reapplyLettersWhenReady();
 }
 
 /**
@@ -748,6 +710,17 @@ function toggleReference(): void {
  * Initialize playground functionality
  */
 export async function initializePlayground(): Promise<void> {
+  if (playgroundListenersAttached) {
+    try {
+      await loadAnimCubeJS();
+      initializeCube();
+    } catch (error) {
+      console.error('Failed to load AnimCubeJS:', error);
+    }
+    return;
+  }
+  playgroundListenersAttached = true;
+
   // Populate setup moves tables
   populateSetupTables();
   

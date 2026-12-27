@@ -104,7 +104,6 @@ export function createRegistrationForm(container: HTMLElement): AuthFormElements
 export function createLoginForm(container: HTMLElement): AuthFormElements {
   container.innerHTML = `
     <div class="auth-form">
-      <h3>Sign In</h3>
       <form id="login-form">
         <div class="form-group">
           <label for="login-email">Email</label>

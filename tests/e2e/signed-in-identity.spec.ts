@@ -126,7 +126,7 @@ test.describe('Signed-in identity and course progress', () => {
     await page.locator('#home-start-cta').click();
     await expect(page).toHaveURL(/\/tutorials/);
     await expect(page.locator('#tutorials-screen')).not.toHaveClass(/hidden/);
-    await expect(page.locator('#tutorials-guides-grid a[href="lettering-system.html"]')).toContainText('Next');
+    await expect(page.locator('#tutorials-guides-grid a[href="/lettering-system.html"]')).toContainText('Next');
     expect(await page.evaluate(() => sessionStorage.getItem('bld_suggested_lesson'))).toBe('2');
   });
 

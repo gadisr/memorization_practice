@@ -24,6 +24,10 @@ declare global {
 
 export const GA4_MEASUREMENT_ID = 'G-0S54NJRN55';
 
+export function isLocalAnalyticsHost(hostname: string = window.location.hostname): boolean {
+  return hostname === 'localhost' || hostname === '127.0.0.1';
+}
+
 /** AN-5: send the full Firebase UID. Tests may flip this to exercise the disabled branch. */
 let sendGa4UserId = true;
 
@@ -43,27 +47,33 @@ export function initializeAnalytics(measurementId: string): void {
     return;
   }
 
-  if (typeof window.gtag === 'function') {
+  window.dataLayer = window.dataLayer || [];
+
+  if (typeof window.gtag !== 'function') {
+    function gtag(...args: unknown[]): void {
+      window.dataLayer.push(args);
+    }
+    window.gtag = gtag;
+  }
+
+  if (isLocalAnalyticsHost()) {
     isInitialized = true;
     return;
   }
 
-  window.dataLayer = window.dataLayer || [];
-
-  function gtag(...args: unknown[]): void {
-    window.dataLayer.push(args);
+  const alreadyBootstrapped = document.querySelector(
+    `script[src*="googletagmanager.com/gtag/js?id=${measurementId}"]`
+  );
+  if (!alreadyBootstrapped) {
+    const script = document.createElement('script');
+    script.async = true;
+    script.src = `https://www.googletagmanager.com/gtag/js?id=${measurementId}`;
+    document.head.appendChild(script);
+    window.gtag('js', new Date());
+    window.gtag('config', measurementId, {
+      send_page_view: false
+    });
   }
-  window.gtag = gtag;
-
-  const script = document.createElement('script');
-  script.async = true;
-  script.src = `https://www.googletagmanager.com/gtag/js?id=${measurementId}`;
-  document.head.appendChild(script);
-
-  gtag('js', new Date());
-  gtag('config', measurementId, {
-    send_page_view: false
-  });
 
   isInitialized = true;
 }

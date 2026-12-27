@@ -2420,6 +2420,19 @@ tr:hover {
 }
 
 /* Playground Styles */
+.playground-workspace {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.5rem;
+  align-items: start;
+}
+
+@media (min-width: 960px) {
+  .playground-workspace {
+    grid-template-columns: minmax(480px, 1fr) minmax(320px, 1fr);
+  }
+}
+
 .cube-container {
   display: flex;
   justify-content: center;
@@ -2433,10 +2446,11 @@ tr:hover {
 #cube {
   background: var(--bg-secondary);
   border-radius: var(--radius-md);
-  width: 350px;
-  height: 350px;
-  min-width: 350px;
-  min-height: 350px;
+  width: 480px;
+  height: 480px;
+  min-width: 280px;
+  min-height: 280px;
+  max-width: 100%;
 }
 
 .sequence-display {

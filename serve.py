@@ -19,7 +19,25 @@ sys.stderr.reconfigure(line_buffering=True)
 PORT = int(os.environ.get('PORT', '3000'))
 DIRECTORY = "."
 ROOT = os.path.dirname(os.path.abspath(__file__))
-SPA_ROUTES = frozenset({'/', '/drill', '/stats', '/tutorials', '/playground', '/settings'})
+SPA_ROUTES = frozenset({'/', '/drill', '/stats', '/playground', '/settings'})
+SPA_PAGE_META = {
+    '/drill': {
+        'title': 'Drills — Blindfold Cubing Training',
+        'robots': 'noindex, follow',
+    },
+    '/stats': {
+        'title': 'History — Blindfold Cubing Training',
+        'robots': 'noindex, follow',
+    },
+    '/playground': {
+        'title': 'Playground — Blindfold Cubing Training',
+        'robots': 'noindex, follow',
+    },
+    '/settings': {
+        'title': 'Settings — Blindfold Cubing Training',
+        'robots': 'noindex, follow',
+    },
+}
 STATIC_EXTENSIONS = (
     '.js', '.css', '.png', '.jpg', '.jpeg', '.gif', '.ico', '.svg',
     '.woff', '.woff2', '.ttf', '.eot', '.json', '.xml', '.txt', '.html', '.webp', '.map'
@@ -66,6 +84,37 @@ def versioned_asset_path(page_path, reference):
     if not (is_css or is_script):
         return None
     return absolute
+
+
+def apply_spa_seo(content, page_path):
+    """Give app shells unique titles and noindex so they are not homepage duplicates."""
+    meta = SPA_PAGE_META.get(page_path)
+    if not meta:
+        return content
+    canonical = f'https://blindfoldcubing.com{page_path}'
+    content = re.sub(r'<title>.*?</title>', f'<title>{meta["title"]}</title>', content, count=1, flags=re.I | re.S)
+    content = re.sub(
+        r'<meta name="robots" content="[^"]*"',
+        f'<meta name="robots" content="{meta["robots"]}"',
+        content,
+        count=1,
+        flags=re.I,
+    )
+    content = re.sub(
+        r'<link rel="canonical" href="[^"]*"',
+        f'<link rel="canonical" href="{canonical}"',
+        content,
+        count=1,
+        flags=re.I,
+    )
+    content = re.sub(
+        r'<meta property="og:url" content="[^"]*"',
+        f'<meta property="og:url" content="{canonical}"',
+        content,
+        count=1,
+        flags=re.I,
+    )
+    return content
 
 
 def rewrite_asset_urls(content, page_path, version):
@@ -158,12 +207,22 @@ class MyHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
         if self.versioned_request:
             self.path = VERSION_PREFIX.sub('/', self.path, count=1)
 
-        # Redirect root and /index.html to the SPA, keeping ?route= and other query params
         request_path = self.path
+        if request_path in ('/onboarding.html', '/onboarding', '/onboarding/'):
+            self.send_response(301)
+            self.send_header('Location', '/intro.html')
+            self.send_header('Cache-Control', 'public, max-age=3600')
+            self.end_headers()
+            return
+
+        # Redirect root and /index.html to the SPA, keeping ?route= and other query params
         page_path = request_path
         if request_path in ('/', '/public/', '/public/index.html', '/index.html'):
             self.path = '/public/index.html'
             page_path = '/'
+        elif request_path in ('/tutorials', '/tutorials/'):
+            self.path = '/public/tutorials.html'
+            page_path = '/tutorials'
 
         # Check if the requested path exists as a file
         resolved_path = self.translate_path(self.path)
@@ -217,6 +276,7 @@ class MyHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
                     content = f.read()
 
                 content = rewrite_asset_urls(content, page_path, asset_version())
+                content = apply_spa_seo(content, page_path)
 
                 # Inject the API base URL script
                 script_tag = f'<script>window.API_BASE_URL = "{api_base_url}";</script>'

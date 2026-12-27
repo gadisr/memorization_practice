@@ -30,7 +30,7 @@ export const DRILL_CONFIGS: Map<DrillType, DrillConfig> = new Map([
   [DrillType.FLASH_PAIRS, {
     type: DrillType.FLASH_PAIRS,
     lessonUrl: '/guides/improve-visualization-memory.html',
-    defaultPairCount: 12,
+    defaultPairCount: 8,
     qualityMetric: QualityMetric.VIVIDNESS,
     description: 'See letter pairs one at a time, picture each one, then type them from memory',
     introduction: 'Flash Pairs presents individual letter pairs one at a time at your own pace. Each pair should trigger an immediate mental image based on your memorization system.',
@@ -75,7 +75,7 @@ export const DRILL_CONFIGS: Map<DrillType, DrillConfig> = new Map([
   [DrillType.EDGE_MEMORIZATION, {
     type: DrillType.EDGE_MEMORIZATION,
     lessonUrl: '/guides/improve-visualization-memory.html',
-    defaultPairCount: 12,
+    defaultPairCount: 8,
     qualityMetric: QualityMetric.VIVIDNESS,
     description: 'Memorize edge colors and recall as letters - Color to letter memorization',
     introduction: 'Edge Memorization shows you edge pieces (2 colors) one at a time. Your task is to memorize the colors, convert them to Speffz letters in your mind, and then recall the letters in sequence at the end.',
@@ -84,7 +84,7 @@ export const DRILL_CONFIGS: Map<DrillType, DrillConfig> = new Map([
   [DrillType.CORNER_MEMORIZATION, {
     type: DrillType.CORNER_MEMORIZATION,
     lessonUrl: '/guides/improve-visualization-memory.html',
-    defaultPairCount: 12,
+    defaultPairCount: 8,
     qualityMetric: QualityMetric.VIVIDNESS,
     description: 'Memorize corner colors and recall as letters - Color to letter memorization',
     introduction: 'Corner Memorization displays corner pieces (3 colors) one at a time. Your task is to memorize the colors, convert them to Speffz letters in your mind, and then recall the letters in sequence at the end.',
@@ -122,6 +122,28 @@ export function isSmartCubeDrill(
 
 export function getAllDrillConfigs(): DrillConfig[] {
   return Array.from(DRILL_CONFIGS.values());
+}
+
+export function drillCountLabel(type: DrillType): string {
+  switch (type) {
+    case DrillType.FLASH_PAIRS:
+    case DrillType.EDGE_MEMORIZATION:
+    case DrillType.CORNER_MEMORIZATION:
+      return 'Number of Pairs';
+    case DrillType.EDGE_NOTATION_DRILL:
+    case DrillType.CORNER_NOTATION_DRILL:
+      return 'Number of Pieces';
+    case DrillType.LETTER_EXECUTION:
+    case DrillType.BLIND_SEQUENCE:
+      return 'Number of Letters';
+    case DrillType.EDGE_TRACING_DRILL:
+    case DrillType.CORNER_TRACING_DRILL:
+      return 'Number of Scrambles';
+    default: {
+      const unexpected: never = type;
+      throw new Error(`Unknown drill type: ${unexpected}`);
+    }
+  }
 }
 
 

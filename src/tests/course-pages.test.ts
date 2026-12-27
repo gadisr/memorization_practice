@@ -100,6 +100,13 @@ for (const [, link] of readFileSync('public/sitemap.xml', 'utf8').matchAll(/<loc
 assert(examples.length >= 6, `expected worked examples, found ${examples.length}`);
 assert(existsSync('public/try-blind-solve.html'), 'missing try-blind-solve.html redirect');
 assert(readFileSync('public/try-blind-solve.html', 'utf8').includes('/intro.html'), 'try-blind-solve.html should redirect to lesson 1');
+assert(existsSync('public/onboarding.html'), 'missing onboarding.html redirect');
+assert(readFileSync('public/onboarding.html', 'utf8').includes('/intro.html'), 'onboarding.html should redirect to lesson 1');
+assert(existsSync('public/ga-init.js'), 'missing ga-init.js');
+assert(readFileSync('public/ga-init.js', 'utf8').includes('localhost'), 'ga-init.js should skip localhost');
+for (const guide of TUTORIAL_GUIDES) {
+  assert(guide.href.startsWith('/'), `tutorial href must be root-relative: ${guide.href}`);
+}
 assert(existsSync('public/guides/parity.html'), 'missing parity.html');
 assert(existsSync('public/guides/practice-and-troubleshooting.html'), 'missing practice-and-troubleshooting.html');
 const sitemap = readFileSync('public/sitemap.xml', 'utf8');
