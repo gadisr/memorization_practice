@@ -14,8 +14,7 @@ const through = order.slice(0, index + 1)
 const env = { ...process.env, CI: '1', FIREBASE_PROJECT_ID: 'test',
   DATABASE_URL: 'postgresql+psycopg2://unused@127.0.0.1:1/no_database',
   RESEND_API_KEY: '', BREVO_API_KEY: '', FIREBASE_CREDENTIALS_PATH: '',
-  PLAYWRIGHT_BASE_URL: 'http://localhost:3000', USE_DOCKER: 'false',
-  PLAYWRIGHT_SKIP_WEBSERVER: '0' }
+  PORT: '0', API_BASE_URL: 'http://localhost:8000/api/v1' }
 for (const key of ['TEST_DATABASE_URL', 'GOOGLE_APPLICATION_CREDENTIALS', 'CURSOR_API_KEY',
   'LEADS_EXPORT_TOKEN', 'GH_TOKEN', 'GITHUB_TOKEN']) delete env[key]
 
@@ -87,6 +86,6 @@ else {
   pytest(['tests/test_retention_' + item + '.py'])
   pytest([])
 }
-if (journeys.length) run('npm', ['run', 'test:e2e', '--', '--workers=1', ...journeys])
-if (final) run('npm', ['run', 'test:e2e', '--', '--workers=2'])
+if (journeys.length) run('python3', ['workflows/retention/browser_gate.py', '--workers=1', ...journeys])
+if (final) run('python3', ['workflows/retention/browser_gate.py', '--workers=2'])
 console.log('Retention checks passed for', item)

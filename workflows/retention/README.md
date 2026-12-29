@@ -14,7 +14,7 @@ git status --short
 attractor campaign validate workflows/retention/retention.campaign.yaml
 ```
 
-After the plan lands on main, use the same worktree command with the updated main ref. Use a clean checkout without production settings, service account files or database dumps. Check that port 3000 is free. Use Node 22.13 or newer, Python 3.12, Poetry, the campaign-capable [attractor-cursor CLI](https://github.com/gadisr/attractor-cursor) and a local Docker daemon. Validate is offline. Live coding uses your configured Cursor credentials and incurs usage.
+After the plan lands on main, use the same worktree command with the updated main ref. Use a clean checkout without production settings, service account files or database dumps. The retention verifier starts its own loopback server on a dynamically assigned port. You can leave another checkout running on port 3000. Use Node 22.13 or newer, Python 3.12, Poetry, the campaign-capable [attractor-cursor CLI](https://github.com/gadisr/attractor-cursor) and a local Docker daemon. Validate is offline. Live coding uses your configured Cursor credentials and incurs usage.
 
 ```sh
 npm ci
@@ -47,6 +47,19 @@ attractor campaign resume "$CAMPAIGN_ID" --workspace "$PWD"
 ```
 
 The 720-minute and 135-attempt limits are ceilings, not estimates. A verifier failure routes through at most two repairs. A failed item stops its dependents. Evidence and checkpoints live under the ignored `.attractor/` directory. Inspect the report, new untracked files and the cumulative diff before deciding what to commit. A push to main can deploy this product.
+
+## Recover after a failed activity gate
+
+Use this only in the original worktree with trust already successful and the activity changes still present. Leave the changes in place. The recovery campaign starts a new run with the activity verifier. It can repair failures twice, then continues through metrics and the remaining items on success. It never reruns the trust implementation. The original failed campaign remains available for inspection.
+
+```sh
+attractor campaign validate workflows/retention/from-activity.campaign.yaml
+attractor campaign run workflows/retention/from-activity.campaign.yaml --workspace "$PWD"
+```
+
+If the CLI shortcut cannot find the Cursor sandbox helper, replace `attractor` with `node "$HOME/dev/attractor-cursor/packages/cli/dist/main.js"` for a clone at that path.
+
+To run only the activity gate without invoking Cursor, use `node workflows/retention/verify.mjs activity`. To reproduce just the browser portion after building, use `python3 workflows/retention/browser_gate.py --workers=1 tests/e2e/retention-activity.spec.ts`. The helper binds port zero on loopback, passes the actual URL to Playwright and keeps the server alive for the full test run. Playwright skips its own fixed-port launcher. The helper returns the test exit code and shuts down the server even on failure.
 
 ## Contract for each implementation item
 
