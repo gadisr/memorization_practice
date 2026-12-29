@@ -1,0 +1,16 @@
+digraph Retention7 {
+  graph [goal="habits | Add weekly history, earned invitations and a private deadline. §6 weekly practice and registration. Implement dated learning markers, configurable weekly targets with historical snapshots, calendar and consecutive weeks, one shared prompt policy for all registration containers, and a voluntary private challenge. Count a confirmed physical exercise and distinct completed lessons once. Respect prior dismissals and existing sign-in controls. Test a partial first week, DST and year boundaries, no first-set record prompt, no import on Keep separate, no enrollment from a URL, challenge edits, lapse, cancellation and preservation of old evidence.", default_max_retries=0]
+  start [shape=Mdiamond]
+  implement [type="codergen", prompt_file="implement.md", fidelity="full", max_retries=1, timeout="55m"]
+  verify [type="tool", command="node workflows/retention/verify.mjs habits", verifier="tool.command", timeout="25m", max_retries=0]
+  route [shape=diamond]
+  repair [type="codergen", prompt_file="repair.md", fidelity="full", max_visits=2, max_retries=0, timeout="20m"]
+  exit [shape=Msquare]
+
+  start -> implement
+  implement -> verify [condition="outcome!=fail"]
+  verify -> route
+  route -> exit [condition="outcome=success"]
+  route -> repair [condition="outcome!=success"]
+  repair -> verify [condition="outcome!=fail"]
+}

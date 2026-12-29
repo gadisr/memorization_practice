@@ -1,0 +1,16 @@
+digraph Retention9 {
+  graph [goal="acceptance | Audit the complete journey and prepare release evidence. §§1–8. Review the cumulative diff against every row. Close genuine integration gaps. Add tests/e2e/retention-acceptance.spec.ts for guest practice → next day review → sign-in import → failed attempt → corrective step → independent success → corrected entry and account switch. Exercise a 360px viewport and desktop, keyboard, offline and duplicate actions. Use fake-account.ts and mocked services. Ensure backend/tests/test_alembic_retention.py covers the complete migration chain and preserved old data. Produce docs/retention-release.md mapping each requirement to tests, operator commands, reversible rollout, baseline and rollback. Distinguish observed results from remaining manual checks. Never claim that pending gates passed.", default_max_retries=0]
+  start [shape=Mdiamond]
+  implement [type="codergen", prompt_file="implement.md", fidelity="full", max_retries=1, timeout="55m"]
+  verify [type="tool", command="node workflows/retention/verify.mjs acceptance", verifier="tool.command", timeout="25m", max_retries=0]
+  route [shape=diamond]
+  repair [type="codergen", prompt_file="repair.md", fidelity="full", max_visits=2, max_retries=0, timeout="20m"]
+  exit [shape=Msquare]
+
+  start -> implement
+  implement -> verify [condition="outcome!=fail"]
+  verify -> route
+  route -> exit [condition="outcome=success"]
+  route -> repair [condition="outcome!=success"]
+  repair -> verify [condition="outcome!=fail"]
+}

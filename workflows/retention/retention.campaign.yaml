@@ -1,0 +1,45 @@
+version: 1
+name: retention-coach
+description: Implement the retention plan in a single checkout with a test gate after each change.
+policy:
+  maxConcurrency: 1
+  maxMinutes: 720
+  maxStageAttempts: 135
+  onFailure: stop
+  onHumanBlocked: stop
+items:
+  - id: trust
+    workspace: ../..
+    workflow: 01-trust.dot
+  - id: activity
+    workspace: ../..
+    workflow: 02-activity.dot
+    dependsOn: [trust]
+  - id: metrics
+    workspace: ../..
+    workflow: 03-metrics.dot
+    dependsOn: [activity]
+  - id: review
+    workspace: ../..
+    workflow: 04-review.dot
+    dependsOn: [metrics]
+  - id: attempts
+    workspace: ../..
+    workflow: 05-attempts.dot
+    dependsOn: [review]
+  - id: coach
+    workspace: ../..
+    workflow: 06-coach.dot
+    dependsOn: [attempts]
+  - id: habits
+    workspace: ../..
+    workflow: 07-habits.dot
+    dependsOn: [coach]
+  - id: mail
+    workspace: ../..
+    workflow: 08-mail.dot
+    dependsOn: [habits]
+  - id: acceptance
+    workspace: ../..
+    workflow: 09-acceptance.dot
+    dependsOn: [mail]
