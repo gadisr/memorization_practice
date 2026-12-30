@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { applyMovesToFacelets, SOLVED_FACELETS } from '../services/cube-facelets.js';
 import {
-  addBlindLetter, applyLetter, CORNER_LETTERS, createExecutionTracker, EDGE_LETTERS,
+  ALGORITHMS, algorithmNames, algorithmTargets, addBlindLetter, applyLetter, CORNER_LETTERS, createExecutionTracker, EDGE_LETTERS,
   getLetterMoves, gradeSequence, pickLetters
 } from '../services/execution-tracker.js';
 
@@ -113,5 +113,31 @@ assert.ok(comparedStates > 50);
 const speedStart = events.find(e => e.step === 'speed' && e.facelets)!.facelets!;
 const speedTurns = events.filter(e => e.step === 'speed' && e.move).map(e => e.move!);
 assert.deepEqual(perform(createExecutionTracker(speedStart), speedTurns), ['d', 'd']);
+
+// The same recorded GAN turns should be identified by algorithm in this mode.
+assert.deepEqual(perform(createExecutionTracker(speedStart, 'algorithms'), speedTurns), ['Edge swap', 'Edge swap']);
+assert.deepEqual(algorithmTargets('All', 4), ['Edge swap', 'Corner swap', 'Parity', 'Edge swap']);
+for (const name of algorithmNames) {
+  assert.deepEqual(algorithmTargets(name, 2), [name, name]);
+  for (const start of [SOLVED_FACELETS, applyMovesToFacelets(SOLVED_FACELETS, ['F', 'D', 'L', 'B'])]) {
+    const tracker = createExecutionTracker(start, 'algorithms');
+    const turns = toCubeTurns(ALGORITHMS[name].split(' '));
+    assert.deepEqual(perform(tracker, turns.slice(0, -1)), []);
+    assert.equal(tracker.applyMove(turns[turns.length - 1]), name);
+    assert.equal(tracker.sync(tracker.getFacelets()), null);
+    assert.deepEqual(perform(tracker, turns), [name]);
+    const missed = createExecutionTracker(start, 'algorithms');
+    missed.applyMove(turns[0]);
+    assert.equal(missed.sync(applyMovesToFacelets(start, turns)), name);
+  }
+}
+const mixed = createExecutionTracker(SOLVED_FACELETS, 'algorithms');
+const algorithmSequence = algorithmTargets('All', 6);
+assert.deepEqual(perform(mixed, algorithmSequence.flatMap(name => toCubeTurns(ALGORITHMS[name].split(' ')))), algorithmSequence);
+const scored = gradeSequence(algorithmTargets('All', 3), [
+  { letter: 'Edge swap', seconds: 2 }, { letter: 'Parity', seconds: 3 }, { letter: null, seconds: 4 }
+], true);
+assert.equal(scored.correctCount, 1);
+assert.match(scored.summary, /Parity instead of Corner swap/);
 
 process.stdout.write('Execution tracker tests passed\n');

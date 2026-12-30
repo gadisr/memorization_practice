@@ -16,10 +16,17 @@ import {
   trackPageView
 } from '../services/analytics.js';
 import { captureFromWindow, ensureActivation, sanitizePath } from '../services/attribution.js';
+import { observeShareReferralFromWindow } from '../services/share-referral.js';
+import { flushMeasurementQueue } from '../services/measurement.js';
 import { COURSE_LESSONS, LESSON_SKILL_LABEL } from '../services/learning-path.js';
 import { markActiveLessonComplete, markActiveLessonVisited, readActiveAccountId } from '../storage/course-progress-local.js';
+import { mountFirstSolveReport } from './first-solve-report.js';
+import { BLINDFOLD_SOLVE_HREF } from '../services/attempt-journal.js';
+import { mountSkillEvidence } from './skill-evidence.js';
 import { mountLeadCapture } from './lead-capture.js';
 import { bindAffiliateClicks, renderAffiliateSlots } from '../services/affiliate.js';
+import { mountLessonHelpful, mountProductFeedback } from './product-feedback.js';
+import { bindLandingPracticeClicks } from '../services/landing-practice.js';
 
 // Guests do not load Firebase. Signed-in lesson sync imports it only when an account was last active.
 const measurementId = 'G-0S54NJRN55';
@@ -197,26 +204,10 @@ function addLessonFeedback(lessonNumber: number | null): void {
   nav.appendChild(button);
 }
 
-function addFirstBlindSolveReport(lessonNumber: number | null): void {
-  if (lessonNumber !== 9 && lessonNumber !== 10) return;
-  if (document.getElementById('first-blind-solve-report')) return;
-  const host = document.querySelector('main.lesson') || document.body;
-  const wrap = document.createElement('p');
-  wrap.className = 'no-print';
-  const button = document.createElement('button');
-  button.type = 'button';
-  button.id = 'first-blind-solve-report';
-  button.className = 'button';
-  button.textContent = 'I did my first blind solve';
-  button.addEventListener('click', () => {
-    trackEvent('first_blind_solve_report', {
-      placement: lessonNumber === 9 ? 'lesson-9' : 'lesson-10'
-    });
-    button.disabled = true;
-    button.textContent = 'Logged. Nice work.';
-  });
-  wrap.appendChild(button);
-  host.appendChild(wrap);
+async function syncLessonAccount(): Promise<boolean> {
+  // Loaded late so that guests never download Firebase
+  const { syncLessonAccount: sync } = await import('./lesson-progress-sync.js');
+  return sync();
 }
 
 function trackLessonPage(): void {
@@ -226,13 +217,15 @@ function trackLessonPage(): void {
   if (lessonNumber) {
     markActiveLessonVisited(lessonNumber);
     if (readActiveAccountId()) {
-      void import('./lesson-progress-sync.js');
+      void syncLessonAccount();
     }
   }
 
   captureFromWindow(Boolean(readActiveAccountId()));
   initializeAnalytics(measurementId || GA4_MEASUREMENT_ID);
   applySessionCampaign(measurementId || GA4_MEASUREMENT_ID);
+  observeShareReferralFromWindow();
+  void flushMeasurementQueue();
   trackPageView(window.location.pathname, document.title);
   if (lessonNumber) {
     trackEvent('lesson_view', { lesson: lessonNumber });
@@ -241,19 +234,34 @@ function trackLessonPage(): void {
 
   tagLessonCtas();
   bindCtaClicks(document);
+  bindLandingPracticeClicks(document);
   mountLeadCapture();
   bindAffiliateClicks();
   renderAffiliateSlots();
   if (lessonNumber) bindCourseSkip(lessonNumber);
   addLessonFeedback(lessonNumber);
-  addFirstBlindSolveReport(lessonNumber);
+  mountProductFeedback();
+  mountLessonHelpful();
+  mountFirstSolveReport(lessonNumber, syncLessonAccount);
+  mountSkillEvidence(lessonNumber, syncLessonAccount);
+  if ((lessonNumber === 9 || lessonNumber === 10) && !document.getElementById('lesson-blindfold-solve-link')) {
+    const wrap = document.createElement('p');
+    wrap.className = 'no-print';
+    const link = document.createElement('a');
+    link.id = 'lesson-blindfold-solve-link';
+    link.href = BLINDFOLD_SOLVE_HREF;
+    link.className = 'button';
+    link.textContent = 'Blindfold Solve Practice';
+    wrap.append(link);
+    (document.querySelector('main.lesson') || document.body).append(wrap);
+  }
 
   if (!lessonNumber) return;
 
   document.querySelectorAll<HTMLAnchorElement>('.lesson-nav a[rel="next"], [data-finish-course]').forEach(link => {
     link.addEventListener('click', () => {
       markActiveLessonComplete(lessonNumber);
-      if (readActiveAccountId()) void import('./lesson-progress-sync.js');
+      if (readActiveAccountId()) void syncLessonAccount();
       trackEvent('lesson_complete', { lesson: lessonNumber });
     });
   });

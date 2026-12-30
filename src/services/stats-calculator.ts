@@ -2,7 +2,9 @@
  * Stats calculation service for user statistics
  */
 
-import { SessionData, NotationSessionData, DrillType } from '../types.js';
+import { SessionData, NotationSessionData, DrillType, PracticeActivity } from '../types.js';
+import { dateDayNumber, localDayNumbers } from '../utils/local-date.js';
+import { hasComparableSpeed } from './session-mode.js';
 
 export interface UserStats {
   totalSessions: number;
@@ -13,6 +15,7 @@ export interface UserStats {
   bestSpeed: number;
   bestQuality: number;
   currentStreak: number;
+  bestStreak: number;
   lastSessionDate: string | null;
   daysSinceLastSession: number;
   drillStats: Map<DrillType, DrillStats>;
@@ -29,8 +32,21 @@ export interface DrillStats {
 
 export interface StreakData {
   currentStreak: number;
+  bestStreak: number;
   lastSessionDate: string | null;
   daysSinceLastSession: number;
+}
+
+export interface StreakOptions {
+  now?: Date;
+  /** IANA zone. Defaults to the zone of this device. */
+  timeZone?: string;
+  /** Practice whose date was recorded where it happened */
+  recorded?: Pick<PracticeActivity, 'localDate' | 'occurredAt'>[];
+}
+
+export interface UserStatsOptions extends Omit<StreakOptions, 'recorded'> {
+  activities?: PracticeActivity[];
 }
 
 export interface DrillGroupStats {
@@ -40,21 +56,31 @@ export interface DrillGroupStats {
   bestTime: number;
 }
 
+function average(values: number[]): number {
+  return values.length > 0 ? values.reduce((sum, value) => sum + value, 0) / values.length : 0;
+}
+
+function fastest(times: number[]): number {
+  return times.length > 0 ? Math.min(...times) : 0;
+}
+
 /**
  * Summarize one stats group from already-normalized time and accuracy values.
+ * Times are 0 when no item has a comparable speed.
  */
 export function calculateDrillGroupStats(
-  items: { averageTime: number; accuracy: number }[]
+  items: { averageTime: number; accuracy: number; hasComparableSpeed?: boolean }[]
 ): DrillGroupStats {
   if (items.length === 0) {
     return { sessionCount: 0, avgTime: 0, avgAccuracy: 0, bestTime: 0 };
   }
 
+  const times = items.filter(item => item.hasComparableSpeed !== false).map(item => item.averageTime);
   return {
     sessionCount: items.length,
-    avgTime: items.reduce((sum, item) => sum + item.averageTime, 0) / items.length,
-    avgAccuracy: items.reduce((sum, item) => sum + item.accuracy, 0) / items.length,
-    bestTime: Math.min(...items.map(item => item.averageTime))
+    avgTime: average(times),
+    avgAccuracy: average(items.map(item => item.accuracy)),
+    bestTime: fastest(times)
   };
 }
 
@@ -63,7 +89,8 @@ export function calculateDrillGroupStats(
  */
 export function calculateUserStats(
   sessions: SessionData[],
-  notationSessions: NotationSessionData[] = []
+  notationSessions: NotationSessionData[] = [],
+  { activities = [], ...streakOptions }: UserStatsOptions = {}
 ): UserStats {
   const allSessions = sessions.length + notationSessions.length;
   const totalPairs = sessions.reduce((sum, s) => sum + s.pairCount, 0);
@@ -79,9 +106,8 @@ export function calculateUserStats(
     ? (sessionAccuracy * sessions.length + notationAccuracy * notationSessions.length) / allSessions
     : 0;
   
-  const avgSpeed = sessions.length > 0
-    ? sessions.reduce((sum, s) => sum + s.averageTime, 0) / sessions.length
-    : 0;
+  const comparableTimes = sessions.filter(hasComparableSpeed).map(s => s.averageTime);
+  const avgSpeed = average(comparableTimes);
   
   // Calculate best performance
   const bestAccuracy = Math.max(
@@ -90,9 +116,7 @@ export function calculateUserStats(
     0
   );
   
-  const bestSpeed = sessions.length > 0
-    ? Math.min(...sessions.map(s => s.averageTime))
-    : 0;
+  const bestSpeed = fastest(comparableTimes);
   
   // Calculate best quality (vividness or flow)
   const allQualityScores = sessions
@@ -103,11 +127,12 @@ export function calculateUserStats(
     : 0;
   
   // Calculate streak data
-  const streakData = calculateStreak([...sessions, ...notationSessions.map(s => ({
-    id: s.id,
-    date: s.date,
-    drillType: s.drillType
-  } as SessionData))]);
+  const recorded = activities.filter(activity =>
+    activity.kind === 'drill' || (activity.kind === 'solve' && !activity.withdrawn));
+  const recordedIds = new Set(recorded.map(activity => activity.id));
+  // A session with a recorded date must not also count on the date it was started
+  const undated = [...sessions, ...notationSessions].filter(s => !recordedIds.has(s.activityId ?? s.id));
+  const streakData = calculateStreak(undated.map(s => s.date), { ...streakOptions, recorded });
   
   // Calculate drill-specific stats
   const drillStats = calculateDrillStats(sessions, notationSessions);
@@ -121,6 +146,7 @@ export function calculateUserStats(
     bestSpeed,
     bestQuality,
     currentStreak: streakData.currentStreak,
+    bestStreak: streakData.bestStreak,
     lastSessionDate: streakData.lastSessionDate,
     daysSinceLastSession: streakData.daysSinceLastSession,
     drillStats
@@ -128,49 +154,36 @@ export function calculateUserStats(
 }
 
 /**
- * Calculate streak data from sessions
+ * Count consecutive practice dates. Recorded dates are used as they are. Plain instants get the date
+ * they have in the learner's zone. A streak ends once a full date passes without practice.
+ * Future practice is ignored. Mirrors backend/src/services/local_dates.py.
  */
-function calculateStreak(sessions: SessionData[]): StreakData {
-  if (sessions.length === 0) {
-    return {
-      currentStreak: 0,
-      lastSessionDate: null,
-      daysSinceLastSession: 0
-    };
+export function calculateStreak(dates: string[], { now = new Date(), timeZone, recorded = [] }: StreakOptions = {}): StreakData {
+  const dayNumber = localDayNumbers(timeZone);
+  const today = dayNumber(now);
+  const observed = [
+    ...dates.map(date => ({ day: dayNumber(date), instant: date })),
+    ...recorded.map(({ localDate, occurredAt }) => ({ day: dateDayNumber(localDate), instant: occurredAt }))
+  ].filter(({ instant }) => dayNumber(instant) <= today);
+  if (observed.length === 0) {
+    return { currentStreak: 0, bestStreak: 0, lastSessionDate: null, daysSinceLastSession: 0 };
   }
-  
-  // Sort sessions by date (newest first)
-  const sortedSessions = [...sessions].sort((a, b) => 
-    new Date(b.date).getTime() - new Date(a.date).getTime()
-  );
-  
-  const lastSessionDate = sortedSessions[0].date;
-  const lastSessionTime = new Date(lastSessionDate).getTime();
-  const now = Date.now();
-  const daysSinceLastSession = Math.floor((now - lastSessionTime) / (1000 * 60 * 60 * 24));
-  
-  // Calculate streak
-  let currentStreak = 0;
-  let currentDate = new Date(lastSessionDate);
-  currentDate.setHours(0, 0, 0, 0);
-  
-  const sessionDates = new Set(
-    sortedSessions.map(s => {
-      const date = new Date(s.date);
-      date.setHours(0, 0, 0, 0);
-      return date.getTime();
-    })
-  );
-  
-  // Check consecutive days
-  while (sessionDates.has(currentDate.getTime())) {
-    currentStreak++;
-    currentDate.setDate(currentDate.getDate() - 1);
-  }
-  
+
+  const days = [...new Set(observed.map(({ day }) => day))].sort((a, b) => a - b);
+  let run = 0;
+  let bestStreak = 0;
+  days.forEach((day, index) => {
+    run = index > 0 && day - days[index - 1] === 1 ? run + 1 : 1;
+    bestStreak = Math.max(bestStreak, run);
+  });
+
+  // A date recorded further east can be ahead of today's date here
+  const daysSinceLastSession = Math.max(0, today - days[days.length - 1]);
   return {
-    currentStreak,
-    lastSessionDate,
+    currentStreak: daysSinceLastSession <= 1 ? run : 0,
+    bestStreak,
+    lastSessionDate: observed.map(({ instant }) => instant)
+      .reduce((latest, date) => Date.parse(date) > Date.parse(latest) ? date : latest),
     daysSinceLastSession
   };
 }
@@ -191,7 +204,7 @@ function calculateDrillStats(
         drillType: session.drillType,
         sessionCount: 0,
         bestAccuracy: 0,
-        bestSpeed: Infinity,
+        bestSpeed: 0,
         avgAccuracy: 0,
         avgSpeed: 0
       });
@@ -200,7 +213,6 @@ function calculateDrillStats(
     const stats = drillStatsMap.get(session.drillType)!;
     stats.sessionCount++;
     stats.bestAccuracy = Math.max(stats.bestAccuracy, session.recallAccuracy);
-    stats.bestSpeed = Math.min(stats.bestSpeed, session.averageTime);
   });
   
   // Process notation sessions
@@ -210,7 +222,7 @@ function calculateDrillStats(
         drillType: session.drillType,
         sessionCount: 0,
         bestAccuracy: 0,
-        bestSpeed: Infinity,
+        bestSpeed: 0,
         avgAccuracy: 0,
         avgSpeed: 0
       });
@@ -219,7 +231,6 @@ function calculateDrillStats(
     const stats = drillStatsMap.get(session.drillType)!;
     stats.sessionCount++;
     stats.bestAccuracy = Math.max(stats.bestAccuracy, session.accuracy);
-    stats.bestSpeed = Math.min(stats.bestSpeed, session.averageTime);
   });
   
   // Calculate averages
@@ -229,15 +240,13 @@ function calculateDrillStats(
     
     if (drillSessions.length > 0) {
       stats.avgAccuracy = drillSessions.reduce((sum, s) => sum + s.recallAccuracy, 0) / drillSessions.length;
-      stats.avgSpeed = drillSessions.reduce((sum, s) => sum + s.averageTime, 0) / drillSessions.length;
     } else if (drillNotationSessions.length > 0) {
       stats.avgAccuracy = drillNotationSessions.reduce((sum, s) => sum + s.accuracy, 0) / drillNotationSessions.length;
-      stats.avgSpeed = drillNotationSessions.reduce((sum, s) => sum + s.averageTime, 0) / drillNotationSessions.length;
     }
     
-    if (stats.bestSpeed === Infinity) {
-      stats.bestSpeed = 0;
-    }
+    const times = [...drillSessions, ...drillNotationSessions].filter(hasComparableSpeed).map(s => s.averageTime);
+    stats.bestSpeed = fastest(times);
+    stats.avgSpeed = average(times);
   });
   
   return drillStatsMap;

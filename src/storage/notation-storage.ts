@@ -8,26 +8,35 @@ const STORAGE_PREFIX = 'bld_notation_session_';
 
 export function saveNotationSession(session: NotationSessionData): void {
   const key = `${STORAGE_PREFIX}${session.id}`;
+  if (localStorage.getItem(key)) return;
   localStorage.setItem(key, JSON.stringify(session));
+}
+
+export function deleteNotationSession(sessionId: string): void {
+  localStorage.removeItem(`${STORAGE_PREFIX}${sessionId}`);
 }
 
 export function getAllNotationSessions(): NotationSessionData[] {
   const sessions: NotationSessionData[] = [];
-  
-  for (let i = 0; i < localStorage.length; i++) {
-    const key = localStorage.key(i);
-    if (key && key.startsWith(STORAGE_PREFIX)) {
-      const data = localStorage.getItem(key);
-      if (data) {
-        try {
-          sessions.push(JSON.parse(data));
-        } catch (e) {
-          console.error(`Failed to parse notation session: ${key}`, e);
+
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (key && key.startsWith(STORAGE_PREFIX)) {
+        const data = localStorage.getItem(key);
+        if (data) {
+          try {
+            sessions.push(JSON.parse(data));
+          } catch (e) {
+            console.error(`Failed to parse notation session: ${key}`, e);
+          }
         }
       }
     }
+  } catch {
+    return [];
   }
-  
+
   return sessions.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
 }
 

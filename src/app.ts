@@ -7,9 +7,29 @@ import { getAllDrillConfigs, isSmartCubeDrill, BLD_TECHNIQUE_INTRO } from './con
 import { createSession, getActiveSession, recordPairTiming, gradeSession, persistGradedSession, cancelSession } from './services/session-manager.js';
 import { startTimer, stopTimer } from './services/timer.js';
 import { getQualityMetric } from './services/quality-adapter.js';
-import { getAllSessions, getAllNotationSessions, migrateLocalDataToAPI } from './storage/storage-adapter.js';
-import { getAuthState, getIdentityVersion, waitForAuthInit, type IdentityChangeDetail } from './services/auth-service.js';
-import { getUserStats, getPopulationStats, SOCIAL_PROOF_MIN_SESSIONS } from './services/api-client.js';
+import { discardSession, getAllPracticeActivities, getAllSessions, getAllNotationSessions, migrateLocalDataToAPI, retryPendingAccountSaves } from './storage/storage-adapter.js';
+import { pendingAccountSessions } from './storage/account-session-local.js';
+import { hasCoachHistory } from './services/daily-plan.js';
+import { claimGuestActivities, clearGuestPractice } from './storage/practice-activity-local.js';
+import { claimGuestHabits } from './storage/weekly-practice-local.js';
+import { mountWeeklyPractice, resetWeeklyPracticeMarkup } from './ui/weekly-practice.js';
+import {
+  bindSettingsMailPreferences,
+  mountMailPreferenceOffer,
+  renderSettingsMailPreferences
+} from './ui/mail-preferences.js';
+import { syncHabits } from './services/weekly-practice-sync.js';
+import {
+  collectRegistrationCounts,
+  invitationCopy,
+  isRegistrationDismissed,
+  shouldOfferRegistration
+} from './services/registration-policy.js';
+import { learningDatesFromEvidence } from './services/weekly-practice.js';
+import { rankSession } from './services/session-ranker.js';
+import { readAttempts, readSkillEvidence } from './storage/attempt-journal-local.js';
+import { getAuthState, getAuthToken, getIdentityVersion, waitForAuthInit, type IdentityChangeDetail } from './services/auth-service.js';
+import { apiBaseUrl, getUserStats, getPopulationStats, SOCIAL_PROOF_MIN_SESSIONS } from './services/api-client.js';
 import { clearAllSessions } from './storage/session-storage.js';
 import { generateCSV, downloadCSV } from './services/csv-exporter.js';
 import { initializeAuthUI, refreshAuthUI } from './ui/auth-ui.js';
@@ -18,6 +38,7 @@ import { formatDrillName } from './utils/drill-name-formatter.js';
 import {
   showScreen,
   renderSetupScreen,
+  renderStickerReviewPanel,
   renderRegistrationPrompt,
   updateDrillDescription,
   renderSessionScreen,
@@ -37,6 +58,7 @@ import {
   hideSessionDetailModal
 } from './ui/renderer.js';
 import { initializeKeyboardHandler, setKeyboardCallbacks, clearKeyboardCallbacks } from './ui/keyboard-handler.js';
+import { bindTrainingViewport, focusPracticeField } from './ui/training-chrome.js';
 import {
   createNotationSession,
   getActiveNotationSession,
@@ -45,19 +67,61 @@ import {
   notationSessionPersists,
   notationSessionIsTimed,
   recordAttempt,
+  gradeNotationSession,
   finalizeNotationSession,
+  persistNotationSession,
   cancelNotationSession
 } from './services/notation-session-manager.js';
+import { continueHref, undoWindowOpen } from './services/result-summary.js';
+import { currentSaveStatus, focusResultSummary, paintResultSummary, paintSaveStatus } from './ui/result-chrome.js';
+import { settlePractice } from './services/practice-activity-sync.js';
+import { deleteFeedback } from './storage/drill-feedback-local.js';
 import { validateEdgeAnswer, validateCornerAnswer } from './services/notation-validator.js';
-import { renderEdgeSquares, renderCornerSquares, renderNotationResults } from './ui/notation-renderer.js';
+import { renderEdgeSquares, renderCornerSquares, renderNotationResults, renderReviewOutcome } from './ui/notation-renderer.js';
 import { TracingRenderer } from './ui/tracing-renderer.js';
-import { startSmartCubeDrill } from './ui/smart-cube-renderer.js';
+import { startSmartCubeDrill, stopSmartCubeDrill } from './ui/smart-cube-renderer.js';
 import { loadChartJS } from './ui/chart-renderer.js';
 import { initializePlayground } from './ui/playground.js';
 import { renderTutorialsGrid } from './ui/tutorials-renderer.js';
 import { getSessionRank, getNotationSessionRank, type RankInfo } from './services/session-ranker.js';
 import { pickTransferEdge, recommendNextAction, type NotationRecommendation } from './services/notation-recommendation.js';
-import { loadEdgePieces } from './services/piece-generator.js';
+import { loadCornerPieces, loadEdgePieces } from './services/piece-generator.js';
+import { reduceReviewEvents } from './services/review-reducer.js';
+import { selectReviewSet } from './services/review-selector.js';
+import { SCHEME_VERSION, reviewStickerFromPiece, type StickerKind } from './services/sticker-identity.js';
+import {
+  discardReviewSession,
+  discardTentativeReviews,
+  loadReviewEvents,
+  syncStickerReviews
+} from './services/sticker-review-sync.js';
+import { readReviewEvents } from './storage/sticker-review-local.js';
+import { currentOwner } from './services/practice-activity-sync.js';
+import { readTracingResults } from './storage/tracing-evidence-local.js';
+import { syncTracingResults } from './services/tracing-evidence-sync.js';
+import { sourceKindForDrill } from './services/drill-feedback.js';
+import { mountDrillFeedback } from './ui/drill-feedback.js';
+import {
+  closeProductFeedback,
+  mountProductFeedback,
+  mountResultProductFeedback
+} from './ui/product-feedback.js';
+import {
+  closeNativeShare,
+  mountNativeShare
+} from './ui/native-share.js';
+import {
+  closeResultCard,
+  mountResultCardUi
+} from './ui/result-card.js';
+import { mountResultShare } from './ui/share-dialog.js';
+import {
+  buildResultCardFromNotation,
+  buildResultCardFromRatedSession
+} from './services/result-card.js';
+import { syncDrillFeedback } from './services/drill-feedback-sync.js';
+import { clearAllFeedbackDrafts, saveFeedback } from './storage/drill-feedback-local.js';
+import { localDateString } from './utils/local-date.js';
 import {
   createColorMemorizationSession,
   getActiveColorMemorizationSession,
@@ -81,6 +145,29 @@ import {
   trackTrainingSessionComplete
 } from './services/analytics.js';
 import { captureFromWindow, ensureActivation } from './services/attribution.js';
+import {
+  beginJourneyAttempt,
+  recordDrillSelect,
+  recordDrillSetup,
+  recordFirstAction,
+  recordFirstAnswer,
+  recordJourneyCancel,
+  recordJourneyRetry,
+  recordJourneyStart
+} from './services/journey.js';
+import {
+  clearShareReferral,
+  noteReferredDrillCompleted,
+  noteReferredDrillStarted,
+  observeShareReferralFromWindow
+} from './services/share-referral.js';
+import {
+  bindConfirmedGuestImport,
+  flushMeasurementQueue,
+  measurementGuestKey,
+  rotateMeasurementGuestKey,
+  setMeasurementTokenProvider
+} from './services/measurement.js';
 import { mountLeadCapture } from './ui/lead-capture.js';
 import { bindAffiliateClicks, renderAffiliateSlots } from './services/affiliate.js';
 import {
@@ -106,10 +193,33 @@ import {
   writeActiveCourseProgress
 } from './storage/course-progress-local.js';
 import { syncAccountCourseProgress } from './services/course-progress-sync.js';
+import { syncPracticeActivities } from './services/practice-activity-sync.js';
+import { syncAttemptJournal } from './services/attempt-journal-sync.js';
+import { mountAttemptJournal } from './ui/attempt-journal.js';
+import { isBlindfoldSolveActivity } from './services/attempt-journal.js';
+import { resetHomePractice, mountDailyDrill, mountDailyPlan, notePlanActivity, renderResultsCoach } from './ui/daily-plan.js';
+import { loadCoachInput, readLocalCoachInput } from './services/coach-history.js';
+import { applyCoachingQuery, setCoachingEnabled } from './services/coaching-switch.js';
+import {
+  FIVE_STICKER_HREF,
+  applyHomeVariantQuery,
+  configuredHomeVariant,
+  SPEFFZ_HINT_RULE,
+  fiveStickerIntroActive,
+  fiveStickerIntroCopy,
+  markFiveStickerIntro,
+  setHomeVariantConfig,
+  shouldKeepFiveStickerIntro
+} from './services/home-variant.js';
+import { isInternalTraffic, setInternalTraffic } from './services/telemetry-policy.js';
+import { drillCountFromSearch, validatedDrillCount } from './services/drill-count.js';
 import { getDrillConfig } from './config/drill-config.js';
 import { captureLessonFromUrl, clearActiveLesson, getActiveLessonNumber } from './ui/lesson-practice.js';
 import { measurementId } from './config/firebase-config.js';
 import { router } from './services/router.js';
+import { DAILY_DRILL_HREF, drillHref, drillView, recommendedPracticeStart } from './services/drill-catalog.js';
+import { consumeLandingPracticeStart } from './services/landing-practice.js';
+import { renderDrillCatalog, renderDrillView } from './ui/drill-catalog.js';
 import { initializeDarkMode, toggleDarkMode } from './services/dark-mode.js';
 import {
   filterSessionsByDateRange,
@@ -139,10 +249,15 @@ type StatsTimeRangeKey = '7' | '30' | 'year' | 'all';
 
 let statsPageSessions: SessionData[] = [];
 let statsPageNotationSessions: NotationSessionData[] = [];
-let homeStartCta: HomeStartCta = { label: 'Start learning', kind: 'learn', href: '/intro.html' };
+let homeStartCta: HomeStartCta = { label: 'Start the course', kind: 'learn', href: '/intro.html' };
 let lastStartedDrill: DrillType | null = null;
+let startingRecommendedPractice = false;
 let sessionSaved = false;
 let allowEmptyRecall = false;
+let lastSavedNotationSession: NotationSessionData | null = null;
+let lastResultSavedAt = 0;
+let lastResultOrigin: { lesson: boolean; plan: boolean } = { lesson: false, plan: false };
+let lastTracingResultId: string | null = null;
 let notationLessonFirstAnswer = false;
 let lastNotationMistakes: (EdgePiece | CornerPiece)[] = [];
 let lastNotationRecommendation: NotationRecommendation | null = null;
@@ -163,36 +278,127 @@ const STATS_TIME_RANGE_INACTIVE_CLASSES =
   'flex h-9 shrink-0 items-center justify-center gap-x-2 rounded-lg border border-white/20 bg-background-dark px-3 text-sm font-medium text-gray-300 hover:bg-white/5';
 
 // Initialize the application
-export async function initializeApp(): Promise<void> {
-  // Initialize dark mode first
-  initializeDarkMode();
-  
-  captureFromWindow(Boolean(getAuthState().isAuthenticated));
-  if (measurementId) {
-    initializeAnalytics(measurementId);
-    applySessionCampaign(measurementId);
+let routesReady = false;
+
+function recoverHomePaint(): void {
+  const home = document.getElementById('home-dashboard-screen');
+  if (!routesReady) {
+    try {
+      setupRoutes();
+      router.init();
+      routesReady = true;
+    } catch (error) {
+      console.error('Home route recovery failed:', error);
+    }
   }
-  ensureActivation();
+  if (home && !home.dataset.mode) {
+    revealHomeCourseFallback();
+    void loadAndRenderHomeDashboard().catch(() => {
+      revealHomeCourseFallback();
+    });
+  }
+}
 
-  const configs = getAllDrillConfigs();
-  renderSetupScreen(configs);
-  attachEventListeners();
-  initializeAuthUI();
-  initializeKeyboardHandler();
-  bindCtaClicks(document);
-  bindAffiliateClicks();
-  renderAffiliateSlots();
-  mountLeadCapture();
-  document.getElementById('course-map-start')?.addEventListener('click', () => {
-    rememberCourseStartTrigger('course_map');
-  });
-  router.onRouteChange(path => {
-    updateActiveNav(path);
-    trackPageView(path, document.title);
-  });
+function bindHomeVariantSwitch(): void {
+  const switcher = document.getElementById('home-variant-switch');
+  if (!switcher) return;
+  const treatment = configuredHomeVariant() === 'treatment';
+  switcher.textContent = treatment
+    ? 'Use the course-first home'
+    : 'Use the five-sticker introduction';
+  switcher.onclick = () => {
+    setHomeVariantConfig(configuredHomeVariant() === 'treatment' ? 'control' : 'treatment');
+    bindHomeVariantSwitch();
+  };
+}
 
-  setupRoutes();
-  router.init();
+function bindInternalTrafficSwitch(): void {
+  const switcher = document.getElementById('internal-traffic-switch');
+  if (!switcher) return;
+  switcher.textContent = isInternalTraffic()
+    ? 'Include this browser in analytics'
+    : 'Exclude this browser from analytics';
+  switcher.onclick = () => {
+    setInternalTraffic(!isInternalTraffic());
+    bindInternalTrafficSwitch();
+  };
+}
+
+export async function initializeApp(): Promise<void> {
+  try {
+    // Initialize dark mode first
+    initializeDarkMode();
+
+    applyCoachingQuery(window.location.search);
+    applyHomeVariantQuery(window.location.search);
+    bindInternalTrafficSwitch();
+    bindHomeVariantSwitch();
+    void fetch(`${apiBaseUrl()}/coaching`)
+      .then(response => response.ok ? response.json() : null)
+      .then(body => {
+        if (body && body.enabled === false) {
+          setCoachingEnabled(false);
+          void mountDailyPlan('home');
+          void mountDailyPlan('drill');
+          void mountDailyPlan('stats');
+        }
+      })
+      .catch(() => undefined);
+    captureFromWindow(Boolean(getAuthState().isAuthenticated));
+    setMeasurementTokenProvider(() => getAuthToken());
+    if (measurementId) {
+      initializeAnalytics(measurementId);
+      applySessionCampaign(measurementId);
+    }
+    observeShareReferralFromWindow();
+    void flushMeasurementQueue();
+    ensureActivation();
+
+    const configs = getAllDrillConfigs();
+    renderSetupScreen(configs);
+    attachEventListeners();
+    initializeAuthUI();
+    bindSettingsMailPreferences();
+    window.addEventListener('identity-changed', () => {
+      void mountMailPreferenceOffer();
+    });
+    void mountMailPreferenceOffer();
+    initializeKeyboardHandler();
+    bindTrainingViewport();
+    bindCtaClicks(document);
+    bindAffiliateClicks();
+    renderAffiliateSlots();
+    mountLeadCapture();
+    mountProductFeedback();
+    mountNativeShare();
+    mountResultCardUi();
+    try {
+      mountAttemptJournal(() => syncAttemptJournal());
+    } catch (error) {
+      console.error('Attempt journal could not mount:', error);
+    }
+    document.getElementById('home-start-cta')?.addEventListener('click', () => {
+      if (homeStartCta.kind === 'learn') rememberCourseStartTrigger('home_cta');
+    });
+    router.onRouteChange(path => {
+      closeProductFeedback();
+      closeNativeShare();
+      closeResultCard();
+      updateActiveNav(path);
+      trackPageView(path, document.title);
+      observeShareReferralFromWindow();
+      mountProductFeedback();
+      mountNativeShare();
+      mountResultCardUi();
+    });
+
+    setupRoutes();
+    router.init();
+    routesReady = true;
+  } catch (error) {
+    console.error('Error initializing app:', error);
+    recoverHomePaint();
+  }
 }
 
 function attachEventListeners(): void {
@@ -237,8 +443,34 @@ function attachEventListeners(): void {
   }
   
   if (startBtn) {
-    startBtn.addEventListener('click', handleStartSession);
+    startBtn.addEventListener('click', () => {
+      markFiveStickerIntro(false);
+      setFiveStickerIntroChrome(false);
+      void handleStartSession();
+    });
   }
+  document.addEventListener('click', event => {
+    const target = event.target as HTMLElement;
+    const homeAction = target.closest<HTMLAnchorElement>('#home-daily-action');
+    if (homeAction) {
+      event.preventDefault();
+      void startRecommendedPractice(homeAction.href);
+      return;
+    }
+    const previewStart = target.closest<HTMLButtonElement>('#daily-drill-start');
+    if (previewStart) {
+      event.preventDefault();
+      markFiveStickerIntro(false);
+      setFiveStickerIntroChrome(false);
+      void startRecommendedPractice(previewStart.dataset.href ?? '');
+    }
+  });
+  document.getElementById('start-edge-review-btn')?.addEventListener('click', () => {
+    void startStickerReview('edge');
+  });
+  document.getElementById('start-corner-review-btn')?.addEventListener('click', () => {
+    void startStickerReview('corner');
+  });
 
   document.getElementById('settings-sign-in-btn')?.addEventListener('click', () => {
     void handleRegistrationSignup();
@@ -290,18 +522,6 @@ function attachEventListeners(): void {
     });
   }
 
-  const mobileMenuToggle = document.getElementById('mobile-menu-toggle');
-  const mobileMenu = document.getElementById('mobile-menu');
-  if (mobileMenuToggle && mobileMenu) {
-    mobileMenuToggle.addEventListener('click', () => {
-      mobileMenu.classList.toggle('hidden');
-    });
-    mobileMenu.addEventListener('click', (event) => {
-      const link = (event.target as HTMLElement).closest('a[data-route]');
-      if (link) mobileMenu.classList.add('hidden');
-    });
-  }
-  
   // Modal close buttons
   const closeModalBtn = document.getElementById('close-modal-btn');
   const modalCloseFooterBtn = document.getElementById('modal-close-footer-btn');
@@ -411,20 +631,24 @@ function attachEventListeners(): void {
     cancelNotationBtn.addEventListener('click', handleCancelNotation);
   }
   
-  // Notation results screen
-  const saveNotationBtn = document.getElementById('save-notation-btn');
-  const discardNotationBtn = document.getElementById('discard-notation-btn');
-  
-  if (saveNotationBtn) {
-    saveNotationBtn.addEventListener('click', handleSaveNotation);
-  }
-  
-  if (discardNotationBtn) {
-    discardNotationBtn.addEventListener('click', handleDiscardNotation);
-  }
-
   document.getElementById('notation-retry-btn')?.addEventListener('click', () => {
     void retryNotationMistakes();
+  });
+  document.getElementById('result-continue-btn')?.addEventListener('click', () => continueAfterResult());
+  document.getElementById('rating-continue-btn')?.addEventListener('click', () => continueAfterResult());
+  document.getElementById('notation-practice-again-btn')?.addEventListener('click', () => practiceAgain());
+  document.getElementById('undo-result-btn')?.addEventListener('click', () => {
+    if (lastSavedNotationSession) void undoSavedResult('notation', lastSavedNotationSession.id);
+  });
+  document.getElementById('undo-save-btn')?.addEventListener('click', () => {
+    const rated = lastSavedRatedSession;
+    if (rated) void undoSavedResult('session', rated.id);
+  });
+  document.getElementById('retry-save-notation-btn')?.addEventListener('click', () => {
+    void persistNotationOnce();
+  });
+  document.getElementById('retry-save-btn')?.addEventListener('click', () => {
+    void retryRatedSave();
   });
   document.getElementById('notation-primary-action')?.addEventListener('click', () => {
     void handlePrimaryRecommendation();
@@ -440,6 +664,9 @@ function attachEventListeners(): void {
   });
   document.getElementById('stats-notation-retry')?.addEventListener('click', () => {
     void loadAndRenderStatsPage();
+  });
+  document.getElementById('stats-pending-retry')?.addEventListener('click', () => {
+    void retryPendingAccountSaves().then(() => loadAndRenderStatsPage());
   });
   document.getElementById('settings-logout-btn')?.addEventListener('click', () => {
     void logOutFromSettings();
@@ -466,6 +693,19 @@ function attachEventListeners(): void {
     const detail = (event as CustomEvent<IdentityChangeDetail>).detail;
     void handleIdentityChange(detail);
   });
+  window.addEventListener('online', () => {
+    void syncPracticeActivities();
+    void syncStickerReviews();
+    void syncAttemptJournal();
+    void syncDrillFeedback();
+    void syncHabits();
+    void flushMeasurementQueue();
+  });
+  window.addEventListener('attempt-journal-changed', () => {
+    void mountDailyPlan('home');
+    void mountDailyPlan('drill');
+    void mountDailyPlan('stats');
+  });
 }
 
 async function ensureGuestSessionsMigrated(): Promise<void> {
@@ -484,10 +724,11 @@ async function ensureGuestSessionsMigrated(): Promise<void> {
   }
 }
 
-function cancelUnsavedPractice(): void {
+function cancelUnsavedPractice(previousOwner?: string | null): void {
   cancelSession();
   cancelNotationSession();
   cancelColorMemorizationSession();
+  clearAllFeedbackDrafts(previousOwner);
   tracingRenderer = null;
   if (timerInterval) {
     clearInterval(timerInterval);
@@ -498,13 +739,18 @@ function cancelUnsavedPractice(): void {
 
 async function handleIdentityChange(detail: IdentityChangeDetail): Promise<void> {
   writeActiveAccountId(detail.uid);
+  clearShareReferral(undefined, window.location.search);
+  closeResultCard();
   clearAccountDependentView();
+  resetWeeklyPracticeMarkup();
+  resetHomePractice();
   statsPageSessions = [];
   statsPageNotationSessions = [];
 
   // Leaving an account must not leave an unsaved drill that the next person could save.
   if (detail.previousUid) {
-    cancelUnsavedPractice();
+    rotateMeasurementGuestKey();
+    cancelUnsavedPractice(detail.previousUid);
     const practiceScreens = ['setup-screen', 'session-screen', 'rating-screen', 'notation-screen', 'notation-results-screen', 'tracing-screen', 'smart-cube-screen', 'settings-screen'];
     const visible = document.querySelector('.screen:not(.hidden)')?.id;
     if (visible && practiceScreens.includes(visible)) {
@@ -518,7 +764,13 @@ async function handleIdentityChange(detail: IdentityChangeDetail): Promise<void>
 
   const route = router.getCurrentRoute();
   if (route === '/' || route === '/stats' || route === '/tutorials' || route === '/settings') {
-    router.navigate(route, true);
+    router.navigate(window.location.pathname + window.location.search + window.location.hash, true);
+  }
+  if (route === '/drill') {
+    renderDrillView(window.location.search);
+    if (drillView(window.location.search) === 'daily') void mountDailyDrill();
+    else void mountDailyPlan('drill');
+    mountAttemptJournal(() => syncAttemptJournal());
   }
 }
 
@@ -533,9 +785,7 @@ function setupHomeDashboardListeners(): void {
       target.id === 'start-training-btn' ||
       target.closest('#start-training-btn') ||
       target.id === 'home-start-cta' ||
-      target.closest('#home-start-cta') ||
-      target.id === 'stats-empty-cta' ||
-      target.closest('#stats-empty-cta')
+      target.closest('#home-start-cta')
     ) {
       e.preventDefault();
       void handleHomeStartCta();
@@ -602,8 +852,25 @@ function setupHomeDashboardListeners(): void {
 /**
  * Load and render home dashboard
  */
+function browserStorageBlocked(): boolean {
+  try {
+    localStorage.getItem('bld_storage_probe');
+    sessionStorage.getItem('bld_storage_probe');
+    return false;
+  } catch {
+    return true;
+  }
+}
+
+function revealHomeCourseFallback(): void {
+  document.documentElement.classList.remove('home-boot');
+  const home = document.getElementById('home-dashboard-screen');
+  if (home && !home.dataset.mode) home.dataset.mode = 'new';
+}
+
 async function loadAndRenderHomeDashboard(): Promise<void> {
   console.log('loadAndRenderHomeDashboard called - reloading dashboard data');
+  if (browserStorageBlocked()) revealHomeCourseFallback();
   // Track dashboard view
   trackEvent('dashboard_view', {
     view_type: 'home_dashboard'
@@ -620,26 +887,29 @@ async function loadAndRenderHomeDashboard(): Promise<void> {
     // Load sessions (from API if authenticated, from localStorage if not)
     const sessions = await getAllSessions();
     const notationSessions = await getAllNotationSessions();
+    const activities = await getAllPracticeActivities();
     if (getIdentityVersion() !== version) return;
     if (isAuthenticated) await syncAccountCourseProgress();
     if (getIdentityVersion() !== version) return;
     console.log('Loaded sessions:', sessions.length, 'notation sessions:', notationSessions.length);
     
-    // Load population stats (available for all users - public endpoint)
-    let populationStats = null;
-    try {
-      populationStats = await getPopulationStats();
-    } catch (error) {
-      console.error('Error loading population stats:', error);
-      // Continue without population stats
-    }
-    
+    // Social proof is optional and must not delay the personalized home card.
+    void getPopulationStats()
+      .then(stats => renderSocialProof(stats))
+      .catch(error => console.error('Error loading population stats:', error));
+
     // Render home dashboard
-    renderHomeDashboard(sessions, notationSessions, populationStats);
+    renderHomeDashboard(sessions, notationSessions, { activities });
     updateHomeStartCta(sessions.length, notationSessions.length, sessions, notationSessions);
     renderCourseMap();
-    renderSocialProof(populationStats);
-    renderGuestProgressOffer();
+    try { renderGuestProgressOffer(); } catch { /* guest offer is optional when storage is blocked */ }
+    try { mountAttemptJournal(() => syncAttemptJournal()); } catch { /* journal is optional on the home card */ }
+    await mountDailyPlan('home').catch(() => {
+      document.getElementById('home-dashboard-screen')?.setAttribute('data-mode', 'new');
+    });
+    await mountWeeklyPractice('home').catch(() => undefined);
+    await refreshRegistrationInvitations().catch(() => undefined);
+    await refreshBackupStatus().catch(() => undefined);
     
     // Skip if the user already left home
     if (router.getCurrentRoute() === '/') {
@@ -648,10 +918,14 @@ async function loadAndRenderHomeDashboard(): Promise<void> {
   } catch (error) {
     console.error('Error loading dashboard:', error);
     // Show dashboard with empty data
-    renderHomeDashboard([], [], null);
-    updateHomeStartCta(0, 0);
-    renderCourseMap();
+    renderHomeDashboard([], []);
+    try { updateHomeStartCta(0, 0); } catch { /* storage can be blocked */ }
+    try { renderCourseMap(); } catch { /* keep the static course links */ }
     renderSocialProof(null);
+    await mountDailyPlan('home').catch(() => {
+      document.getElementById('home-dashboard-screen')?.setAttribute('data-mode', 'new');
+    });
+    await mountWeeklyPractice('home').catch(() => undefined);
     if (router.getCurrentRoute() === '/') {
       showScreen('home-dashboard-screen');
     }
@@ -674,6 +948,7 @@ async function loadAndRenderStatsPage(): Promise<void> {
     
     // Load sessions (from API if authenticated, from localStorage if not)
     showScreen('stats-screen');
+    document.getElementById('daily-plan-stats')?.replaceChildren();
     document.getElementById('stats-loading')?.classList.remove('hidden');
     document.getElementById('stats-empty-state')?.classList.add('hidden');
     document.getElementById('stats-body')?.classList.add('hidden');
@@ -695,10 +970,26 @@ async function loadAndRenderStatsPage(): Promise<void> {
     statsPageNotationSessions = notationSessions;
     updateHomeStartCta(sessions.length, notationSessions.length);
 
-    renderStatsPage(sessions, notationSessions, loadState);
+    const owner = currentOwner();
+    if (owner) await syncTracingResults().catch(() => false);
+    if (getIdentityVersion() !== version) return;
+    const activities = await getAllPracticeActivities().catch(() => []);
+    const pending = pendingAccountSessions(owner);
+    const lessonOnly = sessions.length === 0
+      && notationSessions.length === 0
+      && readTracingResults(owner).filter(result => !result.isCorrection).length === 0
+      && (readActiveCourseProgress().completedLessons.length > 0
+        || activities.some(activity => activity.kind === 'lesson'));
+    renderStatsPage(sessions, notationSessions, loadState, readTracingResults(owner), {
+      lessonOnly,
+      pendingCount: pending.length
+    });
+    mountAttemptJournal(() => syncAttemptJournal());
+    await mountDailyPlan('stats');
+    await mountWeeklyPractice('stats');
     await applyStatsTimeRange('30');
     if (loadState.sessionsOk && loadState.notationOk) {
-      updateStatsRegistrationPrompt(sessions.length, notationSessions.length);
+      await refreshRegistrationInvitations();
     }
     
     // Ensure auth UI is refreshed after screen is shown and DOM is ready
@@ -711,7 +1002,15 @@ async function loadAndRenderStatsPage(): Promise<void> {
     showScreen('stats-screen');
     statsPageSessions = [];
     statsPageNotationSessions = [];
-    renderStatsPage([], [], { sessionsOk: false, notationOk: false });
+    const owner = currentOwner();
+    const sessions = await getAllSessions().catch(() => []);
+    const notationSessions = await getAllNotationSessions().catch(() => []);
+    statsPageSessions = sessions;
+    statsPageNotationSessions = notationSessions;
+    renderStatsPage(sessions, notationSessions, {
+      sessionsOk: sessions.length > 0,
+      notationOk: notationSessions.length > 0
+    }, readTracingResults(owner), { pendingCount: pendingAccountSessions(owner).length });
     await applyStatsTimeRange('30');
     setTimeout(() => {
       refreshAuthUI();
@@ -738,7 +1037,11 @@ async function loadAndRenderPlayground(): Promise<void> {
 function setupRoutes(): void {
   // Home route
   router.register('/', async () => {
+    applyHomeVariantQuery(window.location.search);
+    stopSmartCubeDrill();
     clearActiveLesson();
+    markFiveStickerIntro(false);
+    setFiveStickerIntroChrome(false);
     // Always reload data when navigating to dashboard to ensure fresh data
     // This is especially important when coming back from static pages
     await loadAndRenderHomeDashboard();
@@ -757,7 +1060,39 @@ function setupRoutes(): void {
     renderSetupScreen(configs);
     showScreen('setup-screen');
     selectDrillFromUrl();
-    await updateFirstDrillHint();
+    renderDrillCatalog();
+    renderDrillView(window.location.search);
+    mountAttemptJournal(() => syncAttemptJournal());
+    const view = drillView(window.location.search);
+    const requested = new URLSearchParams(window.location.search).get('drill') as DrillType | null;
+    const landingStart = consumeLandingPracticeStart();
+    if (!shouldKeepFiveStickerIntro({
+      startingRecommendedPractice,
+      introActive: fiveStickerIntroActive(),
+      landingStart
+    })) {
+      markFiveStickerIntro(false);
+      setFiveStickerIntroChrome(false);
+    }
+    if (view === 'setup' && requested && isSmartCubeDrill(requested)) {
+      handleStartSmartCubeDrill(requested, drillCountFromSearch(window.location.search, requested));
+      return;
+    }
+    stopSmartCubeDrill();
+    if (view === 'catalog') {
+      void updateFirstDrillHint();
+      await mountDailyPlan('drill');
+    } else if (view === 'daily') {
+      await mountDailyDrill();
+    } else if (view === 'plan') {
+      await mountDailyPlan('drill');
+    } else if (view === 'review') {
+      await renderDrillReviewPanel();
+    }
+    if (landingStart) {
+      if (landingStart === FIVE_STICKER_HREF) markFiveStickerIntro(true);
+      void startRecommendedPractice(landingStart);
+    }
   });
 
   // Playground route
@@ -783,20 +1118,26 @@ function setupRoutes(): void {
     if (!isAuthenticated) {
       signedOut?.classList.remove('hidden');
       signedIn?.classList.add('hidden');
+      void mountDailyPlan('home');
+      bindHomeVariantSwitch();
       showScreen('settings-screen');
       return;
     }
     signedOut?.classList.add('hidden');
     signedIn?.classList.remove('hidden');
     renderSettingsProfile();
+    void renderSettingsMailPreferences();
+    void mountDailyPlan('home');
+    bindHomeVariantSwitch();
     showScreen('settings-screen');
   });
 }
 
 function updateActiveNav(path: string): void {
-  document.querySelectorAll<HTMLAnchorElement>('a.nav-link[data-route]').forEach(link => {
-    const route = link.getAttribute('data-route');
-    const isActive = route === path;
+  const active = path === '/drill' && ['daily', 'plan'].includes(drillView(window.location.search)) ? DAILY_DRILL_HREF : path;
+  document.querySelectorAll<HTMLAnchorElement>('a.nav-link').forEach(link => {
+    const route = link.getAttribute('data-route') ?? link.getAttribute('href');
+    const isActive = route === active;
     if (isActive) {
       link.setAttribute('aria-current', 'page');
     } else {
@@ -811,31 +1152,28 @@ function updateHomeStartCta(
   _sessions: unknown[] = [],
   _notationSessions: unknown[] = []
 ): void {
+  let progress = { started: false, completedLessons: [] as number[], lastVisitedLesson: null as number | null, lastVisitedAt: null as string | null };
+  try { progress = readActiveCourseProgress(); } catch { /* blocked storage still gets the course CTA */ }
   homeStartCta = getHomeStartCta(
     sessionCount,
     notationSessionCount,
-    readActiveCourseProgress(),
+    progress,
     getAuthState().isAuthenticated
   );
   const label = document.getElementById('home-start-cta-label');
   if (label) label.textContent = homeStartCta.label;
 
-  const drillsLink = document.getElementById('home-drills-link');
-  if (drillsLink) {
-    drillsLink.classList.toggle('hidden', homeStartCta.kind === 'drills');
-    if (homeStartCta.kind === 'learn') drillsLink.textContent = BLIND_SOLVER_DRILLS_LABEL;
-    else if (homeStartCta.kind === 'find-lesson') drillsLink.textContent = CHOOSE_DRILL_LABEL;
-    else drillsLink.textContent = GO_TO_DRILLS_LABEL;
-  }
+  const drillsLink = document.getElementById('home-explore-drills');
+  if (drillsLink) drillsLink.textContent = 'Explore drills';
 
-  const statsCta = document.getElementById('stats-empty-cta');
-  if (statsCta) statsCta.textContent = homeStartCta.kind === 'drills' ? homeStartCta.label : homeStartCta.label;
+
 }
 
 function renderCourseMap(): void {
   const list = document.getElementById('course-map-list');
   if (!list) return;
-  const progress = readActiveCourseProgress();
+  let progress = { started: false, completedLessons: [] as number[], lastVisitedLesson: null as number | null, lastVisitedAt: null as string | null };
+  try { progress = readActiveCourseProgress(); } catch { /* keep the crawlable fallback links if storage is blocked */ }
   const completed = new Set(progress.completedLessons);
   list.replaceChildren();
   for (const lesson of COURSE_LESSONS) {
@@ -877,6 +1215,13 @@ export function renderSocialProof(
 }
 
 async function handleHomeStartCta(): Promise<void> {
+  const home = document.getElementById('home-dashboard-screen');
+  if (home?.dataset.mode === 'new' && home.dataset.variant === 'treatment') {
+    recordDrillSelect(DrillType.EDGE_NOTATION_DRILL);
+    markFiveStickerIntro(true);
+    await startRecommendedPractice(FIVE_STICKER_HREF);
+    return;
+  }
   if ((homeStartCta.kind === 'learn' || homeStartCta.kind === 'continue') && homeStartCta.href) {
     trackCtaClick('home_start_learning', 'hero', homeStartCta.href);
     if (homeStartCta.kind === 'learn') {
@@ -949,7 +1294,12 @@ function renderGuestProgressOffer(): void {
   if (!container) return;
   const uid = getAuthState().user?.uid;
   const guest = readGuestCourseProgress();
-  const decided = uid ? localStorage.getItem(guestProgressOfferKey(uid)) : null;
+  let decided: string | null = null;
+  try {
+    decided = uid ? localStorage.getItem(guestProgressOfferKey(uid)) : null;
+  } catch {
+    decided = null;
+  }
   if (!uid || !hasCourseProgress(guest) || decided) {
     container.classList.add('hidden');
     container.innerHTML = '';
@@ -969,14 +1319,28 @@ function renderGuestProgressOffer(): void {
   `;
 }
 
+let guestImportInFlight = false;
+
 async function importGuestProgress(): Promise<void> {
   const uid = getAuthState().user?.uid;
-  if (!uid) return;
-  const merged = mergeCourseProgress(readActiveCourseProgress(), readGuestCourseProgress());
-  writeActiveCourseProgress(merged);
-  localStorage.setItem(guestProgressOfferKey(uid), 'imported');
-  await syncAccountCourseProgress();
-  await loadAndRenderHomeDashboard();
+  if (!uid || guestImportInFlight) return;
+  guestImportInFlight = true;
+  try {
+    const merged = mergeCourseProgress(readActiveCourseProgress(), readGuestCourseProgress());
+    writeActiveCourseProgress(merged);
+    claimGuestActivities(uid, ['lesson', 'solve']);
+    claimGuestHabits(uid);
+    void syncHabits();
+    void bindConfirmedGuestImport(measurementGuestKey()).then(bound => {
+      if (bound) rotateMeasurementGuestKey();
+    });
+    void syncPracticeActivities();
+    localStorage.setItem(guestProgressOfferKey(uid), 'imported');
+    await syncAccountCourseProgress();
+    await loadAndRenderHomeDashboard();
+  } finally {
+    guestImportInFlight = false;
+  }
 }
 
 function keepGuestProgressSeparate(): void {
@@ -984,6 +1348,21 @@ function keepGuestProgressSeparate(): void {
   if (!uid) return;
   localStorage.setItem(guestProgressOfferKey(uid), 'kept');
   renderGuestProgressOffer();
+}
+
+function learnerLooksReturning(input: ReturnType<typeof readLocalCoachInput>): boolean {
+  return hasCourseProgress(input.progress)
+    || hasCoachHistory({
+      ...input,
+      activities: input.activities.filter(activity => activity.kind !== 'drill' || activity.outcome !== 'discarded')
+    });
+}
+
+function paintFirstDrillHint(returning: boolean): void {
+  const hint = document.getElementById('first-drill-hint');
+  if (!hint) return;
+  const requested = new URLSearchParams(window.location.search).get('drill');
+  hint.classList.toggle('hidden', Boolean(requested) || returning);
 }
 
 async function updateFirstDrillHint(): Promise<void> {
@@ -996,28 +1375,95 @@ async function updateFirstDrillHint(): Promise<void> {
     return;
   }
 
-  const sessions = await getAllSessions();
-  const notationSessions = await getAllNotationSessions();
-  hint.classList.toggle('hidden', sessions.length > 0 || notationSessions.length > 0);
+  try {
+    paintFirstDrillHint(learnerLooksReturning(readLocalCoachInput()));
+  } catch {
+    hint.classList.remove('hidden');
+  }
+
+  const input = await loadCoachInput().catch(() => null);
+  if (input) paintFirstDrillHint(learnerLooksReturning(input));
 }
 
-function updateStatsRegistrationPrompt(sessionCount: number, notationSessionCount: number): void {
-  const container = document.getElementById('stats-registration-prompt-container');
-  if (!container) return;
+function practiceIsOpen(): boolean {
+  const visible = document.querySelector('.screen:not(.hidden)')?.id;
+  return ['session-screen', 'notation-screen', 'tracing-screen', 'smart-cube-screen', 'rating-screen'].includes(visible ?? '');
+}
 
-  if (!getAuthState().isAuthenticated && (sessionCount > 0 || notationSessionCount > 0)) {
-    renderRegistrationPrompt('stats-registration-prompt-container');
+async function registrationEvidence(): Promise<{
+  independentGradedSets: number;
+  learningDays: number;
+  improvedOverBaseline: boolean;
+}> {
+  const owner = getAuthState().user?.uid ?? null;
+  const [activities, sessions, notationSessions] = await Promise.all([
+    getAllPracticeActivities().catch(() => []),
+    getAllSessions().catch(() => []),
+    getAllNotationSessions().catch(() => [])
+  ]);
+  const learningDays = learningDatesFromEvidence({
+    activities,
+    attempts: readAttempts(owner, undefined, { includeAll: true }),
+    skillEvidence: readSkillEvidence(owner),
+    sessions: [...sessions, ...notationSessions]
+  }).length;
+  const history = [...sessions, ...notationSessions].sort((a, b) => Date.parse(a.date) - Date.parse(b.date));
+  const latest = history[history.length - 1];
+  const improvedOverBaseline = Boolean(latest && rankSession(latest, history).kind === 'ranked' && rankSession(latest, history).rank === 1);
+  return collectRegistrationCounts({
+    activities,
+    sessions: [...sessions, ...notationSessions],
+    learningDays,
+    improvedOverBaseline
+  });
+}
+
+async function refreshRegistrationInvitations(): Promise<void> {
+  const containers = [
+    'registration-prompt-container',
+    'stats-registration-prompt-container',
+    'notation-registration-prompt-container'
+  ];
+  const evidence = await registrationEvidence();
+  const show = shouldOfferRegistration({
+    isAuthenticated: getAuthState().isAuthenticated,
+    dismissed: isRegistrationDismissed(),
+    inSet: practiceIsOpen(),
+    ...evidence
+  });
+  const copy = invitationCopy(evidence);
+  containers.forEach(id => {
+    const container = document.getElementById(id);
+    if (!container) return;
+    if (show && (id !== 'notation-registration-prompt-container' || document.getElementById('notation-results-screen') && !document.getElementById('notation-results-screen')?.classList.contains('hidden'))) {
+      renderRegistrationPrompt(id, copy);
+    } else if (id !== 'notation-registration-prompt-container' || !show) {
+      container.classList.add('hidden');
+    }
+  });
+}
+
+async function refreshBackupStatus(): Promise<void> {
+  const status = document.getElementById('backup-status');
+  if (!status) return;
+  if (!getAuthState().isAuthenticated) {
+    status.classList.add('hidden');
+    status.textContent = '';
     return;
   }
-  container.classList.add('hidden');
+  const synced = await syncHabits().catch(() => false);
+  status.classList.remove('hidden');
+  status.textContent = synced ? 'Progress backed up to your account.' : 'Completed on this device.';
 }
 
 /** Lessons link to /drill?drill=<type>&lesson=<n> to open the matching drill */
 function selectDrillFromUrl(): void {
+  if (isBlindfoldSolveActivity(window.location.search)) return;
   const requested = new URLSearchParams(window.location.search).get('drill') as DrillType | null;
   if (!requested || !getDrillConfig(requested)) return;
   (document.getElementById('drill-select') as HTMLSelectElement).value = requested;
   handleDrillChange();
+  recordDrillSetup(requested);
   const lessonNumber = getActiveLessonNumber();
   if (lessonNumber) {
     trackEvent('lesson_drill_start', { lesson: lessonNumber, drill_type: requested });
@@ -1030,18 +1476,8 @@ function selectDrillFromUrl(): void {
 function startDrillFromCard(drillType: DrillType): void {
   const config = getDrillConfig(drillType);
   if (!config) return;
-  
-  // Navigate to drill page
-  router.navigate('/drill');
-  
-  // Pre-select the drill
-  setTimeout(() => {
-    const drillSelect = document.getElementById('drill-select') as HTMLSelectElement;
-    if (drillSelect) {
-      drillSelect.value = drillType;
-      updateDrillDescription(config);
-    }
-  }, 100);
+  recordDrillSelect(drillType);
+  router.navigate(drillHref(drillType));
 }
 
 /**
@@ -1083,6 +1519,8 @@ function handleDrillChange(): void {
       drill_type: drillType,
       drill_name: formatDrillName(config.type)
     });
+    const requested = new URLSearchParams(window.location.search).get('drill');
+    if (requested !== drillType) recordDrillSelect(drillType);
   }
 }
 
@@ -1098,11 +1536,80 @@ function handlePairCountChange(): void {
   const validation = validatePairCount(count, drillType);
   
   if (!validation.valid) {
-    showPairCountWarning(`Invalid ${isSmartCubeDrill(drillType) ? 'letter' : 'pair'} count (must be between 1 and 50)`);
+    showPairCountWarning(`Invalid ${drillType === DrillType.ALGORITHM_DRILL ? 'repetition' : isSmartCubeDrill(drillType) ? 'letter' : 'pair'} count (must be between 1 and 50)`);
   } else if (validation.warning) {
     showPairCountWarning(validation.warning);
   } else {
     clearPairCountWarning();
+  }
+}
+
+async function waitForVisibleScreen(screenId: string): Promise<boolean> {
+  for (let attempt = 0; attempt < 80; attempt++) {
+    const screen = document.getElementById(screenId);
+    if (screen && !screen.classList.contains('hidden')) return true;
+    await new Promise(resolve => window.setTimeout(resolve, 50));
+  }
+  return false;
+}
+
+async function waitForVisibleElement(id: string): Promise<boolean> {
+  for (let attempt = 0; attempt < 80; attempt++) {
+    const node = document.getElementById(id);
+    if (node && !node.classList.contains('hidden') && !node.hidden) return true;
+    await new Promise(resolve => window.setTimeout(resolve, 50));
+  }
+  return false;
+}
+
+async function startRecommendedPractice(href: string): Promise<void> {
+  if (startingRecommendedPractice) return;
+  startingRecommendedPractice = true;
+  try {
+    const start = recommendedPracticeStart(href);
+    switch (start.kind) {
+      case 'review':
+        router.navigate(start.href);
+        await waitForVisibleElement('sticker-review-panel');
+        await startStickerReview(start.review);
+        await waitForVisibleScreen('notation-screen');
+        return;
+      case 'setup':
+        router.navigate(start.href);
+        await waitForVisibleScreen('smart-cube-screen');
+        return;
+      case 'unsupported':
+        router.navigate(DAILY_DRILL_HREF);
+        return;
+      case 'drill': {
+        router.navigate(start.href);
+        const select = document.getElementById('drill-select') as HTMLSelectElement | null;
+        const input = document.getElementById('pair-count') as HTMLInputElement | null;
+        const configuration = document.getElementById('drill-configuration');
+        let ready = false;
+        for (let attempt = 0; attempt < 80; attempt++) {
+          if (select?.value === start.drill && configuration && !configuration.classList.contains('hidden')) {
+            ready = true;
+            break;
+          }
+          await new Promise(resolve => window.setTimeout(resolve, 50));
+        }
+        if (!ready || !select) return;
+        select.value = start.drill;
+        handleDrillChange();
+        if (input && start.drill !== DrillType.EDGE_NOTATION_DRILL && start.drill !== DrillType.CORNER_NOTATION_DRILL) {
+          input.value = String(start.count);
+        }
+        await handleStartSession();
+        return;
+      }
+      default: {
+        const exhaustive: never = start;
+        return exhaustive;
+      }
+    }
+  } finally {
+    startingRecommendedPractice = false;
   }
 }
 
@@ -1160,6 +1667,8 @@ async function handleStartSession(): Promise<void> {
   
   try {
     const session = await createSession(drillType, pairCount);
+    beginJourneyAttempt(drillType, undefined, { selection: 'explicit' });
+    recordJourneyStart();
     currentPairIndex = 0;
     furthestPairIndex = 0;
     currentTimer = 0; // Reset timer when starting new session
@@ -1170,6 +1679,7 @@ async function handleStartSession(): Promise<void> {
       pair_count: pairCount,
       session_id: session.id
     });
+    noteReferredDrillStarted(drillType);
     
     lastStartedDrill = drillType;
     sessionSaved = false;
@@ -1260,6 +1770,14 @@ function handleNextPair(): void {
     // Session complete, show rating screen
     const metric = getQualityMetric(session.drillType);
     renderRatingScreen(metric, session.pairCount, session.drillType);
+    void loadCoachInput().catch(() => null).then(history => {
+      const earlier = (history?.sessions ?? []).filter(row => row.id !== session.id);
+      renderResultsCoach('rating-results-coach', {
+        hasBaseline: earlier.length + (history?.notationSessions.length ?? 0) > 0,
+        pendingSync: getAuthState().isAuthenticated
+      });
+    });
+    recordFirstAction();
     showScreen('rating-screen');
     
     // Set keyboard callbacks for rating screen
@@ -1298,57 +1816,148 @@ async function saveCurrentRatingSession(): Promise<void> {
   await handleSaveSession();
 }
 
+/** Save whichever graded drill is still on the rating screen. */
+function persistRatedSession(): Promise<SessionData | ColorMemorizationSessionData> {
+  return getActiveColorMemorizationSession() ? persistColorMemorizationSession() : persistGradedSession();
+}
+
 function showSaveRecovery(kind: 'session' | 'notation'): void {
   const retryId = kind === 'session' ? 'retry-save-btn' : 'retry-save-notation-btn';
-  let retry = document.getElementById(retryId) as HTMLButtonElement | null;
-  if (!retry) {
-    retry = document.createElement('button');
-    retry.id = retryId;
-    retry.type = 'button';
-    retry.className = 'btn btn-primary';
-    retry.textContent = 'Retry save';
-    const host = kind === 'session'
-      ? document.getElementById('save-btn')?.parentElement
-      : document.getElementById('save-notation-btn')?.parentElement;
-    host?.appendChild(retry);
-    retry.addEventListener('click', () => {
-      retry?.setAttribute('disabled', 'true');
-      if (kind === 'session') void persistGradedSession().then(async session => {
-        const rankMessage = await rankMessageAfterSave(() => getSessionRank(session));
-        showSavedSessionResult(`Session saved. ${rankMessage}`);
-        retry?.remove();
-      }).catch(() => {
-        retry?.removeAttribute('disabled');
-        showNotification('Save still failed. Your result is still on screen.', 'error');
-      });
-      else void handleSaveNotation().finally(() => retry?.removeAttribute('disabled'));
-    });
-  }
+  const statusId = kind === 'session' ? 'rating-save-status' : 'result-save-status';
+  paintSaveStatus(statusId, 'failed');
+  document.getElementById(retryId)?.classList.remove('hidden');
+  if (kind === 'session') document.getElementById('session-result-actions')?.classList.remove('hidden');
   showNotification('Could not save. Your result is still on screen — retry when you are online.', 'error');
 }
 
-function showSavedSessionResult(message: string): void {
+async function retryRatedSave(): Promise<void> {
+  const retry = document.getElementById('retry-save-btn') as HTMLButtonElement | null;
+  retry?.setAttribute('disabled', 'true');
+  try {
+    const session = await persistRatedSession();
+    lastSavedRatedSession = session;
+    const rankMessage = await rankMessageAfterSave(() => getSessionRank(session));
+    showSavedSessionResult(`Session saved. ${rankMessage}`);
+    retry?.classList.add('hidden');
+  } catch {
+    showSaveRecovery('session');
+  } finally {
+    retry?.removeAttribute('disabled');
+  }
+}
+
+let lastSavedRatedSession: SessionData | ColorMemorizationSessionData | null = null;
+
+function paintRatedSummary(session: SessionData | ColorMemorizationSessionData): void {
+  const total = 'pairCount' in session ? session.pairCount : session.pieceCount;
+  const accuracy = session.recallAccuracy ?? 0;
+  const host = paintResultSummary('rating-result-summary', {
+    correctCount: Math.round((accuracy / 100) * total),
+    totalCount: total,
+    accuracy,
+    drillType: session.drillType,
+    pairCount: 'pairCount' in session ? session.pairCount : undefined,
+    pieceCount: 'pieceCount' in session ? session.pieceCount : undefined,
+    averageTimeSeconds: session.averageTime,
+    totalTimeSeconds: session.totalTime
+  });
+  focusResultSummary(host);
+}
+
+async function undoSavedResult(kind: 'session' | 'notation' | 'tracing', resultId: string): Promise<void> {
+  if (!undoWindowOpen(lastResultSavedAt)) {
+    showNotification('Undo is only available for 15 minutes after the save.', 'error');
+    return;
+  }
+  if (!confirm('Undo save? Only this result will be removed.')) return;
+  try {
+    await discardSession(kind, resultId);
+    settlePractice(resultId, 'discarded');
+    if (kind === 'notation') discardReviewSession(resultId);
+    deleteFeedback(currentOwner(), kind, resultId);
+    void syncDrillFeedback();
+    void syncStickerReviews();
+    showNotification('Save undone. This result is no longer in your history.', 'success');
+    router.navigate('/stats');
+  } catch (error) {
+    console.error('Undo failed:', error);
+    showNotification('Could not undo the save. Retry when you are online.', 'error');
+  }
+}
+
+function continueAfterResult(): void {
+  const lessonContinue = document.getElementById('notation-continue-btn') as HTMLAnchorElement | null;
+  if (lastResultOrigin.lesson && lessonContinue?.href) {
+    window.location.href = lessonContinue.href;
+    return;
+  }
+  router.navigate(lastResultOrigin.plan ? continueHref({ fromPlan: true, planHref: '/drill?activity=daily-plan' }) : '/stats');
+}
+
+function offerRatingFeedback(): void {
+  const session = lastSavedRatedSession ?? getActiveSession() ?? getActiveColorMemorizationSession();
+  const host = document.getElementById('rating-drill-feedback');
+  if (!session || !host) return;
+  host.classList.remove('hidden');
+  mountDrillFeedback(host, {
+    sourceKind: sourceKindForDrill(session.drillType),
+    sourceId: session.id,
+    drillType: session.drillType,
+    sessionNotes: session.notes
+  });
+}
+
+function persistMountedFeedback(hostId: string, sourceKind: 'session' | 'notation' | 'tracing', sourceId: string, drillType: DrillType): void {
+  const host = document.getElementById(hostId);
+  if (!host || (!host.hasAttribute('data-drill-feedback') && !host.querySelector('[data-feedback-save]'))) return;
+  const tags = Array.from(host.querySelectorAll<HTMLInputElement>('input[data-feedback-tag]:checked')).map(input => input.value);
+  const note = host.querySelector('textarea')?.value ?? '';
+  if (!tags.length && !note.trim()) return;
+  saveFeedback(currentOwner(), { sourceKind, sourceId, drillType, tags, note });
+  void syncDrillFeedback();
+}
+
+function showSavedSessionResult(_message?: string): void {
   sessionSaved = true;
   document.getElementById('save-btn')?.classList.add('hidden');
   document.getElementById('discard-btn')?.classList.add('hidden');
   document.getElementById('empty-recall-btn')?.classList.add('hidden');
   document.getElementById('session-result-actions')?.classList.remove('hidden');
-  showNotification(message, 'success');
+  document.getElementById('retry-save-btn')?.classList.add('hidden');
+  document.getElementById('undo-save-btn')?.classList.remove('hidden');
+  document.getElementById('rating-note-details')?.classList.remove('hidden');
+  offerRatingFeedback();
+  const productHost = document.getElementById('rating-product-feedback');
+  const rated = lastSavedRatedSession ?? getActiveSession() ?? getActiveColorMemorizationSession();
+  if (rated) paintRatedSummary(rated);
+  paintSaveStatus('rating-save-status', currentSaveStatus(getAuthState().isAuthenticated, false, false));
+  lastResultSavedAt = Date.now();
+  if (productHost && rated) {
+    productHost.classList.remove('hidden');
+    mountResultProductFeedback(productHost, rated.drillType);
+  }
+  const shareHost = document.getElementById('rating-native-share');
+  const cardHost = document.getElementById('rating-result-card');
+  if (shareHost && rated) {
+    shareHost.classList.remove('hidden');
+    const shareCount = 'pairCount' in rated ? rated.pairCount : ('pieceCount' in rated ? rated.pieceCount : undefined);
+    mountResultShare(shareHost, { drill: rated.drillType, count: shareCount }, buildResultCardFromRatedSession(rated));
+  }
+  cardHost?.replaceChildren();
+  cardHost?.classList.add('hidden');
   clearKeyboardCallbacks();
 }
 
 function practiceAgain(): void {
-  const lessonNumber = getActiveLessonNumber();
   const drill = lastStartedDrill;
-  if (drill && lessonNumber) {
-    window.location.href = `/drill?drill=${drill}&lesson=${lessonNumber}`;
+  if (!drill) {
+    router.navigate('/drill');
     return;
   }
-  if (drill) {
-    window.location.href = `/drill?drill=${drill}`;
-    return;
-  }
-  router.navigate('/drill');
+  const select = document.getElementById('drill-select') as HTMLSelectElement | null;
+  if (select) select.value = drill;
+  recordJourneyRetry();
+  void handleStartSession();
 }
 
 async function handleSaveSession(): Promise<void> {
@@ -1357,7 +1966,6 @@ async function handleSaveSession(): Promise<void> {
   if (!session) return;
   
   const recallTextInput = document.getElementById('recall-text-input') as HTMLTextAreaElement;
-  const notesInput = document.getElementById('notes-input') as HTMLTextAreaElement;
   const qualityRadios = document.querySelectorAll('input[name="quality"]:checked');
   
   if (qualityRadios.length === 0) {
@@ -1371,9 +1979,10 @@ async function handleSaveSession(): Promise<void> {
     showNotification('Please enter your recalled pairs, or choose I don\'t remember any', 'error');
     return;
   }
+  recordFirstAnswer();
   
   const quality = parseInt((qualityRadios[0] as HTMLInputElement).value, 10);
-  const notes = notesInput.value.trim();
+  const notes = '';
   
   const metric = getQualityMetric(session.drillType);
   if (!validateQualityRating(quality, metric)) {
@@ -1383,19 +1992,35 @@ async function handleSaveSession(): Promise<void> {
   
   const saveBtn = document.getElementById('save-btn') as HTMLButtonElement | null;
   if (saveBtn) saveBtn.disabled = true;
+  const isFirstGrade = !session.gradedAt;
   const completedSession = gradeSession(userRecall, quality, notes || undefined);
-  trackTrainingSessionComplete(completedSession.drillType, {
-    pair_count: completedSession.pairCount,
-    accuracy: completedSession.recallValidation?.accuracy || 0,
-    quality_rating: quality,
-    total_time: completedSession.totalTime,
-    session_id: completedSession.id
-  }, getAuthState().isAuthenticated);
+  if (isFirstGrade) {
+    trackTrainingSessionComplete(completedSession.drillType, {
+      pair_count: completedSession.pairCount,
+      accuracy: completedSession.recallValidation?.accuracy || 0,
+      quality_rating: quality,
+      total_time: completedSession.totalTime,
+      session_id: completedSession.id,
+      activity_id: completedSession.id
+    }, getAuthState().isAuthenticated);
+    noteReferredDrillCompleted(completedSession.drillType);
+  }
   if (completedSession.recallValidation) {
     renderRecallFeedback(completedSession.recallValidation);
   }
+  lastResultOrigin = {
+    lesson: Boolean(getActiveLessonNumber()),
+    plan: /activity=daily-(plan|drill)/.test(window.location.search)
+  };
+  paintRatedSummary(completedSession);
+  paintSaveStatus('rating-save-status', 'saving');
+  document.getElementById('save-btn')?.classList.add('hidden');
+  document.getElementById('discard-btn')?.classList.add('hidden');
+  document.getElementById('empty-recall-btn')?.classList.add('hidden');
   try {
     await persistGradedSession();
+    lastSavedRatedSession = completedSession;
+    void notePlanActivity({ id: completedSession.id, drillType: completedSession.drillType, kind: 'drill' });
     const rankMessage = await rankMessageAfterSave(() => getSessionRank(completedSession));
     showSavedSessionResult(`Session saved. ${rankMessage}`);
   } catch (error) {
@@ -1408,6 +2033,7 @@ async function handleSaveSession(): Promise<void> {
 function handleDiscardSession(): void {
   if (confirm('Are you sure you want to discard this session?')) {
     cancelSession();
+    clearAllFeedbackDrafts();
     router.navigate('/drill');
     clearKeyboardCallbacks();
   }
@@ -1419,6 +2045,7 @@ function handleCancelSession(): void {
     const drillType = session?.drillType || 'unknown';
     
     cancelSession();
+    recordJourneyCancel();
     
     // Track training session cancellation
     trackEvent('training_session_cancel', {
@@ -1461,6 +2088,7 @@ function handleClearAll(): void {
   if (confirm('Are you sure you want to clear all session data? This cannot be undone.')) {
     if (confirm('Really clear ALL data? This is permanent!')) {
       clearAllSessions();
+      if (!getAuthState().isAuthenticated) clearGuestPractice();
       renderDashboard([], []);
       showNotification('All data cleared', 'success');
     }
@@ -1468,20 +2096,61 @@ function handleClearAll(): void {
 }
 
 // Notation Training Handlers
+async function renderDrillReviewPanel(): Promise<void> {
+  discardTentativeReviews();
+  const events = await loadReviewEvents();
+  const records = reduceReviewEvents(events);
+  const today = localDateString(new Date());
+  const edgeDue = records.filter(record => record.kind === 'edge' && record.nextDueDate && record.nextDueDate <= today);
+  const cornerDue = records.filter(record => record.kind === 'corner' && record.nextDueDate && record.nextDueDate <= today);
+  const upcoming = records.map(record => record.nextDueDate).filter((date): date is string => Boolean(date && date > today)).sort()[0] ?? null;
+  const dueCount = edgeDue.length + cornerDue.length;
+  const status = dueCount
+    ? `${dueCount} sticker${dueCount === 1 ? '' : 's'} due today. Edges and corners keep separate histories.`
+    : 'Mixed practice. Eight oriented stickers, with edges and corners kept separate.';
+  renderStickerReviewPanel(status, upcoming, dueCount === 0);
+}
+
+async function startStickerReview(kind: StickerKind): Promise<void> {
+  markFiveStickerIntro(false);
+  setFiveStickerIntroChrome(false);
+  const drillType = kind === 'edge' ? DrillType.EDGE_NOTATION_DRILL : DrillType.CORNER_NOTATION_DRILL;
+  const catalog = (kind === 'edge' ? await loadEdgePieces() : await loadCornerPieces())
+    .map(piece => reviewStickerFromPiece(kind, piece));
+  const events = await loadReviewEvents();
+  const today = localDateString(new Date());
+  const owner = currentOwner() ?? 'guest';
+  const selected = selectReviewSet({
+    catalog,
+    records: reduceReviewEvents(events).filter(record => record.kind === kind && record.scheme === SCHEME_VERSION),
+    localDate: today,
+    seed: `${owner}|${today}|${kind}|${SCHEME_VERSION}`
+  });
+  const pieces = selected.pieces.map(sticker => ({
+    colors: sticker.colors as EdgePiece['colors'] | CornerPiece['colors'],
+    notation: sticker.letter
+  })) as (EdgePiece | CornerPiece)[];
+  await handleStartNotationSession(drillType, { pieces, persist: true, review: true });
+}
+
 async function handleStartNotationSession(
   drillType: DrillType.EDGE_NOTATION_DRILL | DrillType.CORNER_NOTATION_DRILL,
-  options: { pieces?: (EdgePiece | CornerPiece)[]; persist?: boolean } = {}
+  options: { pieces?: (EdgePiece | CornerPiece)[]; persist?: boolean; review?: boolean } = {}
 ): Promise<void> {
   try {
     lastStartedDrill = drillType;
+    lastSavedNotationSession = null;
     notationLessonFirstAnswer = false;
     if (!options.pieces) lastNotationWasShort = Boolean(notationCountFromUrl());
     const count = options.pieces ? undefined : notationCountFromUrl();
     const session = await createNotationSession(drillType, {
       count,
       pieces: options.pieces,
-      persist: options.persist
+      persist: options.persist,
+      review: options.review
     });
+    beginJourneyAttempt(drillType, undefined, { selection: 'automatic' });
+    recordJourneyStart();
     currentPieceIndex = 0;
     isNotationSubmitting = false;
     clearNotationAdvanceTimeout();
@@ -1492,14 +2161,11 @@ async function handleStartNotationSession(
       session_type: 'notation',
       session_id: session.id
     });
+    noteReferredDrillStarted(drillType);
     
     showScreen('notation-screen');
-    
-    // Ensure screen is visible before rendering
-    // Use requestAnimationFrame to ensure DOM is ready
-    requestAnimationFrame(() => {
-      displayCurrentPiece();
-    });
+    displayCurrentPiece();
+    void paintFiveStickerIntro();
     
     // Set keyboard callbacks
     setKeyboardCallbacks({
@@ -1524,10 +2190,14 @@ async function handleStartTracingSession(drillType: DrillType.CORNER_TRACING_DRI
       drill_type: drillType,
       session_type: 'tracing'
     });
+    noteReferredDrillStarted(drillType);
     
     // Render the tracing screen
+    beginJourneyAttempt(drillType, undefined, { selection: 'automatic' });
+    recordJourneyStart();
     tracingRenderer.renderTracingScreen(drillType);
     showScreen('tracing-screen');
+    focusPracticeField(document.getElementById('tracing-sequence'));
     
     // Set keyboard callbacks
     setKeyboardCallbacks({
@@ -1540,6 +2210,7 @@ async function handleStartTracingSession(drillType: DrillType.CORNER_TRACING_DRI
 }
 
 function handleCancelTracing(): void {
+  recordJourneyCancel();
   // Clear tracing renderer state
   tracingRenderer = null;
   
@@ -1552,14 +2223,15 @@ function handleCancelTracing(): void {
 
 // Smart Cube Handlers
 function handleStartSmartCubeDrill(
-  drillType: DrillType.LETTER_EXECUTION | DrillType.BLIND_SEQUENCE,
+  drillType: DrillType.ALGORITHM_DRILL | DrillType.LETTER_EXECUTION | DrillType.BLIND_SEQUENCE,
   letterCount: number
 ): void {
   if (!validatePairCount(letterCount, drillType).valid) {
-    showNotification('Invalid letter count', 'error');
+    showNotification(drillType === DrillType.ALGORITHM_DRILL ? 'Invalid repetition count' : 'Invalid letter count', 'error');
     return;
   }
   lastStartedDrill = drillType;
+  recordDrillSetup(drillType);
   showScreen('smart-cube-screen');
   startSmartCubeDrill({ drillType, letterCount, onExit: () => router.navigate('/drill') });
 }
@@ -1571,6 +2243,8 @@ async function handleStartColorMemorizationSession(drillType: DrillType.EDGE_MEM
   
   try {
     const session = await createColorMemorizationSession(drillType, pieceCount);
+    beginJourneyAttempt(drillType, undefined, { selection: 'explicit' });
+    recordJourneyStart();
     currentColorMemorizationPieceIndex = 0;
     currentColorMemorizationTimer = 0;
     
@@ -1581,6 +2255,7 @@ async function handleStartColorMemorizationSession(drillType: DrillType.EDGE_MEM
       piece_count: pieceCount,
       session_id: session.id
     });
+    noteReferredDrillStarted(drillType);
     
     lastStartedDrill = drillType;
     sessionSaved = false;
@@ -1691,6 +2366,7 @@ function handleNextColorMemorizationPiece(): void {
     // Session complete, show rating screen
     const metric = getQualityMetric(session.drillType);
     renderColorMemorizationRatingScreen(session, metric);
+    recordFirstAction();
     showScreen('rating-screen');
     
     // Set keyboard callbacks for rating screen
@@ -1743,7 +2419,6 @@ async function handleSaveColorMemorizationSession(): Promise<void> {
   if (!session) return;
   
   const recallTextInput = document.getElementById('recall-text-input') as HTMLTextAreaElement;
-  const notesInput = document.getElementById('notes-input') as HTMLTextAreaElement;
   const qualityRadios = document.querySelectorAll('input[name="quality"]:checked');
   
   if (qualityRadios.length === 0) {
@@ -1757,9 +2432,9 @@ async function handleSaveColorMemorizationSession(): Promise<void> {
     showNotification('Please enter your recalled letters, or choose I don\'t remember any', 'error');
     return;
   }
+  recordFirstAnswer();
   
   const quality = parseInt((qualityRadios[0] as HTMLInputElement).value, 10);
-  const notes = notesInput.value.trim();
   
   const metric = getQualityMetric(session.drillType);
   if (!validateQualityRating(quality, metric)) {
@@ -1767,21 +2442,36 @@ async function handleSaveColorMemorizationSession(): Promise<void> {
     return;
   }
   
-  const completedSession = gradeColorMemorizationSession(userRecall, quality, notes || undefined);
-  trackTrainingSessionComplete(completedSession.drillType, {
-    session_type: 'color_memorization',
-    accuracy: completedSession.recallValidation?.accuracy || 0,
-    quality_rating: quality,
-    total_time: completedSession.totalTime,
-    piece_count: completedSession.pieceCount,
-    session_id: completedSession.id
-  }, getAuthState().isAuthenticated);
+  const isFirstGrade = !session.gradedAt;
+  const completedSession = gradeColorMemorizationSession(userRecall, quality);
+  if (isFirstGrade) {
+    trackTrainingSessionComplete(completedSession.drillType, {
+      session_type: 'color_memorization',
+      accuracy: completedSession.recallValidation?.accuracy || 0,
+      quality_rating: quality,
+      total_time: completedSession.totalTime,
+      piece_count: completedSession.pieceCount,
+      session_id: completedSession.id,
+      activity_id: completedSession.id
+    }, getAuthState().isAuthenticated);
+    noteReferredDrillCompleted(completedSession.drillType);
+  }
   if (completedSession.recallValidation) {
     renderRecallFeedback(completedSession.recallValidation);
   }
+  lastResultOrigin = {
+    lesson: Boolean(getActiveLessonNumber()),
+    plan: /activity=daily-(plan|drill)/.test(window.location.search)
+  };
+  paintRatedSummary(completedSession);
+  paintSaveStatus('rating-save-status', 'saving');
+  document.getElementById('save-btn')?.classList.add('hidden');
+  document.getElementById('discard-btn')?.classList.add('hidden');
+  document.getElementById('empty-recall-btn')?.classList.add('hidden');
   try {
     await persistColorMemorizationSession();
-    const rankMessage = await rankMessageAfterSave(() => getSessionRank(completedSession as any));
+    lastSavedRatedSession = completedSession;
+    const rankMessage = await rankMessageAfterSave(() => getSessionRank(completedSession));
     showSavedSessionResult(`Session saved. ${rankMessage}`);
   } catch (error) {
     console.error('Error saving color memorization session:', error);
@@ -1800,9 +2490,46 @@ function handleDiscardColorMemorizationSession(): void {
 function handleCancelColorMemorizationSession(): void {
   if (confirm('Are you sure you want to cancel this session?')) {
     cancelColorMemorizationSession();
+    recordJourneyCancel();
     router.navigate('/drill');
     clearKeyboardCallbacks();
   }
+}
+
+function setFiveStickerIntroChrome(active: boolean): void {
+  const screen = document.getElementById('notation-screen');
+  screen?.classList.toggle('five-sticker-intro', active);
+  const panel = document.getElementById('notation-five-intro');
+  if (panel) {
+    panel.hidden = !active;
+    panel.classList.toggle('hidden', !active);
+  }
+  const stickerHint = document.getElementById('notation-sticker-hint');
+  if (stickerHint) {
+    stickerHint.hidden = active;
+    stickerHint.classList.toggle('hidden', active);
+  }
+}
+
+async function paintFiveStickerIntro(): Promise<void> {
+  const active = fiveStickerIntroActive();
+  setFiveStickerIntroChrome(active);
+  const hint = document.getElementById('notation-five-hint');
+  if (hint) hint.textContent = SPEFFZ_HINT_RULE;
+  if (!active) return;
+  const edges = await loadEdgePieces();
+  const sample = edges.find(edge => edge.colors[0] === 'white' && edge.colors[1] === 'blue') ?? edges[0];
+  if (!sample) return;
+  const copy = fiveStickerIntroCopy({
+    colors: sample.colors,
+    letter: sample.notation,
+    highlighted: sample.colors[0]
+  });
+  const orientation = document.getElementById('notation-five-orientation');
+  const example = document.getElementById('notation-five-example');
+  if (orientation) orientation.textContent = copy.orientation;
+  if (example) example.textContent = copy.example;
+  if (hint) hint.textContent = copy.hint;
 }
 
 function displayCurrentPiece(): void {
@@ -1811,6 +2538,9 @@ function displayCurrentPiece(): void {
   
   const piece = getCurrentPiece(currentPieceIndex);
   if (!piece) return;
+
+  const hint = document.getElementById('notation-speffz-hint');
+  if (hint instanceof HTMLDetailsElement) hint.open = false;
   
   // Update counter
   const counter = document.getElementById('notation-counter');
@@ -1827,6 +2557,7 @@ function displayCurrentPiece(): void {
   
   isNotationSubmitting = false;
 
+  setFiveStickerIntroChrome(fiveStickerIntroActive());
   const prompt = document.getElementById('notation-prompt');
   const stickerHint = document.getElementById('notation-sticker-hint');
   if (session.drillType === DrillType.EDGE_NOTATION_DRILL) {
@@ -1848,7 +2579,7 @@ function displayCurrentPiece(): void {
   if (input) {
     input.value = '';
     input.readOnly = false;
-    input.focus();
+    focusPracticeField(input);
   }
   
   // Hide feedback
@@ -1940,6 +2671,7 @@ async function handleNotationSubmit(): Promise<void> {
   
   // Record attempt
   recordAttempt(attempt);
+  recordFirstAnswer();
   const lessonNumber = getActiveLessonNumber();
   if (lessonNumber && !notationLessonFirstAnswer) {
     notationLessonFirstAnswer = true;
@@ -1957,7 +2689,7 @@ async function handleNotationSubmit(): Promise<void> {
     if (validation.isCorrect) {
       feedback.innerHTML = `✓ Correct: <strong>${shownAnswer}</strong> (${elapsed.toFixed(2)}s)`;
     } else {
-      feedback.innerHTML = `✗ Incorrect<br>Your answer: <strong>${shownGuess}</strong><br>Correct: <strong>${shownAnswer}</strong> (${elapsed.toFixed(2)}s)`;
+      feedback.innerHTML = `✗ Incorrect. Your answer: <strong>${shownGuess}</strong>. Correct: <strong>${shownAnswer}</strong> (${elapsed.toFixed(2)}s)`;
     }
   }
   
@@ -1966,18 +2698,21 @@ async function handleNotationSubmit(): Promise<void> {
   notationAdvanceTimeout = window.setTimeout(() => {
     notationAdvanceTimeout = null;
     currentPieceIndex++;
-    
-    if (currentPieceIndex < session.totalPieces) {
+    const live = getActiveNotationSession();
+    if (live && currentPieceIndex < live.totalPieces) {
       displayCurrentPiece();
     } else {
-      showNotationResults();
+      void showNotationResults();
     }
   }, 1000);
 }
 
 function notationCountFromUrl(): number | undefined {
-  const count = Number(new URLSearchParams(window.location.search).get('count'));
-  return Number.isInteger(count) && count > 0 && count < 24 ? count : undefined;
+  const drillType = lastStartedDrill === DrillType.CORNER_NOTATION_DRILL
+    ? DrillType.CORNER_NOTATION_DRILL
+    : DrillType.EDGE_NOTATION_DRILL;
+  const count = validatedDrillCount(drillType, new URLSearchParams(window.location.search).get('count'));
+  return count < 24 ? count : undefined;
 }
 
 function missedNotationPieces(session: NotationSessionData, pieces: (EdgePiece | CornerPiece)[]): (EdgePiece | CornerPiece)[] {
@@ -2134,9 +2869,9 @@ function showNotationLessonActions(session: NotationSessionData): void {
   actions.classList.remove('hidden');
 }
 
-function showNotationResults(): void {
-  const session = getActiveNotationSession();
-  if (!session) return;
+async function showNotationResults(): Promise<void> {
+  const activeSession = getActiveNotationSession();
+  if (!activeSession) return;
 
   isNotationSubmitting = false;
   clearNotationAdvanceTimeout();
@@ -2147,81 +2882,172 @@ function showNotationResults(): void {
     timerInterval = null;
   }
   
-  // Calculate metrics before showing results (without saving yet)
-  const totalAttempts = session.attempts.length;
-  if (totalAttempts > 0) {
-    session.accuracy = (session.correctCount / session.totalPieces) * 100;
-    const totalTime = session.attempts.reduce((sum, attempt) => sum + attempt.timeSeconds, 0);
-    session.averageTime = totalTime / totalAttempts;
-  }
+  // Grade before showing results (without saving yet)
+  const isFirstGrade = !activeSession.gradedAt;
+  const session = gradeNotationSession();
 
   lastNotationMistakes = missedNotationPieces(session, getActivePieces());
   lastNotationWasShort = Boolean(notationCountFromUrl()) || lastNotationWasShort;
   
   renderNotationResults(session);
-  trackTrainingSessionComplete(session.drillType, {
-    session_type: 'notation',
-    accuracy: session.accuracy || 0,
-    total_pieces: session.totalPieces,
-    correct_count: session.correctCount,
-    session_id: session.id
-  }, getAuthState().isAuthenticated);
+  const preview = [
+    ...(await loadReviewEvents()),
+    ...readReviewEvents(currentOwner()).filter(event => event.tentative).map(event => ({ ...event, tentative: false }))
+  ];
+  const records = reduceReviewEvents(preview);
+  const today = localDateString(new Date());
+  const upcoming = records.map(record => record.nextDueDate).filter((date): date is string => Boolean(date && date >= today)).sort()[0] ?? null;
+  renderReviewOutcome({
+    correctCount: session.correctCount,
+    totalPieces: session.totalPieces,
+    nextDueDate: upcoming,
+    missedLetters: session.attempts.filter(attempt => !attempt.isCorrect).map(attempt => attempt.correctAnswer)
+  });
+  if (isFirstGrade) {
+    trackTrainingSessionComplete(session.drillType, {
+      session_type: 'notation',
+      accuracy: session.accuracy || 0,
+      total_pieces: session.totalPieces,
+      correct_count: session.correctCount,
+      session_id: session.id,
+      activity_id: session.id,
+      ...(session.isCorrection ? { is_correction: true } : {})
+    }, getAuthState().isAuthenticated);
+    if (!session.isCorrection) noteReferredDrillCompleted(session.drillType);
+  }
   document.getElementById('notation-registration-prompt-container')?.classList.add('hidden');
   document.getElementById('notation-recommendation')?.classList.add('hidden');
   document.getElementById('notation-review-panel')?.classList.add('hidden');
-  showScreen('notation-results-screen');
+  const history = await loadCoachInput().catch(() => null);
+  const earlierNotation = (history?.notationSessions ?? []).filter(row => row.id !== session.id);
+  const earlierSessions = history?.sessions ?? [];
+  renderResultsCoach('results-coach', {
+    hasBaseline: earlierNotation.length + earlierSessions.length > 0,
+    nextDueDate: upcoming,
+    pendingSync: getAuthState().isAuthenticated
+  });
 
-  const saveBtn = document.getElementById('save-notation-btn');
-  const discardBtn = document.getElementById('discard-notation-btn');
   const milestone = document.getElementById('notation-short-milestone');
   const unsaved = !notationSessionPersists();
+  lastSavedNotationSession = null;
   milestone?.classList.toggle('hidden', !(lastNotationWasShort && session.totalPieces === 5));
+  lastResultOrigin = {
+    lesson: Boolean(getActiveLessonNumber()),
+    plan: /activity=daily-(plan|drill)/.test(window.location.search)
+  };
+  const summary = paintResultSummary('notation-result-summary', {
+    correctCount: session.correctCount,
+    totalCount: session.totalPieces,
+    accuracy: session.accuracy,
+    missedLetters: session.attempts.filter(attempt => !attempt.isCorrect).map(attempt => attempt.correctAnswer),
+    drillType: session.drillType,
+    totalPieces: session.totalPieces,
+    averageTimeSeconds: session.averageTime,
+    totalTimeSeconds: session.totalTime,
+    isCorrection: session.isCorrection,
+    isReview: session.isReview,
+    nextDueDate: upcoming
+  });
+  focusResultSummary(summary);
+  const feedbackHost = document.getElementById('notation-drill-feedback');
+  if (feedbackHost) {
+    if (unsaved) {
+      feedbackHost.replaceChildren();
+    } else {
+      mountDrillFeedback(feedbackHost, {
+        sourceKind: 'notation',
+        sourceId: session.id,
+        drillType: session.drillType,
+        sessionNotes: session.notes
+      });
+    }
+  }
+  mountResultProductFeedback(document.getElementById('notation-product-feedback'), session.drillType);
+  mountResultShare(document.getElementById('notation-native-share'), {
+    drill: session.drillType,
+    count: session.totalPieces
+  }, buildResultCardFromNotation(session));
+  document.getElementById('notation-result-card')?.replaceChildren();
+  document.getElementById('undo-result-btn')?.classList.add('hidden');
+  const lesson = Boolean(getActiveLessonNumber());
+  document.getElementById('result-continue-btn')?.classList.toggle('hidden', lesson);
   if (unsaved) {
-    saveBtn?.classList.add('hidden');
-    discardBtn?.classList.add('hidden');
+    paintSaveStatus('result-save-status', 'saved-device');
+    document.getElementById('result-save-status')!.textContent = 'Practice only. This retry is not saved.';
     showNotationLessonActions(session);
-    if (!getActiveLessonNumber()) {
+    if (!lesson) {
       document.getElementById('notation-lesson-actions')?.classList.add('hidden');
-      discardBtn?.classList.remove('hidden');
     }
   } else {
-    saveBtn?.classList.remove('hidden');
-    discardBtn?.classList.remove('hidden');
     document.getElementById('notation-lesson-actions')?.classList.add('hidden');
     document.getElementById('notation-recommendation')?.classList.add('hidden');
     document.getElementById('notation-review-panel')?.classList.add('hidden');
+    await persistNotationOnce();
   }
+
+  markFiveStickerIntro(false);
+  setFiveStickerIntroChrome(false);
+  showScreen('notation-results-screen');
+  focusResultSummary(document.getElementById('notation-result-summary') ?? summary);
   
   // Clear keyboard callbacks
   clearKeyboardCallbacks();
 }
 
-async function handleSaveNotation(): Promise<void> {
-  const notesInput = document.getElementById('notation-notes-input') as HTMLTextAreaElement;
-  const notes = notesInput?.value.trim() || undefined;
-  
+let notationSaveInFlight = false;
+
+async function persistNotationOnce(): Promise<void> {
+  if (notationSaveInFlight) return;
+  notationSaveInFlight = true;
+  paintSaveStatus('result-save-status', 'saving');
+  document.getElementById('retry-save-notation-btn')?.classList.add('hidden');
   try {
-    const completedSession = await finalizeNotationSession(notes);
-
-    const lessonNumber = getActiveLessonNumber();
-    if (lessonNumber) {
-      showNotification('Notation training saved.', 'success');
-      document.getElementById('save-notation-btn')?.classList.add('hidden');
-      document.getElementById('discard-notation-btn')?.classList.add('hidden');
-      showNotationLessonActions(completedSession);
-      if (!getAuthState().isAuthenticated) renderRegistrationPrompt('notation-registration-prompt-container');
-      return;
+    const completedSession = getActiveNotationSession()
+      ? await persistNotationSession()
+      : lastSavedNotationSession;
+    if (!completedSession) throw new Error('No graded notation session to save');
+    lastSavedNotationSession = completedSession;
+    lastResultSavedAt = Date.now();
+    void notePlanActivity({
+      id: completedSession.id,
+      drillType: completedSession.drillType,
+      kind: completedSession.isReview ? 'review' : 'drill'
+    });
+    document.getElementById('undo-result-btn')?.classList.toggle('hidden', Boolean(completedSession.isCorrection));
+    persistMountedFeedback('notation-drill-feedback', 'notation', completedSession.id, completedSession.drillType);
+    paintSaveStatus('result-save-status', currentSaveStatus(getAuthState().isAuthenticated, false, false));
+    if (getAuthState().isAuthenticated) {
+      const synced = await syncPracticeActivities().catch(() => false);
+      paintSaveStatus('result-save-status', currentSaveStatus(true, !synced, false));
     }
-
-    const rankMessage = await rankMessageAfterSave(() => getNotationSessionRank(completedSession));
-    showNotification(`Notation training saved successfully! ${rankMessage}`, 'success');
-    
-    // Navigate to dashboard
-    router.navigate('/stats');
+    if (getActiveLessonNumber()) {
+      document.getElementById('result-continue-btn')?.classList.add('hidden');
+      showNotationLessonActions(completedSession);
+    } else {
+      document.getElementById('result-continue-btn')?.classList.remove('hidden');
+    }
+    await refreshRegistrationInvitations();
+    await rankMessageAfterSave(() => getNotationSessionRank(completedSession));
   } catch (error) {
     console.error('Error saving notation session:', error);
+    paintSaveStatus('result-save-status', 'failed');
+    document.getElementById('retry-save-notation-btn')?.classList.remove('hidden');
+    const graded = getActiveNotationSession() ?? lastSavedNotationSession;
+    if (graded) {
+      void notePlanActivity({
+        id: graded.id,
+        drillType: graded.drillType,
+        kind: graded.isReview ? 'review' : 'drill'
+      });
+    }
     showSaveRecovery('notation');
+  } finally {
+    notationSaveInFlight = false;
   }
+}
+
+async function handleSaveNotation(): Promise<void> {
+  await persistNotationOnce();
 }
 
 async function rankMessageAfterSave(rank: () => Promise<RankInfo>): Promise<string> {
@@ -2245,6 +3071,7 @@ function handleDiscardNotation(): void {
     isNotationSubmitting = false;
     clearNotationAdvanceTimeout();
     cancelNotationSession();
+    clearAllFeedbackDrafts();
     router.navigate('/drill');
     clearKeyboardCallbacks();
   }
@@ -2259,6 +3086,9 @@ function handleCancelNotation(): void {
     isNotationSubmitting = false;
     clearNotationAdvanceTimeout();
     cancelNotationSession();
+    recordJourneyCancel();
+    markFiveStickerIntro(false);
+    setFiveStickerIntroChrome(false);
     router.navigate('/drill');
     clearKeyboardCallbacks();
   }
@@ -2348,6 +3178,10 @@ async function handleChartFilterChange(): Promise<void> {
   } catch (error) {
     console.error('Error updating charts with filters:', error);
   }
+}
+
+if (typeof window !== 'undefined') {
+  (window as Window & { __bldAppReady?: boolean }).__bldAppReady = true;
 }
 
 // Initialize app when DOM is ready

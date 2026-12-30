@@ -24,6 +24,8 @@ async def create_notation_session(
     session = notation_session_repository.create_notation_session(
         db, current_user.id, session_data
     )
+    if session.discarded_at is not None:
+        raise HTTPException(status_code=409, detail="This result was discarded")
     return session
 
 
@@ -40,4 +42,19 @@ async def get_user_notation_sessions(
         db, current_user.id, skip=skip, limit=limit, drill_type=drill_type
     )
     return sessions
+
+
+@router.delete("/{session_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_notation_session(
+    session_id: str,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    """Discard one owned notation session by server ID or client ID. Repeating it is safe."""
+    outcome = notation_session_repository.discard_notation_session(db, current_user.id, session_id)
+    if outcome == "forbidden":
+        raise HTTPException(status_code=403, detail="Not authorized to delete this session")
+    if outcome == "missing":
+        raise HTTPException(status_code=404, detail="Session not found")
+
 

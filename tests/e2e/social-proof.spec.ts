@@ -20,8 +20,9 @@ test('hides social proof below the threshold', async ({ page }) => {
   });
   await page.goto('/');
   await expect(page.locator('#course-map-list li')).toHaveCount(10);
-  await expect(page.locator('#social-proof')).toBeHidden();
-  await expect(page.locator('#outcome-preview a')).toHaveAttribute('href', '/guides/first-blind-solve.html');
+  await expect(page.locator('#social-proof')).toHaveCount(0);
+  await expect(page.locator('#outcome-preview')).toHaveCount(0);
+  await expect(page.locator('#home-card')).toBeVisible();
 });
 
 test('shows the real completed-session count above the threshold', async ({ page }) => {
@@ -29,8 +30,9 @@ test('shows the real completed-session count above the threshold', async ({ page
     await route.fulfill({ json: population(128) });
   });
   await page.goto('/');
-  await expect(page.locator('#social-proof')).toBeVisible();
-  await expect(page.locator('#social-proof-count')).toHaveText('128');
+  await expect(page.locator('#home-card')).toBeVisible();
+  await expect(page.locator('#social-proof')).toHaveCount(0);
+  await expect(page.locator('#home-marketing')).toHaveCount(0);
 });
 
 test('hides social proof when the API is unavailable', async ({ page }) => {
@@ -38,5 +40,7 @@ test('hides social proof when the API is unavailable', async ({ page }) => {
     await route.fulfill({ status: 503, json: { detail: 'unavailable' } });
   });
   await page.goto('/');
-  await expect(page.locator('#social-proof')).toBeHidden();
+  await expect(page.locator('#home-card')).toBeVisible();
+  await expect(page.locator('#home-start-cta')).toBeVisible();
+  await expect(page.locator('#social-proof')).toHaveCount(0);
 });

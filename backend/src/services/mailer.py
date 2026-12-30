@@ -2,6 +2,7 @@
 
 import json
 import logging
+import os
 import urllib.error
 import urllib.request
 from typing import Protocol
@@ -20,6 +21,17 @@ class Mailer(Protocol):
         """Email the Speffz sheet link and 7-day plan."""
         ...
 
+    def send_sequence(
+        self,
+        email: str,
+        subject: str,
+        html: str,
+        headers: dict[str, str],
+        idempotency_key: str,
+    ) -> bool:
+        """Send one optional sequence message."""
+        ...
+
 
 class NoOpMailer:
     """Default when no provider env var is set. Does not claim mail was sent."""
@@ -27,6 +39,53 @@ class NoOpMailer:
     def send_lead_welcome(self, email: str, unsubscribe_url: str) -> bool:
         logger.info("Mailer not configured; skipping welcome email")
         return False
+
+    def send_sequence(
+        self,
+        email: str,
+        subject: str,
+        html: str,
+        headers: dict[str, str],
+        idempotency_key: str,
+    ) -> bool:
+        logger.info("Mailer not configured; skipping sequence email")
+        return False
+
+
+class FakeMailer:
+    """In-memory provider for tests and dry-run inspection. Never contacts a network."""
+
+    def __init__(self, fail_mode: str | None = None) -> None:
+        self.fail_mode = fail_mode
+        self.sent: list[dict] = []
+        self.lead_welcomes: list[str] = []
+
+    def send_lead_welcome(self, email: str, unsubscribe_url: str) -> bool:
+        self.lead_welcomes.append(email)
+        return True
+
+    def send_sequence(
+        self,
+        email: str,
+        subject: str,
+        html: str,
+        headers: dict[str, str],
+        idempotency_key: str,
+    ) -> bool:
+        if self.fail_mode == "timeout":
+            raise TimeoutError("provider timeout")
+        if self.fail_mode == "reject":
+            return False
+        self.sent.append(
+            {
+                "email": email,
+                "subject": subject,
+                "html": html,
+                "headers": headers,
+                "idempotency_key": idempotency_key,
+            }
+        )
+        return True
 
 
 class ResendMailer:
@@ -49,6 +108,24 @@ class ResendMailer:
             {"Authorization": f"Bearer {self.api_key}"},
         )
 
+    def send_sequence(
+        self,
+        email: str,
+        subject: str,
+        html: str,
+        headers: dict[str, str],
+        idempotency_key: str,
+    ) -> bool:
+        body = {
+            "from": self.from_address,
+            "to": [email],
+            "subject": subject,
+            "html": html,
+            "headers": headers,
+        }
+        extra = {"Authorization": f"Bearer {self.api_key}", "Idempotency-Key": idempotency_key}
+        return _post_json("https://api.resend.com/emails", body, extra)
+
 
 class BrevoMailer:
     """Brevo (Sendinblue) HTTP API adapter."""
@@ -69,6 +146,27 @@ class BrevoMailer:
             "https://api.brevo.com/v3/smtp/email",
             body,
             {"api-key": self.api_key},
+        )
+
+    def send_sequence(
+        self,
+        email: str,
+        subject: str,
+        html: str,
+        headers: dict[str, str],
+        idempotency_key: str,
+    ) -> bool:
+        body = {
+            "sender": {"email": self.from_address, "name": self.from_name},
+            "to": [{"email": email}],
+            "subject": subject,
+            "htmlContent": html,
+            "headers": headers,
+        }
+        return _post_json(
+            "https://api.brevo.com/v3/smtp/email",
+            body,
+            {"api-key": self.api_key, "Idempotency-Key": idempotency_key},
         )
 
 
@@ -146,3 +244,15 @@ def get_mailer() -> Mailer:
     if settings.BREVO_API_KEY:
         return BrevoMailer(settings.BREVO_API_KEY, from_address)
     return NoOpMailer()
+
+
+def sequence_enabled() -> bool:
+    """Sequence delivery stays off unless MAIL_SEQUENCE_ENABLED is explicitly true."""
+    raw = os.environ.get("MAIL_SEQUENCE_ENABLED")
+    if raw is not None:
+        return raw.strip().lower() in {"1", "true", "yes", "on"}
+    try:
+        from ..core.config import settings
+    except Exception:
+        return False
+    return bool(getattr(settings, "MAIL_SEQUENCE_ENABLED", False))

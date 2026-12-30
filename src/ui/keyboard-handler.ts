@@ -25,13 +25,20 @@ export function clearKeyboardCallbacks(): void {
   currentCallbacks = {};
 }
 
+function isNativeKeyboardTarget(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false;
+  if (target.isContentEditable) return true;
+  const tag = target.tagName;
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return true;
+  return Boolean(target.closest('button, a[href], summary, [role="button"], [role="link"]'));
+}
+
 function handleKeyPress(event: KeyboardEvent): void {
-  // Don't trigger shortcuts if user is typing in an input
-  const target = event.target as HTMLElement;
-  if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT') {
-    return;
-  }
-  
+  // Modal dialogs own Escape so a blurred trigger cannot trap the overlay.
+  if (event.key === 'Escape' && document.querySelector('dialog[open]')) return;
+  // Keep native typing and control activation. Shortcuts apply when focus is elsewhere.
+  if (isNativeKeyboardTarget(event.target)) return;
+
   switch (event.key) {
     case ' ':
       event.preventDefault();
@@ -39,21 +46,21 @@ function handleKeyPress(event: KeyboardEvent): void {
         currentCallbacks.space();
       }
       break;
-      
+
     case 'Enter':
       event.preventDefault();
       if (currentCallbacks.enter) {
         currentCallbacks.enter();
       }
       break;
-      
+
     case 'Escape':
       event.preventDefault();
       if (currentCallbacks.escape) {
         currentCallbacks.escape();
       }
       break;
-      
+
     case '1':
     case '2':
     case '3':
@@ -64,14 +71,14 @@ function handleKeyPress(event: KeyboardEvent): void {
         currentCallbacks.numbers(num);
       }
       break;
-      
+
     case 'ArrowLeft':
       event.preventDefault();
       if (currentCallbacks.arrowLeft) {
         currentCallbacks.arrowLeft();
       }
       break;
-      
+
     case 'ArrowRight':
       event.preventDefault();
       if (currentCallbacks.arrowRight) {
@@ -84,5 +91,3 @@ function handleKeyPress(event: KeyboardEvent): void {
 export function removeKeyboardHandler(): void {
   document.removeEventListener('keydown', handleKeyPress);
 }
-
-

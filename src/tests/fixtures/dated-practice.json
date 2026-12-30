@@ -1,0 +1,55 @@
+{
+  "description": "Practice with a recorded date, mixed with older sessions that only have an instant. Used by retention-activity.test.ts and test_retention_activity.py.",
+  "cases": [
+    {
+      "name": "a recorded date ahead of the zone travelled to still counts today",
+      "timeZone": "America/Los_Angeles",
+      "now": "2026-06-10T01:00:00Z",
+      "recorded": [{ "localDate": "2026-06-10", "occurredAt": "2026-06-09T16:00:00Z" }],
+      "sessions": [],
+      "expected": { "currentStreak": 1, "bestStreak": 1, "daysSinceLastSession": 0, "lastSession": "2026-06-09T16:00:00Z" }
+    },
+    {
+      "name": "late evenings keep the date they had at home",
+      "timeZone": "UTC",
+      "now": "2026-06-10T12:00:00Z",
+      "recorded": [
+        { "localDate": "2026-06-08", "occurredAt": "2026-06-09T03:30:00Z" },
+        { "localDate": "2026-06-09", "occurredAt": "2026-06-10T03:30:00Z" }
+      ],
+      "sessions": [],
+      "expected": { "currentStreak": 2, "bestStreak": 2, "daysSinceLastSession": 1, "lastSession": "2026-06-10T03:30:00Z" }
+    },
+    {
+      "name": "older sessions extend the recorded dates",
+      "timeZone": "UTC",
+      "now": "2026-06-10T12:00:00Z",
+      "recorded": [
+        { "localDate": "2026-06-08", "occurredAt": "2026-06-08T12:00:00Z" },
+        { "localDate": "2026-06-08", "occurredAt": "2026-06-08T13:00:00Z" },
+        { "localDate": "2026-06-09", "occurredAt": "2026-06-09T12:00:00Z" }
+      ],
+      "sessions": ["2026-06-07T12:00:00Z", "2026-06-08T09:00:00Z"],
+      "expected": { "currentStreak": 3, "bestStreak": 3, "daysSinceLastSession": 1, "lastSession": "2026-06-09T12:00:00Z" }
+    },
+    {
+      "name": "recorded dates end after a missed date",
+      "timeZone": "Europe/Berlin",
+      "now": "2026-10-28T12:00:00Z",
+      "recorded": [
+        { "localDate": "2026-10-24", "occurredAt": "2026-10-24T12:00:00Z" },
+        { "localDate": "2026-10-25", "occurredAt": "2026-10-25T12:00:00Z" }
+      ],
+      "sessions": [],
+      "expected": { "currentStreak": 0, "bestStreak": 2, "daysSinceLastSession": 3, "lastSession": "2026-10-25T12:00:00Z" }
+    },
+    {
+      "name": "future practice is ignored",
+      "timeZone": "UTC",
+      "now": "2026-06-10T12:00:00Z",
+      "recorded": [{ "localDate": "2026-06-12", "occurredAt": "2026-06-12T12:00:00Z" }],
+      "sessions": ["2026-06-11T12:00:00Z"],
+      "expected": { "currentStreak": 0, "bestStreak": 0, "daysSinceLastSession": 0, "lastSession": null }
+    }
+  ]
+}

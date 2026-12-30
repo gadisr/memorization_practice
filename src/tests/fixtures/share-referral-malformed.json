@@ -1,0 +1,31 @@
+{
+  "secret": "sample-secret-do-not-forward",
+  "validSite": "?utm_source=blindfoldcubing&utm_medium=share&utm_campaign=site",
+  "validDrill": "?utm_source=blindfoldcubing&utm_medium=share&utm_campaign=drill&drill=FLASH_PAIRS&count=2",
+  "cases": [
+    {
+      "name": "wrong-source",
+      "search": "?utm_source=reddit&utm_medium=share&utm_campaign=drill&drill=FLASH_PAIRS"
+    },
+    {
+      "name": "wrong-medium",
+      "search": "?utm_source=blindfoldcubing&utm_medium=email&utm_campaign=drill&drill=FLASH_PAIRS"
+    },
+    {
+      "name": "wrong-campaign",
+      "search": "?utm_source=blindfoldcubing&utm_medium=share&utm_campaign=cards&drill=FLASH_PAIRS"
+    },
+    {
+      "name": "missing-medium",
+      "search": "?utm_source=blindfoldcubing&utm_campaign=site"
+    },
+    {
+      "name": "paid-campaign",
+      "search": "?utm_source=ads&utm_medium=cpc&utm_campaign=launch-2027-01"
+    },
+    {
+      "name": "secret-only",
+      "search": "?debug=sample-secret-do-not-forward&email=learner@example.com&token=abc.def.ghi"
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "scheme": "speffz-1",
+  "today": "2026-06-10",
+  "zone": "America/New_York",
+  "edgeA": {
+    "kind": "edge",
+    "pieceId": "blue|white",
+    "askedSide": "white",
+    "letter": "a",
+    "colors": ["white", "blue"]
+  },
+  "edgeQ": {
+    "kind": "edge",
+    "pieceId": "blue|white",
+    "askedSide": "blue",
+    "letter": "q",
+    "colors": ["blue", "white"]
+  },
+  "cornerA": {
+    "kind": "corner",
+    "pieceId": "blue|orange|white",
+    "askedSide": "white",
+    "letter": "A",
+    "colors": ["white", "orange", "blue"]
+  }
+}

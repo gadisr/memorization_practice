@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { stubLocalPublicApi } from './public-api';
 
 test.describe('Course onboarding', () => {
   test.beforeEach(async ({ page }) => {
@@ -12,8 +13,8 @@ test.describe('Course onboarding', () => {
 
   test('new user reads lesson 1 and reaches the letter drill', async ({ page }) => {
     await page.goto('/');
-    await expect(page.locator('#home-start-cta-label')).toHaveText('Start learning');
-    await expect(page.locator('#home-drills-link')).toHaveText('I already solve blind: go to drills');
+    await expect(page.locator('#home-start-cta-label')).toHaveText('Start the course');
+    await expect(page.locator('#home-explore-drills')).toHaveText('Explore drills');
     await expect(page.getByRole('heading', { name: 'Where are you with blind solving?' })).toHaveCount(0);
     await page.locator('#home-start-cta').click();
     await expect(page).toHaveURL(/intro\.html/);
@@ -53,7 +54,7 @@ test.describe('Course onboarding', () => {
 
   test('blind solvers can open drills from the homepage', async ({ page }) => {
     await page.goto('/');
-    await page.locator('#home-drills-link').click();
+    await page.locator('#home-explore-drills').click();
     await expect(page).toHaveURL(/\/drill/);
     await expect(page.locator('#setup-screen')).not.toHaveClass(/hidden/);
   });
@@ -68,11 +69,17 @@ test.describe('Course onboarding', () => {
     expect(completed).toEqual(expect.arrayContaining([1]));
   });
 
-  test('empty history offers the course instead of zero stats', async ({ page }) => {
+  test('empty history offers a daily drill without empty skill rows', async ({ page }) => {
     await page.goto('/stats');
     await expect(page.locator('#stats-empty-state')).toBeVisible();
-    await expect(page.locator('#stats-empty-cta')).toHaveText('Start learning');
+    await expect(page.locator('#stats-empty-cta')).toHaveText('Try today’s drill');
+    await expect(page.locator('#daily-plan-stats')).toBeHidden();
+    await expect(page.locator('#attempt-journal-stats')).toBeHidden();
+    await expect(page.locator('#stats-records')).toBeHidden();
     await expect(page.locator('#stats-body')).toHaveClass(/hidden/);
+    await page.locator('#stats-empty-cta').click();
+    await expect(page).toHaveURL(/drill\?activity=daily-drill$/);
+    await expect(page.locator('#daily-drill-start')).toBeVisible();
   });
 
   test('returning users with saved sessions keep the drill CTA', async ({ page }) => {
@@ -88,8 +95,27 @@ test.describe('Course onboarding', () => {
         recallAccuracy: 100
       }]));
     });
-    await page.goto('/');
+    // Hold the module on entry to inspect the HTML before personalization.
+    let resume!: () => void;
+    const gate = new Promise<void>(resolve => { resume = resolve; });
+    await page.route('**/dist/app.js', async route => {
+      await gate;
+      await route.continue();
+    });
+    try {
+      await page.goto('/', { waitUntil: 'commit' });
+      await expect(page.locator('#home-card')).toBeAttached();
+      await expect(page.locator('#home-card')).toBeHidden();
+      await expect(page.locator('#home-introduction')).toBeHidden();
+    } finally {
+      resume();
+    }
     await expect(page.locator('#home-start-cta-label')).toHaveText('Start Your Drills Now');
+    await expect(page.locator('#home-dashboard-screen')).toHaveAttribute('data-mode', 'returning');
+    await expect(page.locator('#home-practice')).toBeVisible();
+    await expect(page.locator('#home-introduction')).toBeHidden();
+    await expect(page.locator('#home-card')).toBeVisible();
+    await page.locator('#home-course summary').click();
     await page.locator('#home-start-cta').click();
     await expect(page).toHaveURL(/\/drill/);
     await expect(page.locator('#session-screen')).toHaveClass(/hidden/);
@@ -141,11 +167,11 @@ test.describe('Course onboarding', () => {
     await answerPieces(5);
     await expect(page.locator('#notation-short-milestone')).toBeVisible();
     await expect(banner).toBeHidden();
-    expect(await savedCount()).toBe(0);
 
-    await page.locator('#save-notation-btn').click();
+    await expect(page.locator('#result-save-status')).toContainText(/Saved on this device|Saved|Pending sync/);
+    await expect.poll(savedCount).toBe(1);
     await expect(page.locator('#notation-continue-btn')).toHaveText('Continue to corner notation');
-    await expect(banner).toBeVisible();
+    await expect(banner).toBeHidden();
     expect(await savedCount()).toBe(1);
 
     // Mistake retries only contain missed pieces, so they stay out of the statistics
@@ -154,7 +180,7 @@ test.describe('Course onboarding', () => {
     await expect(page.locator('#notation-counter')).toHaveText(/^Piece 1 of /);
     const counter = await page.locator('#notation-counter').textContent();
     await answerPieces(Number(counter?.split(' of ')[1]));
-    await expect(page.locator('#save-notation-btn')).toBeHidden();
+    await expect(page.locator('#notation-results-screen')).not.toHaveClass(/hidden/);
     await expect(banner).toBeHidden();
     expect(await savedCount()).toBe(1);
 
@@ -176,7 +202,7 @@ test.describe('Course onboarding', () => {
       await expect(page.locator('#notation-feedback')).toBeVisible();
     }
     await expect(page.locator('#notation-results-screen')).not.toHaveClass(/hidden/);
-    await page.locator('#save-notation-btn').click();
+    await expect(page.locator('#result-save-status')).toContainText(/Saved on this device|Saved|Pending sync/);
     await expect(page).not.toHaveURL(/\/stats/);
     await expect(page.locator('#notation-lesson-actions')).toBeVisible();
     await expect(page.locator('#notation-continue-btn')).toHaveText('Continue to corner notation');
@@ -196,11 +222,13 @@ test.describe('Course onboarding', () => {
       await expect(page.locator('#notation-feedback')).toBeVisible();
     }
     await expect(page.locator('#notation-results-screen')).not.toHaveClass(/hidden/);
-    await page.locator('#save-notation-btn').click();
+    await expect(page.locator('#result-save-status')).toContainText(/Saved on this device|Saved|Pending sync/);
+    await page.locator('#result-continue-btn').click();
     await expect(page).toHaveURL(/\/stats/);
   });
 
-  test('lesson pages load versioned scripts without failed requests', async ({ page }) => {
+  test('lesson pages load versioned scripts without failed requests', async ({ page, baseURL }) => {
+    await stubLocalPublicApi(page, baseURL);
     const failed: string[] = [];
     const isLocal = (url: string) => ['localhost', '127.0.0.1'].includes(new URL(url).hostname);
     page.on('requestfailed', request => {
@@ -214,7 +242,7 @@ test.describe('Course onboarding', () => {
 
     await page.goto('/guides/solving-edges.html');
     await expect(page.locator('figure[data-cube] svg').first()).toBeVisible();
-    const script = page.locator('script[type="module"]');
+    const script = page.locator('script[type="module"][src*="/dist/ui/lesson.js"]');
     await expect(script).toHaveAttribute('src', /\/v\/[^/]+\/dist\/ui\/lesson\.js/);
     const imported = await page.evaluate(() =>
       performance.getEntriesByType('resource').map(entry => entry.name).filter(name => name.includes('/dist/'))

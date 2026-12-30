@@ -35,7 +35,7 @@ export const ACTIVE_LESSON_KEY = 'bld_active_lesson';
 export const DRILL_CTA_LABEL = 'Start Your Drills Now';
 export const FIND_LESSON_LABEL = 'Find my lesson';
 export const CHOOSE_DRILL_LABEL = 'Choose a drill';
-export const START_LEARNING_LABEL = 'Start learning';
+export const START_LEARNING_LABEL = 'Start the course';
 export const ACTIVE_ACCOUNT_KEY = 'bld_active_account';
 export const COURSE_PROGRESS_VERSION = 3;
 export const BLIND_SOLVER_DRILLS_LABEL = 'I already solve blind: go to drills';
@@ -233,26 +233,34 @@ export function getHomeStartCta(
 }
 
 export function readCourseProgress(store: KeyValueStore): CourseProgress {
-  const current = store.getItem(COURSE_PROGRESS_KEY);
-  if (current) return parseCourseProgress(current);
+  try {
+    const current = store.getItem(COURSE_PROGRESS_KEY);
+    if (current) return parseCourseProgress(current);
 
-  const previous = store.getItem(PREVIOUS_COURSE_PROGRESS_KEY);
-  if (previous) {
-    const progress = migratePreviousCourseProgress(previous);
+    const previous = store.getItem(PREVIOUS_COURSE_PROGRESS_KEY);
+    if (previous) {
+      const progress = migratePreviousCourseProgress(previous);
+      writeCourseProgress(store, progress);
+      return progress;
+    }
+
+    const legacy = store.getItem(LEGACY_COURSE_PROGRESS_KEY);
+    if (!legacy) return parseCourseProgress(null);
+
+    const progress = migrateLegacyCourseProgress(legacy);
     writeCourseProgress(store, progress);
     return progress;
+  } catch {
+    return parseCourseProgress(null);
   }
-
-  const legacy = store.getItem(LEGACY_COURSE_PROGRESS_KEY);
-  if (!legacy) return parseCourseProgress(null);
-
-  const progress = migrateLegacyCourseProgress(legacy);
-  writeCourseProgress(store, progress);
-  return progress;
 }
 
 export function writeCourseProgress(store: KeyValueStore, progress: CourseProgress): void {
-  store.setItem(COURSE_PROGRESS_KEY, JSON.stringify(progress));
+  try {
+    store.setItem(COURSE_PROGRESS_KEY, JSON.stringify(progress));
+  } catch {
+    // Keep the in-memory course path when the browser blocks storage.
+  }
 }
 
 export function startCourse(store: KeyValueStore): CourseProgress {

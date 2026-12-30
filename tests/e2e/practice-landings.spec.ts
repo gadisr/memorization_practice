@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 const pages = [
   {
     path: '/practice/speffz-trainer.html',
-    title: 'Speffz Letter Trainer: Practice Edge and Corner Notation for 3BLD',
+    title: 'Speffz Trainer | Free Edge and Corner Drills for 3BLD',
     drills: ['EDGE_NOTATION_DRILL', 'CORNER_NOTATION_DRILL']
   },
   {
@@ -30,8 +30,12 @@ for (const landing of pages) {
       'content',
       'https://blindfoldcubing.com/og-image.jpg'
     );
+    await expect(page.locator('[data-landing-start]')).toHaveCount(1);
+    await expect(page.locator('[data-landing-start]')).toBeVisible();
     for (const drill of landing.drills) {
-      await expect(page.locator(`a[href*="drill=${drill}"]`)).toBeVisible();
+      const deepLink = page.locator(`a[data-cta-id][href*="drill=${drill}"]`);
+      await expect(deepLink).toHaveCount(1);
+      await expect(deepLink).toBeVisible();
     }
     await expect(page.locator('[data-lead-form]')).toHaveCount(1);
     await expect(page.getByRole('heading', { name: 'How to use' })).toBeVisible();
@@ -41,7 +45,8 @@ for (const landing of pages) {
 
 test('Speffz trainer drill deep link preselects the drill', async ({ page }) => {
   await page.goto('/practice/speffz-trainer.html');
-  await page.locator('a[href*="drill=EDGE_NOTATION_DRILL"]').click();
+  await page.locator('a[data-cta-id="practice_edge_notation"]').click();
   await expect(page).toHaveURL(/drill=EDGE_NOTATION_DRILL/);
   await expect(page.locator('#drill-select')).toHaveValue('EDGE_NOTATION_DRILL');
+  await expect(page.locator('#start-btn')).toBeVisible();
 });

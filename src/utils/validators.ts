@@ -16,10 +16,10 @@ export function validatePairCount(count: number, drillType: DrillType): { valid:
   
   const config = getDrillConfig(drillType);
   if (config && Math.abs(count - config.defaultPairCount) > config.defaultPairCount * 0.5) {
-    const unit = isSmartCubeDrill(drillType) ? 'letter' : 'pair';
+    const unit = drillType === DrillType.ALGORITHM_DRILL ? 'repetition' : isSmartCubeDrill(drillType) ? 'letter' : 'pair';
     return {
       valid: true,
-      warning: `${unit === 'letter' ? 'Letter' : 'Pair'} count differs significantly from recommended ${config.defaultPairCount} ${unit}s`
+      warning: `${unit[0].toUpperCase() + unit.slice(1)} count differs significantly from recommended ${config.defaultPairCount} ${unit}s`
     };
   }
   

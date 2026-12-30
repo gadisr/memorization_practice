@@ -1,0 +1,42 @@
+{
+  "today": "2026-06-10",
+  "zone": "America/New_York",
+  "symptoms": {
+    "lost-memo": {
+      "hypothesis": "The story was too long, not vivid enough, or not rehearsed.",
+      "nextAction": "Rehearse a shorter story, then a short recall set.",
+      "links": ["/guides/improve-visualization-memory.html", "/drill?drill=FLASH_PAIRS"]
+    },
+    "lost-trace": {
+      "hypothesis": "A letter was missed, the scheme slipped, or the trace started from the wrong sticker.",
+      "nextAction": "Replay the trace on paper and compare cycle breaks.",
+      "links": ["/guides/tracing-edges.html", "/guides/tracing-corners.html"]
+    },
+    "flipped-or-twisted": {
+      "hypothesis": "A flipped edge or twisted corner was missed, or a cycle closed on the wrong sticker.",
+      "nextAction": "Check sticker orientation and cycle closure in the matching trace lesson.",
+      "links": ["/guides/tracing-edges.html", "/guides/tracing-corners.html"]
+    },
+    "parity-swap": {
+      "hypothesis": "Parity was forgotten or not needed, or a target was skipped or repeated.",
+      "nextAction": "Check parity, skipped or repeated targets, then try the odd/even exercise.",
+      "links": ["/guides/parity.html"]
+    },
+    "cube-scrambled": {
+      "hypothesis": "A setup was not undone, an algorithm slipped, or orientation was lost.",
+      "nextAction": "Rehearse setup, swap and undo from a written memo with eyes open.",
+      "links": ["/guides/solving-edges.html", "/guides/solving-corners.html"]
+    },
+    "unsure": {
+      "hypothesis": "The leftover pieces do not yet name a single cause.",
+      "nextAction": "Repeat the same scramble eyes open and use the Lesson 10 troubleshooting table.",
+      "links": ["/guides/practice-and-troubleshooting.html", "/guides/first-blind-solve.html"]
+    }
+  },
+  "parity": {
+    "oddScramble": "F R2 B D' F' B'",
+    "evenScramble": "F R2 B' D2 F' B",
+    "oddCount": 7,
+    "evenCount": 6
+  }
+}

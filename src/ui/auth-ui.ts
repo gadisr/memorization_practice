@@ -161,18 +161,8 @@ function updateAuthUI(isAuthenticated: boolean, user: any, elements: {
       // Always show nav login button
       loginButton?.classList.remove('hidden');
     } else {
-      // For other buttons, check if we should hide based on registration prompt
-      const registrationPromptContainer = document.getElementById('registration-prompt-container');
-      const isHomeDashboard = registrationPromptContainer !== null;
-      const isRegistrationPromptVisible = registrationPromptContainer && !registrationPromptContainer.classList.contains('hidden');
-      
-      if (isHomeDashboard && isRegistrationPromptVisible) {
-        // Hide login button when registration prompt is visible
-        loginButton?.classList.add('hidden');
-      } else {
-        // Show login button on other screens or when registration prompt is hidden/dismissed
-        loginButton?.classList.remove('hidden');
-      }
+      // Existing sign-in controls stay available even while an invitation is visible.
+      loginButton?.classList.remove('hidden');
     }
     userProfile?.classList.add('hidden');
     

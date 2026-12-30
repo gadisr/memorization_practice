@@ -58,7 +58,7 @@ test.describe('Recommendations, settings and history', () => {
   test('a 0/5 edge set recommends guided review and a 5/5 set recommends continuing', async ({ page }) => {
     await page.goto('/drill?drill=EDGE_NOTATION_DRILL&lesson=2&count=5');
     await answerShortEdgeSet(page, false);
-    await page.locator('#save-notation-btn').click();
+    await expect(page.locator('#result-save-status')).toContainText(/Saved on this device|Saved|Pending sync/);
     await expect(page.locator('#notation-primary-action')).toHaveText('Review one missed edge');
     await expect(page.locator('#notation-continue-btn')).toBeVisible();
     await page.locator('#notation-primary-action').click();
@@ -72,7 +72,7 @@ test.describe('Recommendations, settings and history', () => {
 
     await page.goto('/drill?drill=EDGE_NOTATION_DRILL&lesson=2&count=5');
     await answerShortEdgeSet(page, true);
-    await page.locator('#save-notation-btn').click();
+    await expect(page.locator('#result-save-status')).toContainText(/Saved on this device|Saved|Pending sync/);
     await expect(page.locator('#notation-primary-action')).toHaveText('Continue to corner notation');
     await expect(page.locator('#notation-continue-btn')).toBeVisible();
   });
@@ -80,7 +80,7 @@ test.describe('Recommendations, settings and history', () => {
   test('retrying mistakes leaves the saved session count unchanged', async ({ page }) => {
     await page.goto('/drill?drill=EDGE_NOTATION_DRILL&lesson=2&count=5');
     await answerShortEdgeSet(page, false);
-    await page.locator('#save-notation-btn').click();
+    await expect(page.locator('#result-save-status')).toContainText(/Saved on this device|Saved|Pending sync/);
     const saved = () => page.evaluate(() => Object.keys(localStorage).filter(key => key.startsWith('bld_notation_session_')).length);
     expect(await saved()).toBe(1);
     await page.locator('#notation-retry-btn').click();
@@ -111,7 +111,9 @@ test.describe('Recommendations, settings and history', () => {
       }));
     });
     await page.goto('/stats');
-    await page.locator('.registration-signup-btn').click();
+    await expect(page.locator('#stats-registration-prompt-container')).toBeHidden();
+    await expect(page.locator('#login-button-nav')).toBeVisible();
+    await page.locator('#login-button-nav').click();
     await expect(page.locator('#auth-modal-title')).toHaveText('Sign In');
     await expect(page.getByRole('link', { name: 'Create one' })).toBeVisible();
     await signIn(page, learner);
@@ -189,7 +191,7 @@ test.describe('Recommendations, settings and history', () => {
     const fake = await installFakeAccounts(page, [learner]);
     await page.goto('/');
     await signIn(page, learner);
-    await expect(page.locator('#home-start-cta-label')).toHaveText('Start learning');
+    await expect(page.locator('#home-start-cta-label')).toHaveText('Start the course');
     fake.delayNotation('learner-a', 2500);
     await page.locator('#home-start-cta').click();
     await expect(page).toHaveURL(/intro\.html/, { timeout: 1500 });
@@ -202,7 +204,7 @@ test.describe('Recommendations, settings and history', () => {
     await signIn(page, learner);
     await page.goto('/drill?drill=EDGE_NOTATION_DRILL&lesson=2&count=5');
     await answerShortEdgeSet(page, false);
-    await page.locator('#save-notation-btn').click();
+    await expect(page.locator('#result-save-status')).toContainText(/Saved on this device|Saved|Pending sync/);
     await expect(page.locator('#notation-primary-action')).toBeVisible();
     await page.goto('/settings');
     await expect(page.locator('#settings-logout-btn')).toBeVisible();

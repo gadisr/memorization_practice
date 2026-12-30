@@ -31,15 +31,17 @@ class Router {
   }
 
   navigate(path: string, replace: boolean = false): void {
-    const normalizedPath = normalizePath(path);
+    const target = new URL(path, window.location.origin);
+    const normalizedPath = normalizePath(target.pathname);
+    const href = normalizedPath + target.search + target.hash;
 
     console.log('Navigate called - from', this.currentRoute, 'to', normalizedPath);
 
-    if (normalizedPath !== this.currentRoute) {
+    if (href !== window.location.pathname + window.location.search + window.location.hash) {
       if (replace) {
-        window.history.replaceState({}, '', normalizedPath);
+        window.history.replaceState({}, '', href);
       } else {
-        window.history.pushState({}, '', normalizedPath);
+        window.history.pushState({}, '', href);
       }
     }
 

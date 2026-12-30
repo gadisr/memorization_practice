@@ -6,6 +6,7 @@ import { DrillType, ColorMemorizationSessionData, EdgePiece, CornerPiece, Sessio
 import { generateRandomEdgeSequence, generateRandomCornerSequence } from './piece-generator.js';
 import { saveSession } from '../storage/storage-adapter.js';
 import { validateLetterRecall } from './recall-validator.js';
+import { recordPractice, settlePractice } from './practice-activity-sync.js';
 
 let activeSession: ColorMemorizationSessionData | null = null;
 let sessionStartTime: number | null = null;
@@ -58,6 +59,7 @@ export function recordPieceTiming(timing: number): void {
   activeSession.timings.push(timing);
 }
 
+/** Grade once. Repeating it before a save keeps the first recall, time and date, and updates the rating and notes. */
 export function gradeColorMemorizationSession(
   userRecall: string,
   quality: number,
@@ -67,24 +69,16 @@ export function gradeColorMemorizationSession(
     throw new Error('No active color memorization session to finalize');
   }
 
-  if (activeSession.timings.length > 0) {
-    activeSession.averageTime = activeSession.timings.reduce((sum, time) => sum + time, 0) / activeSession.timings.length;
+  if (!activeSession.gradedAt) {
+    const { id, drillType, letters, timings } = activeSession;
+    if (timings.length > 0) activeSession.averageTime = timings.reduce((sum, time) => sum + time, 0) / timings.length;
+    if (sessionStartTime) activeSession.totalTime = (Date.now() - sessionStartTime) / 1000;
+    const recallValidation = validateLetterRecall(userRecall, letters, drillType);
+    activeSession.userRecall = userRecall;
+    activeSession.recallValidation = recallValidation;
+    activeSession.recallAccuracy = recallValidation.accuracy;
+    activeSession.gradedAt = recordPractice({ kind: 'drill', drillType, outcome: 'graded' }, { id }).occurredAt;
   }
-
-  if (sessionStartTime) {
-    const totalTimeMs = Date.now() - sessionStartTime;
-    activeSession.totalTime = totalTimeMs / 1000;
-  }
-
-  const recallValidation = validateLetterRecall(
-    userRecall,
-    activeSession.letters,
-    activeSession.drillType
-  );
-
-  activeSession.userRecall = userRecall;
-  activeSession.recallValidation = recallValidation;
-  activeSession.recallAccuracy = recallValidation.accuracy;
   activeSession.vividness = quality;
 
   if (notes) {
@@ -98,8 +92,9 @@ export async function persistColorMemorizationSession(): Promise<ColorMemorizati
   if (!activeSession) {
     throw new Error('No graded color memorization session to save');
   }
-  await saveColorMemorizationSession(activeSession);
   const completedSession = { ...activeSession };
+  await saveColorMemorizationSession(completedSession);
+  settlePractice(completedSession.id, 'saved');
   activeSession = null;
   sessionStartTime = null;
   return completedSession;
@@ -115,6 +110,7 @@ export async function finalizeColorMemorizationSession(
 }
 
 export function cancelColorMemorizationSession(): void {
+  if (activeSession?.gradedAt) settlePractice(activeSession.id, 'discarded');
   activeSession = null;
   sessionStartTime = null;
 }
@@ -141,7 +137,8 @@ async function saveColorMemorizationSession(session: ColorMemorizationSessionDat
     recallValidation: session.recallValidation,
     vividness: session.vividness,
     flow: session.flow,
-    notes: session.notes
+    notes: session.notes,
+    gradedAt: session.gradedAt
   };
   
   await saveSession(sessionData);

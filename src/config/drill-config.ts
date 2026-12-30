@@ -90,6 +90,15 @@ export const DRILL_CONFIGS: Map<DrillType, DrillConfig> = new Map([
     introduction: 'Corner Memorization displays corner pieces (3 colors) one at a time. Your task is to memorize the colors, convert them to Speffz letters in your mind, and then recall the letters in sequence at the end.',
     howItHelps: 'Like Edge Memorization, this drill trains the complete workflow from visual piece recognition to letter recall. Corners are more challenging due to three stickers and multiple orientations. This drill builds automatic corner color-to-letter conversion while training memorization and ordered recall. Mastering this means you can seamlessly go from seeing a scrambled corner to memorizing and recalling its letter notation during actual solves.'
   }],
+  [DrillType.ALGORITHM_DRILL, {
+    type: DrillType.ALGORITHM_DRILL,
+    lessonUrl: '/guides/speffz-notation.html',
+    defaultPairCount: 6,
+    qualityMetric: QualityMetric.FLOW,
+    description: 'Practice edge swap, corner swap and parity with automatic timing.',
+    introduction: 'Choose one algorithm or cycle through all three. Use a Bluetooth cube in Chrome or Edge. The drill checks the effect of each algorithm from your current cube state.',
+    howItHelps: 'Build muscle memory for the three Old Pochmann algorithms before adding setup moves and undo moves.'
+  }],
   [DrillType.LETTER_EXECUTION, {
     type: DrillType.LETTER_EXECUTION,
     lessonUrl: '/guides/solving-edges.html',
@@ -116,8 +125,8 @@ export function getDrillConfig(type: DrillType): DrillConfig | undefined {
 
 export function isSmartCubeDrill(
   type: DrillType
-): type is DrillType.LETTER_EXECUTION | DrillType.BLIND_SEQUENCE {
-  return type === DrillType.LETTER_EXECUTION || type === DrillType.BLIND_SEQUENCE;
+): type is DrillType.ALGORITHM_DRILL | DrillType.LETTER_EXECUTION | DrillType.BLIND_SEQUENCE {
+  return type === DrillType.ALGORITHM_DRILL || type === DrillType.LETTER_EXECUTION || type === DrillType.BLIND_SEQUENCE;
 }
 
 export function getAllDrillConfigs(): DrillConfig[] {
@@ -133,6 +142,8 @@ export function drillCountLabel(type: DrillType): string {
     case DrillType.EDGE_NOTATION_DRILL:
     case DrillType.CORNER_NOTATION_DRILL:
       return 'Number of Pieces';
+    case DrillType.ALGORITHM_DRILL:
+      return 'Number of Repetitions';
     case DrillType.LETTER_EXECUTION:
     case DrillType.BLIND_SEQUENCE:
       return 'Number of Letters';

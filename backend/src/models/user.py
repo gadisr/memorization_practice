@@ -33,4 +33,6 @@ class User(Base):
     activated_at = Column(DateTime(timezone=True))
     first_visit_at = Column(DateTime(timezone=True))
     activation_client_id = Column(String(128))
+    coaching_enabled = Column(Boolean, nullable=False, default=True, server_default="true")
+    email_verified = Column(Boolean, nullable=False, default=False, server_default="false")
 

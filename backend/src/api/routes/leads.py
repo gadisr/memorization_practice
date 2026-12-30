@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 from ...core.config import settings
 from ...core.database import get_db
 from ...core.rate_limit import check_rate_limit
-from ...repositories import lead_repository
+from ...repositories import lead_repository, mail_repository
 from ...schemas.lead import LeadCreate, LeadSubmitResponse, UnsubscribeRequest
 from ...services.mailer import get_mailer
 
@@ -62,7 +62,11 @@ async def unsubscribe_get(
     """Honor an unsubscribe link (GET, as used in emails)."""
     lead = lead_repository.unsubscribe_lead(db, token)
     if lead is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Invalid unsubscribe link.")
+        row = mail_repository.unsubscribe_token(db, token)
+        if row is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Invalid unsubscribe link.")
+        return JSONResponse({"ok": True, "unsubscribed": True})
+    mail_repository.unsubscribe_email(db, lead.email)
     return JSONResponse({"ok": True, "unsubscribed": True})
 
 
@@ -74,7 +78,11 @@ async def unsubscribe_post(
     """Honor an unsubscribe form post."""
     lead = lead_repository.unsubscribe_lead(db, body.token)
     if lead is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Invalid unsubscribe link.")
+        row = mail_repository.unsubscribe_token(db, body.token)
+        if row is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Invalid unsubscribe link.")
+        return {"ok": True, "unsubscribed": True}
+    mail_repository.unsubscribe_email(db, lead.email)
     return {"ok": True, "unsubscribed": True}
 
 

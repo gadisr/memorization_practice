@@ -19,8 +19,12 @@ sys.stderr.reconfigure(line_buffering=True)
 PORT = int(os.environ.get('PORT', '3000'))
 DIRECTORY = "."
 ROOT = os.path.dirname(os.path.abspath(__file__))
-SPA_ROUTES = frozenset({'/', '/drill', '/stats', '/playground', '/settings'})
+SPA_ROUTES = frozenset({'/', '/drill', '/stats', '/tutorials', '/playground', '/settings'})
 SPA_PAGE_META = {
+    '/tutorials': {
+        'title': 'Tutorials &amp; Guides — Blindfold Cubing Training',
+        'robots': 'index, follow',
+    },
     '/drill': {
         'title': 'Drills — Blindfold Cubing Training',
         'robots': 'noindex, follow',
@@ -44,9 +48,16 @@ STATIC_EXTENSIONS = (
 )
 
 # HTML is rewritten so these files load from /v/<version>/..., which can be cached for a year.
-VERSIONED_CSS = ('styles.css', 'course.css', 'tailwind.css')
+VERSIONED_CSS = ('styles.css', 'course.css', 'tailwind.css', 'site.css')
 VERSION_PREFIX = re.compile(r'^/v/[^/]+/')
 ASSET_REF = re.compile(r'\b(src|href)=(["\'])([^"\']+)\2', re.IGNORECASE)
+TALLY_FORM_ID_RE = re.compile(r'^[A-Za-z0-9]+$')
+
+
+def public_tally_form_id():
+    """Bare alphanumeric Tally form ID, or empty so product feedback stays hidden."""
+    raw = (os.environ.get('TALLY_FORM_ID') or '').strip()
+    return raw if TALLY_FORM_ID_RE.fullmatch(raw) else ''
 
 
 def asset_files():
@@ -86,8 +97,45 @@ def versioned_asset_path(page_path, reference):
     return absolute
 
 
+def with_site_navigation(content, file_path):
+    """Use the offline app's native links on standalone pages without loading the app."""
+    if file_path == 'public/index.html' or 'http-equiv="refresh"' in content.lower():
+        return content
+    with open(os.path.join(ROOT, 'public/index.html'), encoding='utf-8') as source:
+        shell = source.read()
+
+    def fragment(name):
+        return shell.split(f'<!-- site-{name} -->', 1)[1].split(f'<!-- /site-{name} -->', 1)[0]
+
+    header = fragment('navigation')
+    account = '' if file_path in ('public/login.html', 'public/register.html', 'public/reset-password.html') else (
+        '<a class="site-primary" href="/login.html">Login/Sign Up</a>'
+    )
+    header = re.sub(r'<!-- app-account -->.*?<!-- /app-account -->', account, header, flags=re.S)
+    if file_path.startswith('public/guides/') or file_path in ('public/intro.html', 'public/lettering-system.html'):
+        header = header.replace('href="/tutorials"', 'href="/tutorials" aria-current="location"')
+    elif file_path.startswith('public/practice/'):
+        header = header.replace('href="/drill"', 'href="/drill" aria-current="location"')
+    content = content.replace('</head>', '<link rel="stylesheet" href="/site.css">\n</head>', 1)
+    content = content.replace('<body>', '<body class="site-page">' + header, 1)
+    return content.replace('</body>', fragment('footer') + '</body>', 1)
+
+
+def inject_public_settings(content):
+    """Publish the Tally form ID and load the shared feedback module once per document."""
+    tally_id = public_tally_form_id()
+    tags = f'<script>window.TALLY_FORM_ID = "{tally_id}";</script>'
+    if 'product-feedback.js' not in content:
+        tags += '\n<script type="module" src="/dist/ui/product-feedback.js"></script>'
+    if 'native-share.js' not in content:
+        tags += '\n<script type="module" src="/dist/ui/native-share.js"></script>'
+    if '</head>' in content:
+        return content.replace('</head>', f'{tags}\n</head>', 1)
+    return tags + '\n' + content
+
+
 def apply_spa_seo(content, page_path):
-    """Give app shells unique titles and noindex so they are not homepage duplicates."""
+    """Set route-specific titles, canonical URLs and indexing policy."""
     meta = SPA_PAGE_META.get(page_path)
     if not meta:
         return content
@@ -114,6 +162,14 @@ def apply_spa_seo(content, page_path):
         count=1,
         flags=re.I,
     )
+    if page_path == '/tutorials':
+        # Show the same course screen immediately, even before the app starts.
+        content = content.replace('id="home-dashboard-screen" class="screen ', 'id="home-dashboard-screen" class="screen hidden ', 1)
+        content = content.replace('id="tutorials-screen" class="screen hidden ', 'id="tutorials-screen" class="screen ', 1)
+        description = 'Explore ten blindfold cubing lessons, Speffz lettering, tracing, memorization and execution guides.'
+        for field, value in [('title', meta['title']), ('description', description), ('twitter:url', canonical)]:
+            pattern = rf'(<meta (?:name|property)="(?:og:|twitter:)?{field}" content=")[^"]*"'
+            content = re.sub(pattern, lambda match: match[1] + value + '"', content)
     return content
 
 
@@ -231,9 +287,12 @@ class MyHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
         if request_path in ('/', '/public/', '/public/index.html', '/index.html'):
             self.path = '/public/index.html'
             page_path = '/'
-        elif request_path in ('/tutorials', '/tutorials/'):
-            self.path = '/public/tutorials.html'
-            page_path = '/tutorials'
+        elif request_path in ('/tutorials/', '/tutorials.html', '/public/tutorials.html'):
+            self.send_response(301)
+            self.send_header('Location', '/tutorials' + query)
+            self.send_header('Content-Length', '0')
+            self.end_headers()
+            return
 
         # Check if the requested path exists as a file
         resolved_path = self.translate_path(self.path)
@@ -268,7 +327,9 @@ class MyHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
                     content = f.read()
             except FileNotFoundError:
                 content = '<!DOCTYPE html><title>Not found</title><h1>Not found</h1>'
-            body = content.encode('utf-8')
+            content = with_site_navigation(content, not_found)
+            content = inject_public_settings(content)
+            body = rewrite_asset_urls(content, page_path, asset_version()).encode('utf-8')
             self.send_response(404)
             self.send_header('Content-Type', 'text/html; charset=utf-8')
             self.send_header('Content-Length', str(len(body)))
@@ -288,6 +349,8 @@ class MyHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
                 with open(file_path, 'r', encoding='utf-8') as f:
                     content = f.read()
 
+                content = with_site_navigation(content, file_path)
+                content = inject_public_settings(content)
                 content = rewrite_asset_urls(content, page_path, asset_version())
                 content = apply_spa_seo(content, page_path)
 

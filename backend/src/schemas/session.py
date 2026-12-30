@@ -10,6 +10,7 @@ from decimal import Decimal
 class SessionCreate(BaseModel):
     """Schema for creating a training session."""
     
+    client_session_id: Optional[str] = Field(default=None, min_length=1, max_length=128)
     session_date: datetime
     drill_type: str
     pair_count: int
@@ -30,6 +31,7 @@ class SessionResponse(BaseModel):
     
     id: UUID
     user_id: UUID
+    client_session_id: Optional[str] = None
     session_date: datetime
     drill_type: str
     pair_count: int
@@ -52,6 +54,7 @@ class SessionResponse(BaseModel):
 class NotationSessionCreate(BaseModel):
     """Schema for creating a notation training session."""
     
+    client_session_id: Optional[str] = Field(default=None, min_length=1, max_length=128)
     session_date: datetime
     drill_type: str
     attempts: List[Dict[str, Any]]
@@ -68,6 +71,7 @@ class NotationSessionResponse(BaseModel):
     
     id: UUID
     user_id: UUID
+    client_session_id: Optional[str] = None
     session_date: datetime
     drill_type: str
     attempts: List[Dict[str, Any]]

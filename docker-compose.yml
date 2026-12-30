@@ -50,6 +50,7 @@ services:
     restart: unless-stopped
     environment:
       API_BASE_URL: /api/v1
+      TALLY_FORM_ID: ${TALLY_FORM_ID:-}
     expose:
       - "3000"
     depends_on:

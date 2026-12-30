@@ -16,14 +16,20 @@ from pathlib import Path
 sys.path.append(str(Path(__file__).parent.parent))
 
 from src.core.database import Base
-from src.models import User, Session, NotationSession, CourseProgress, Lead
+from src.models import (
+    User, Session, NotationSession, CourseProgress, Lead, PracticeActivity,
+    MeasurementEvent, MeasurementGuestBinding, MeasurementOptOut, StickerReviewEvent,
+    SolveAttempt, SkillEvidence, DailyPlan, TracingResult,
+    WeeklyPractice, PersonalChallenge, MailSubscription, MailDelivery, DrillFeedback,
+)
 
 # this is the Alembic Config object
 config = context.config
 
 # Interpret the config file for Python logging
 if config.config_file_name is not None:
-    fileConfig(config.config_file_name)
+    # Keep the application's loggers working when a migration runs in the same process
+    fileConfig(config.config_file_name, disable_existing_loggers=False)
 
 # Set target metadata for autogenerate support
 target_metadata = Base.metadata
