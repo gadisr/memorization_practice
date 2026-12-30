@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 const pages = [
   {
     path: '/practice/speffz-trainer.html',
-    title: 'Speffz Letter Trainer: Practice Edge and Corner Notation for 3BLD',
+    title: 'Speffz Trainer | Free Edge and Corner Drills for 3BLD',
     drills: ['EDGE_NOTATION_DRILL', 'CORNER_NOTATION_DRILL']
   },
   {
