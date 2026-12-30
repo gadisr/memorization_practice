@@ -1,0 +1,15 @@
+digraph RetentionFollowup {
+  graph [goal="guest-weekly | Implement follow-up §3. Shared guest zero/one/two distinct learning date visibility and local disclosure, keep registration policy, full account view and existing challenge, goal and date semantics. Adapt old calendar tests to two days while separately testing first-day state.", default_max_retries=0]
+  start [shape=Mdiamond]
+  implement [type="codergen", prompt_file="implement.md", fidelity="full", max_retries=1, timeout="50m"]
+  verify [type="tool", command="node workflows/retention-followup/verify.mjs guest-weekly", verifier="tool.command", timeout="35m", max_retries=0]
+  route [shape=diamond]
+  repair [type="codergen", prompt_file="repair.md", fidelity="full", max_visits=3, max_retries=0, timeout="20m"]
+  exit [shape=Msquare]
+  start -> implement
+  implement -> verify [condition="outcome!=fail"]
+  verify -> route
+  route -> exit [condition="outcome=success"]
+  route -> repair [condition="outcome!=success"]
+  repair -> verify [condition="outcome!=fail"]
+}

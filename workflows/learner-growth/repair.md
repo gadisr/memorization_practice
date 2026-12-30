@@ -1,0 +1,5 @@
+$goal
+
+Read docs/learner-growth.md and workflows/learner-growth/README.md first. Implement only the numbered section in the goal. Inspect existing tracked and untracked changes, release notes, repo guidance and affected tests. Preserve all user work. Reuse working behavior. Add the specified failing regression tests first, implement, update affected tests with equivalent or stronger coverage in this stage, then run focused checks. Keep the previous UX default intact. Report changed files, evidence and limitations. Never skip, delete or weaken tests, edit workflows or the campaign plan, change sandbox or global settings, install dependencies, reset, stash, switch branches, commit, push or deploy. No real credentials, external services, analytics requests, messages, live database, live forms or physical devices. Use local isolated fixtures. If blocked state the actual failing command and cause. The tool gate runs independently.
+
+This is a repair visit. Inspect the last verify stdout and stderr before editing. Reproduce the earliest cause narrowly, fix it and retest. Avoid repeating a failed approach. Do not bypass the gate or invent evidence.

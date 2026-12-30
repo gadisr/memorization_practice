@@ -1,0 +1,25 @@
+version: 1
+name: feedback-sharing
+description: Product feedback via Tally and native sharing for BlindfoldCubing
+policy:
+  maxConcurrency: 1
+  maxMinutes: 480
+  maxStageAttempts: 72
+  onFailure: stop
+  onHumanBlocked: stop
+items:
+  - id: tally
+    workspace: ../..
+    workflow: 01-tally.dot
+  - id: native
+    workspace: ../..
+    workflow: 02-native.dot
+    dependsOn: [tally]
+  - id: cards
+    workspace: ../..
+    workflow: 03-cards.dot
+    dependsOn: [native]
+  - id: acceptance
+    workspace: ../..
+    workflow: 04-acceptance.dot
+    dependsOn: [cards]

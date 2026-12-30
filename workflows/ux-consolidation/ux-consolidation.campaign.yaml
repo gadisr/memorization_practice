@@ -1,0 +1,37 @@
+version: 1
+name: ux-consolidation
+description: Consolidate guest and account training UX on the current retention and sharing checkout.
+policy:
+  maxConcurrency: 1
+  maxMinutes: 840
+  maxStageAttempts: 126
+  onFailure: stop
+  onHumanBlocked: stop
+items:
+  - id: home
+    workspace: ../..
+    workflow: 01-home.dot
+  - id: entry
+    workspace: ../..
+    workflow: 02-entry.dot
+    dependsOn: [home]
+  - id: mobile
+    workspace: ../..
+    workflow: 03-mobile.dot
+    dependsOn: [entry]
+  - id: results
+    workspace: ../..
+    workflow: 04-results.dot
+    dependsOn: [mobile]
+  - id: sharing
+    workspace: ../..
+    workflow: 05-sharing.dot
+    dependsOn: [results]
+  - id: progress
+    workspace: ../..
+    workflow: 06-progress.dot
+    dependsOn: [sharing]
+  - id: acceptance
+    workspace: ../..
+    workflow: 07-acceptance.dot
+    dependsOn: [progress]

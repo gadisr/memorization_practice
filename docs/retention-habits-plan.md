@@ -6,6 +6,8 @@ A returning learner should see what to practice, why it matters and how to start
 
 **Decision.** Fix misleading feedback and establish a baseline. Then build sticker review, the attempt journal and a short daily practice plan. Add weekly progress, optional registration and reminders once there is useful progress to show. Keep the ten Old Pochmann / Speffz lessons, all manual choices and a complete guest experience. A regular cube is sufficient throughout.
 
+**Follow-up revision.** The original nine stages have completed. The interaction changes in [the retention UX follow-up](retention-ux-followup.md) refine §§3, 5 and 6. Run the new follow-up campaign against the implemented branch, preserving the existing records and verification evidence.
+
 ## 1. What to measure
 
 **Primary early indicator** — Of learners completing a first graded drill, how many complete another on a different local date during days 1–6? Day 0 is the activation date. Report numerator, denominator and share. A learner who drills 20 times on day 0 counts once in the denominator and has yet to return. A learner who returns on day 3 counts once in both.
@@ -54,7 +56,7 @@ For later community statistics, require at least **30 distinct active learners i
 
 **First visit.** Keep “Start learning” and the existing direct route to drills. Ask no setup questions before practice. After the first graded set, offer an optional goal. Existing solvers can choose consistency practice. Unknown experience never blocks course access.
 
-**Returning learner.** Use the same saved plan on home and `/drill`. Let a lesson deep link take precedence. Keep “Continue lesson” and “Choose a drill” within reach.
+**Returning learner.** Use the same saved plan on home and `/drill`: Home links to the plan, the drill catalog recommends the next step, and `/drill?activity=daily-plan` shows the full plan. Let a lesson deep link take precedence. Keep “Continue lesson” and “Choose a drill” within reach.
 
 > **Today’s practice · about 8 minutes**
 > You missed two edge stickers yesterday. Start with those, then try a short corner trace.
@@ -65,7 +67,7 @@ For later community statistics, require at least **30 distinct active learners i
 >
 > **Start practice** · Continue Lesson 6 · Choose another drill
 
-**After practice.** Show one evidenced improvement, one useful next step and an optional repeat. Example copy when supported by the history follows.
+**After practice.** Show one evidenced improvement, one useful next step, an optional repeat and optional drill-specific feedback on the result itself. Keep feedback linked to the saved session, never count it as a new practice day, and never use free text for analytics or automated diagnosis. Example copy when supported by the history follows.
 
 > You got M and Q right today. Yesterday both needed a retry. Tomorrow they’ll appear in a mixed set.
 
@@ -111,7 +113,7 @@ For eight prompts, take up to six due stickers, most overdue first, breaking tie
 
 ### Six skills to work on
 
-Show one recommended next step plus an expandable checklist on home, drills and stats. All thresholds are teaching hypotheses. Show evidence and missing coverage, allow attempts at any point, and avoid a percentage that implies a guaranteed solve.
+Show one recommended next step on the drill catalog and an expandable skill-evidence checklist in History. All thresholds are teaching hypotheses. Show evidence and missing coverage, allow attempts at any point, and avoid a percentage that implies a guaranteed solve.
 
 | Skill | Initial evidence | Next step if missing |
 | --- | --- | --- |
@@ -126,7 +128,7 @@ When evidence is insufficient use “Try this next”. Distinguish self-confirme
 
 ### A journal that helps after a miss
 
-Make “Log an attempt” available from the dashboard and Lessons 9–10. Support an ordinary cube without a timer. Collect the outcome in one tap, then an optional symptom. Separate guided examples, independent blind attempts and eyes-open practice. Outcomes include solved, almost solved, unsuccessful, stopped during memo and stopped during execution. Keep recording a miss as easy as recording a success.
+Offer a dedicated “Blindfold Solve Practice” activity on the Drills screen, reachable at `/drill?activity=blindfold-solve`. Link to it from Lessons 9–10, the relevant daily plan step, and the homepage when the learner reaches the physical solving lessons or has existing solve history. Remove the standalone logging form from the homepage. History displays past attempts with edit/delete; the dedicated activity is the entry point for new solve records. The activity remains accessible from the drill chooser at any experience level. Support an ordinary cube without a timer. Collect the outcome in one tap, then an optional symptom. Separate guided examples, independent blind attempts and eyes-open practice. Outcomes include solved, almost solved, unsuccessful, stopped during memo and stopped during execution. Keep recording a miss as easy as recording a success.
 
 | What the learner reports | Offer next |
 | --- | --- |
@@ -137,7 +139,7 @@ Make “Log an attempt” available from the dashboard and Lessons 9–10. Suppo
 | Cube still scrambled | Rehearse setup, swap and undo from a written memo with eyes open |
 | Unsure | Repeat the same scramble eyes open and use the Lesson 10 troubleshooting table |
 
-Describe possible causes as hypotheses. Retain the symptom, next action and resolution status. “Try now”, “Save for tomorrow” and “Resolved” must work offline. A saved recommendation remains visible until resolved or superseded. Offer edit and delete for mistakes. Never require the learner to share their scramble or enter free text.
+Describe possible causes as hypotheses. Retain the symptom, next action and resolution status. “Try now”, “Save for tomorrow” and “Resolved” must work offline. A saved recommendation remains visible until resolved or superseded. Offer edit and delete for mistakes. Never require the learner to share their scramble or enter free text. Allow optional private comments and memo/execution durations on physical solve records. Keep them out of analytics and reports; distinguish self-reported durations from graded drill timings.
 
 Persist the earliest valid independent success per learner. The existing success button and the journal must use the same idempotent operation. Save a timestamp and source, show one celebration, retain it on another device after sync and allow correction. If a success is withdrawn, recompute from remaining evidence. Emit the first-solve metric once per learner, and use corrected state in reports. Preserve original milestone-only records when the journal arrives.
 
@@ -147,7 +149,7 @@ Persist the earliest valid independent success per learner. The existing success
 
 ### Weekly practice
 
-Show Monday–Sunday learning-day markers and a default four-day goal, configurable from one to seven. Count each date once. Show total days, calendar history and consecutive weeks meeting the goal. A partial current week does not erase a run of completed weeks. Count it when the target is reached. Apply goal edits next week and keep each week’s target snapshot. Show a new learner joining on Friday the days they practiced without labeling their first partial week a failure. Defer daily grace rules, a 3 AM cutoff and streak repair.
+For unregistered users, hide the weekly calendar and weekly target controls until two distinct learning days have been recorded on this device. On the first learning day, show a compact achievement with no registration pressure; on day two, show the weekly calendar and local-only storage explanation. Count prior learning dates across week boundaries. Registered users retain the full calendar and configurable goal from the start. Show Monday–Sunday learning-day markers and a default four-day goal, configurable from one to seven. Count each date once. Show total days, calendar history and consecutive weeks meeting the goal. A partial current week does not erase a run of completed weeks. Count it when the target is reached. Apply goal edits next week and keep each week’s target snapshot. Show a new learner joining on Friday the days they practiced without labeling their first partial week a failure. Defer daily grace rules, a 3 AM cutoff and streak repair.
 
 ### Earned registration and the optional challenge
 
@@ -178,7 +180,7 @@ Use an atomic unique claim per subscription, message and eligibility window, pro
 
 ## 8. Implementation order and release decisions
 
-The implementation campaign lives in `workflows/retention/retention.campaign.yaml`. Each row is a separately verifiable change. The order reflects shared data dependencies. Observe a baseline before enabling coaching for everyone. A successful coding campaign does not authorize deployment.
+The original implementation campaign lives in `workflows/retention/retention.campaign.yaml`. The subsequent UX improvements live in `workflows/retention-followup/retention-followup.campaign.yaml` and run on the existing implementation. Each row is a separately verifiable change. The order reflects shared data dependencies. Observe a baseline before enabling coaching for everyone. A successful coding campaign does not authorize deployment.
 
 | Priority | Item | Completion evidence |
 | --- | --- | --- |

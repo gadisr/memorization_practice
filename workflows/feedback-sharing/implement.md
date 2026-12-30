@@ -1,0 +1,5 @@
+$goal
+
+Read docs/feedback-sharing.md and workflows/feedback-sharing/README.md in full. Inspect the current working tree including untracked files and applicable project instructions. Implement only this stage and preserve previous stages. Respect all local work. Do not reset, stash, switch branches, commit, push, deploy or publish. No new dependencies, global settings, external services, credentials, sandbox changes or outbound submissions. Do not change workflows or gates.
+
+Write meaningful failing tests first using the exact filenames and registration in README. Inspect the real drill registry, existing navigation and SPA lifecycle. Reuse existing components. Keep personal feedback and product feedback separate. Use local fixtures and route interception for all external providers with no live calls. Preserve service worker versioning, consent behavior, owner separation and accessibility. Use fake-account.ts and public-api.ts where appropriate. Never weaken tests. Run focused checks via the repo browser helper. Document touched files, tests run and remaining manual checks. The subsequent tool gate verifies independently.
