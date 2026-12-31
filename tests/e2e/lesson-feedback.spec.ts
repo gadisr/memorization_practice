@@ -59,3 +59,24 @@ test('comment-only, length validation, and mobile layout', async({page})=>{
   await expect.poll(()=>writes.length).toBe(1);expect(writes[0].rating).toBeNull();
   expect(await widget.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBeTruthy();
 });
+
+test('a failed comment keeps its draft and retry checks the saved row', async({page})=>{
+  let saved: any=null, fail=true;
+  await page.route('**/lessons/**/feedback/me?*', route=>route.fulfill({json:{response:saved}}));
+  await page.route('**/lessons/feedback/guest-session', route=>route.fulfill({json:{ok:true}}));
+  await page.route('**/lessons/**/feedback', route=>{
+    const body=route.request().postDataJSON();
+    if(fail){fail=false;return route.fulfill({status:503,json:{detail:'Unavailable'}});}
+    saved={version:body.version,revision:1,rating:body.rating,comment:body.comment,reasons:body.reasons};
+    return route.fulfill({json:{response:saved,changed:true}});
+  });
+  await page.goto('/intro.html');
+  const widget=page.locator('#lesson-feedback');
+  await widget.getByRole('button',{name:'Leave a comment'}).click();
+  await widget.locator('textarea').fill('Please add diagrams.');
+  await widget.getByRole('button',{name:'Send feedback'}).click();
+  await expect(widget.getByRole('button',{name:'Retry'})).toBeVisible();
+  await expect(widget.locator('textarea')).toHaveValue('Please add diagrams.');
+  await widget.getByRole('button',{name:'Retry'}).click();
+  await expect(widget.getByText('Thanks for helping us improve this lesson!')).toBeVisible();
+});

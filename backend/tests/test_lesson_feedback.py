@@ -102,3 +102,29 @@ def test_guest_and_account_routes(database, monkeypatch):
             assert (await a.delete(path+"?version=1",headers={"If-Match":"1"})).status_code == 204
             assert (await a.get(path+"/me?version=1")).json()["response"] is None
     asyncio.run(exercise())
+
+
+def test_reviewer_http_and_csv(database, monkeypatch):
+    httpx = pytest.importorskip("httpx")
+    repo.save(database, "how-it-works", body(comment='=1+1\n"quote"', reasons=["visuals"]), None, "a")
+    repo.save(database, "letters", body(rating=4), None, "b")
+    app = FastAPI()
+    app.include_router(routes.router, prefix="/api/v1")
+    app.dependency_overrides[get_db] = lambda: database
+    monkeypatch.setattr(routes, "SessionLocal", sessionmaker(bind=database.bind))
+    monkeypatch.setattr(settings, "LESSON_FEEDBACK_REVIEWER_UIDS", "allowed")
+    actor = SimpleNamespace(firebase_uid="denied")
+    app.dependency_overrides[routes.feedback_user] = lambda: actor
+    async def exercise():
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app),base_url="http://testserver") as client:
+            base = "/api/v1/admin/lesson-feedback"
+            for endpoint in ["", "/summary", "/export.csv"]:
+                assert (await client.get(base+endpoint)).status_code == 403
+            actor.firebase_uid = "allowed"
+            response = await client.get(base+"/export.csv?lesson=how-it-works")
+            assert response.status_code == 200 and response.headers["cache-control"] == "no-store"
+            result = list(csv.DictReader(io.StringIO(response.text)))
+            assert len(result) == 1 and result[0]["comment"] == "'=1+1\n\"quote\""
+            assert result[0]["reasons"] == "visuals"
+            assert "guest_digest" not in result[0] and "user_id" not in result[0]
+    asyncio.run(exercise())

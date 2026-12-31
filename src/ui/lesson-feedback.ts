@@ -100,7 +100,7 @@ export function mountLessonFeedback(): void {
     if (err instanceof FeedbackError) {
       if (err.status === 401) return 'Your sign-in changed. Refresh and try again.';
       if (err.status === 409) return 'Feedback or the lesson changed. Reload and review before saving.';
-      if (err.status === 428) return 'Enable cookies to save feedback, then retry.';
+      if (err.status === 428) { sessionReady = false; return 'Enable cookies to save feedback, then retry.'; }
       if (err.status === 429) return 'Too many requests. Try again later.';
       if (err.status === 422) return 'Check your feedback and try again.';
     }
@@ -176,10 +176,41 @@ export function mountLessonFeedback(): void {
   remove.addEventListener('click', () => {
     if (window.confirm('Remove your feedback for this lesson?')) { pending = 'remove'; void flush(); }
   });
-  retry.addEventListener('click', () => {
+  async function retryWrite(): Promise<void> {
+    if (!failed || busy) return;
     if (failed === 'load') { void load(); return; }
-    pending = failed; void flush();
-  });
+    const action = failed, g = generation, oldRevision = saved?.revision ?? 0;
+    busy = true; status.textContent = 'Checking saved feedback…'; render();
+    try {
+      const current = await requestFeedback<{response:Feedback|null}>(path + '/me' + suffix, account);
+      if (!contextValid(g)) return;
+      if (action === 'remove' && !current.response) {
+        saved = null; resetDraft(); detailsOpen = false; failed = null;
+        status.textContent = 'Feedback removed.';
+      } else {
+        const expected = feedbackPayload(saved, lesson.version, desired,
+          action === 'send' ? normalizedComment(textarea.value) : saved?.comment ?? null,
+          action === 'send' ? selectedReasons() : saved?.reasons ?? []);
+        const result = current.response;
+        const matches = action !== 'remove' && result && result.rating === expected.rating &&
+          result.comment === expected.comment && JSON.stringify(result.reasons) === JSON.stringify(expected.reasons);
+        saved = result;
+        if (matches) {
+          failed = null;
+          status.textContent = action === 'send' ? 'Thanks for helping us improve this lesson!' : 'Rating saved.';
+          if (action === 'send') detailsOpen = false;
+        } else if ((result?.revision ?? 0) !== oldRevision) {
+          // Leave the draft intact. A second intentional retry is required to replace newer feedback.
+          status.textContent = 'Your saved feedback changed. Saved rating: ' + (result?.rating ?? 'none') +
+            '. Review your draft, then select Retry to replace it.';
+        } else {
+          pending = action; failed = null;
+        }
+      }
+    } catch (err) { if (contextValid(g)) status.textContent = errorText(err); }
+    finally { if (g === generation) { busy = false; render(); if (pending) void flush(); } }
+  }
+  retry.addEventListener('click', () => { void retryWrite(); });
   window.addEventListener('storage', () => { if (activeFeedbackAccount() !== account) resetIdentity(); });
   window.addEventListener('pageshow', () => { if (activeFeedbackAccount() !== account) resetIdentity(); });
   if (typeof IntersectionObserver !== 'undefined') {
