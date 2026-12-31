@@ -132,6 +132,10 @@
   <p>Need a reminder of the moves? See the <a href="/guides/solving-edges.html#move-notation">move reminder in lesson 6</a>.</p>
 </header>
 <section>
+  <h2>Compare the two methods</h2>
+  <div class="table-scroll"><table><tr><th></th><th>Edges</th><th>Corners</th></tr><tr><td>Buffer</td><td>b</td><td>A</td></tr><tr><td>Fixed target</td><td>d</td><td>P</td></tr><tr><td>Setup faces</td><td>L, D, Lw, Dw</td><td>R, F, D</td></tr><tr><td>Extra swap</td><td>B/C</td><td>a/d</td></tr></table></div>
+</section>
+<section>
   <h2>The corner swap</h2>
   <p>Same idea as the edges. One algorithm, always between the buffer <code>A</code> and the spot <code>P</code>.</p>
   <p><code>R U' R' U' R U R' F' R U R' U' R' F R</code></p>
@@ -162,7 +166,7 @@
 </section>
 <section>
   <h2>Which moves a setup may use</h2>
-  <p>Same rule as lesson 6: do not move a piece the swap moves. The corner swap moves the buffer corner, the corner in <code>P</code>, and the top-back and top-left edges.</p>
+  <p>Protect the buffer and the two extra edges. Move the target sticker into P, swap and undo. The corner swap moves the buffer corner, the corner in <code>P</code>, and the top-back and top-left edges.</p>
   <figure data-cube="" data-highlight="A E R P K V a q d e" data-tint-faces="R F D" data-face-labels="U L B"><figcaption>The pieces the corner swap moves. Allowed setup layers are <code>R</code>, <code>F</code> and <code>D</code>. Not allowed: <code>U</code>, <code>L</code> and <code>B</code>.</figcaption></figure>
   <ul>
     <li><strong>Not allowed:</strong> <code>U</code>, <code>L</code> and <code>B</code>. Each of them moves the buffer corner, and each moves at least one of those two edges.</li>
@@ -171,9 +175,13 @@
   <p><code>L</code> is the main edge setup move and is forbidden here. <code>R</code> and <code>F</code> are forbidden for edges and allowed here. The rule is the same. The pieces to protect are different.</p>
 </section>
 <section>
+  <h2>Practice one swap at a time</h2>
+  <p>Start with P, then O, then K. Do each twice from solved. Then select a familiar scramble. Use the next and previous controls for setup, swap and undo.</p><div class="guided-widget" data-execution="corners" data-examples="corner-3 full-even"><p>Use the worked example below as a reference.</p></div>
+</section>
+<section>
   <h2>All corner setups</h2>
   <p><code>A</code>, <code>E</code> and <code>R</code> are the buffer and are never executed.</p>
-  <div class="table-scroll"><table><tr><th>Letter</th><th>Setup</th><th>Undo</th></tr>
+  <details><summary>Show all setups</summary><div class="table-scroll"><table><tr><th>Letter</th><th>Setup</th><th>Undo</th></tr>
 <tr data-letter="B"><td><strong>B</strong></td><td class="setup"><code>R D'</code></td><td class="undo"><code>D R'</code></td></tr>
 <tr data-letter="C"><td><strong>C</strong></td><td class="setup"><code>F</code></td><td class="undo"><code>F'</code></td></tr>
 <tr data-letter="D"><td><strong>D</strong></td><td class="setup"><code>F R'</code></td><td class="undo"><code>R F'</code></td></tr>
@@ -195,7 +203,7 @@
 <tr data-letter="V"><td><strong>V</strong></td><td class="setup"><code>D' F'</code></td><td class="undo"><code>F D</code></td></tr>
 <tr data-letter="W"><td><strong>W</strong></td><td class="setup"><code>D2 F'</code></td><td class="undo"><code>F D2</code></td></tr>
 <tr data-letter="X"><td><strong>X</strong></td><td class="setup"><code>D F'</code></td><td class="undo"><code>F D'</code></td></tr>
-</table></div>
+</table></div></details>
 </section>
 <section data-example-scramble="F R2 B' D2 F' B">
   <h2>Worked example: finish the scramble from lesson 6</h2>
@@ -227,6 +235,8 @@
   <h2>Check yourself</h2>
   <details><summary>Which letter needs no setup?</summary><p><code>P</code>.</p></details>
   <details><summary>Which three faces may a corner setup not turn, and what do they have in common?</summary><p><code>U</code>, <code>L</code> and <code>B</code>. Each moves the buffer corner, and each moves at least one of the two edges the swap trades.</p></details>
+  <details><summary>Why is L forbidden for a corner setup?</summary><p>It moves the protected buffer and extra edge.</p></details>
+  <p class="goal"><strong>Ready to continue:</strong> You can execute a short corner memo with a normal cube.</p>
 </section>
 <div data-lead-capture data-placement="lesson_end"></div>
 <nav class="lesson-nav"><a rel="prev" href="/guides/solving-edges.html">← 6. Executing edges</a><a rel="next" href="/guides/parity.html">8. Parity →</a></nav>
