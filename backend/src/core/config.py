@@ -28,6 +28,7 @@ class Settings(BaseSettings):
 
     # Admin CSV export for subscribed leads. Unset disables the endpoint.
     LEADS_EXPORT_TOKEN: Optional[str] = None
+    LESSON_FEEDBACK_REVIEWER_UIDS: str = ""
 
     # Coaching surfaces. Independent of mail credentials. Unset stays on.
     COACHING_ENABLED: bool = True

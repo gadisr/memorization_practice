@@ -14,9 +14,9 @@ from sqlalchemy.exc import IntegrityError
 ACTIVITY_REVISION = "008"
 PRIOR_HEAD = "007"
 FOLLOWUP_PRIOR_HEAD = "014"
-HEAD = "018"
+HEAD = "019"
 SESSION_TABLES = ("sessions", "notation_sessions")
-CHAIN = ("008", "009", "010", "011", "012", "013", "014", "015", "016", "017", "018")
+CHAIN = ("008", "009", "010", "011", "012", "013", "014", "015", "016", "017", "018", "019")
 HEAD_TABLES = (
     "practice_activities",
     "measurement_events",
@@ -32,6 +32,7 @@ HEAD_TABLES = (
     "mail_subscriptions",
     "mail_deliveries",
     "drill_feedback",
+    "lesson_feedback",
 )
 
 # The columns this migration touches, as revision 007 left them. SQLite cannot run revision 001.

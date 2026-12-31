@@ -193,9 +193,9 @@ function checkSharedUiAndPrivacyCopy(): void {
   const lesson = read('src/ui/lesson.ts');
   const productUi = read('src/ui/product-feedback.ts');
   assert.match(productUi, /setAttribute\('role', 'dialog'\)/);
-  assert.match(productUi, /Was this lesson helpful/);
+  assert.doesNotMatch(productUi, /Was this lesson helpful/);
   assert.match(lesson, /product-feedback/);
-  assert.match(lesson, /mountLessonHelpful/);
+  assert.match(lesson, /mountLessonFeedback/);
   const app = read('src/app.ts');
   assert.match(app, /product-feedback|Give feedback on this drill/);
   const tracing = read('src/ui/tracing-renderer.ts');
