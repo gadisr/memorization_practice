@@ -24,7 +24,7 @@ export function mountLessonFeedback(): void {
         <div class="feedback-reasons">${Object.entries(REASONS).map(([code, label]) => `<label><input type="checkbox" value="${code}"> ${label}</label>`).join('')}</div>
       </fieldset>
       <label for="lesson-feedback-comment" data-prompt></label>
-      <textarea id="lesson-feedback-comment" rows="3" placeholder="Share a short comment"></textarea>
+      <textarea id="lesson-feedback-comment" rows="2" placeholder="Share a short comment"></textarea>
       <div class="feedback-scale"><small>Please don't include personal information.</small><small data-counter>0/300</small></div>
       <button class="button" type="button" data-action="send">Send feedback</button>
     </div>
