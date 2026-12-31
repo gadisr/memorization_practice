@@ -27,6 +27,9 @@ test.describe('HTTP status', () => {
     const drill = await request.get('/drill');
     const html = await drill.text();
     expect(html).toContain('noindex');
+    expect(html).toContain('name="twitter:url" content="https://blindfoldcubing.com/drill"');
+    expect(html).toContain('property="og:title" content="Drills — Blindfold Cubing Training"');
+    expect(html).not.toContain('"@type": "WebSite"');
     expect(html).toContain('<title>Drills — Blindfold Cubing Training</title>');
     const tutorials = await request.get('/tutorials');
     const tutorialsHtml = await tutorials.text();
@@ -48,4 +51,30 @@ test.describe('HTTP status', () => {
     expect(response.status()).toBe(200);
     expect(await response.text()).toContain('hello@blindfoldcubing.com');
   });
+});
+
+test('search metadata follows canonical pages before JavaScript loads', async ({ request }) => {
+  const origin = 'https://blindfoldcubing.com';
+  const sitemap = await (await request.get('/sitemap.xml')).text();
+  const urls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => match[1]);
+  for (const url of urls) {
+    const path = new URL(url).pathname;
+    if (!/^\/(?:guides\/|practice\/|intro\.html|lettering-system\.html|tutorials|$)/.test(path)) continue;
+    const response = await request.get(path);
+    expect(response.status(), path).toBe(200);
+    const source = await response.text();
+    expect(source).toContain(`rel="canonical" href="${url}"`);
+    const schemas = [...source.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)]
+      .map(match => JSON.parse(match[1]));
+    const website = schemas.find(schema => schema['@type'] === 'WebSite');
+    if (path === '/') {
+      expect(website.url).toBe(origin + '/');
+      continue;
+    }
+    expect(website).toBeUndefined();
+    if (path === '/tutorials') continue;
+    const trail = schemas.find(schema => schema['@type'] === 'BreadcrumbList');
+    expect(trail.itemListElement.map((item: { item: string }) => item.item), path)
+      .toEqual([origin + '/', origin + '/tutorials', url]);
+  }
 });

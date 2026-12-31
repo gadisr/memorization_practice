@@ -15,7 +15,6 @@ import { claimGuestHabits } from './storage/weekly-practice-local.js';
 import { mountWeeklyPractice, resetWeeklyPracticeMarkup } from './ui/weekly-practice.js';
 import {
   bindSettingsMailPreferences,
-  mountMailPreferenceOffer,
   renderSettingsMailPreferences
 } from './ui/mail-preferences.js';
 import { syncHabits } from './services/weekly-practice-sync.js';
@@ -359,10 +358,6 @@ export async function initializeApp(): Promise<void> {
     attachEventListeners();
     initializeAuthUI();
     bindSettingsMailPreferences();
-    window.addEventListener('identity-changed', () => {
-      void mountMailPreferenceOffer();
-    });
-    void mountMailPreferenceOffer();
     initializeKeyboardHandler();
     bindTrainingViewport();
     bindCtaClicks(document);

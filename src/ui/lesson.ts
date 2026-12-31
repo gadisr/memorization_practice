@@ -87,6 +87,8 @@ function drawDiagrams(): void {
       tintFaces: words(figure.dataset.tintFaces),
       faceLabels: words(figure.dataset.faceLabels)
     }));
+    const caption = figure.querySelector('figcaption')?.textContent?.trim();
+    if (caption) figure.querySelector('svg')?.setAttribute('aria-label', caption);
   });
 }
 

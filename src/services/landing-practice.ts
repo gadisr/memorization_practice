@@ -12,8 +12,8 @@ export const SEO_SNIPPET_COMMIT = '73551a964c62f96b470f2e068450176c60c896fe';
 export const LANDING_SNIPPETS = [
   {
     path: '/lettering-system.html',
-    title: 'Speffz Lettering Scheme | Edge and Corner Maps',
-    description: 'Learn the Speffz lettering scheme for blindfold cubing. Use the edge and corner maps to find each sticker’s letter, identify both buffers and practice recall.'
+    title: 'Speffz Lettering Scheme | Interactive 3×3 Cube Maps',
+    description: 'Learn the Speffz lettering scheme with interactive edge and corner maps. Find each sticker from A to X, identify the buffers and try a free five-sticker quiz.'
   },
   {
     path: '/practice/speffz-trainer.html',
@@ -22,8 +22,8 @@ export const LANDING_SNIPPETS = [
   },
   {
     path: '/guides/speffz-notation.html',
-    title: 'Speffz Lettering Chart | Printable Reference Sheet',
-    description: 'Print-ready Speffz lettering chart. Hold the cube white up and green front, then print this reference sheet for letters, buffers and setups.'
+    title: 'Speffz Lettering Chart | Free Printable Cheat Sheet',
+    description: 'Print the Speffz lettering chart for a 3×3 cube. Keep edge and corner letters, buffers, setup moves and Old Pochmann algorithms together on one sheet.'
   }
 ] as const;
 

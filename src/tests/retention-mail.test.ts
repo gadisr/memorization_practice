@@ -8,7 +8,6 @@ import {
 } from '../ui/lead-capture.js';
 import {
   MAIL_CONSENT_VERSION,
-  MAIL_PREFERENCE_OFFER_KEY,
   defaultMailPreferences,
   isLeadConsentWidened,
   mailPreferenceCopy,
@@ -49,7 +48,6 @@ function checkDefaultsStayOff(): void {
   assert.equal(LEAD_CONSENT_VERSION, 'lc1-v1');
   assert.match(LEAD_CONSENT_TEXT, /plan and occasional practice tips/);
   assert.equal(isLeadConsentWidened(LEAD_CONSENT_VERSION, defaultMailPreferences()), false);
-  assert.equal(MAIL_PREFERENCE_OFFER_KEY, 'bld_mail_pref_offer_seen');
 }
 
 function checkUncheckedRegistrationChoices(): void {
@@ -175,7 +173,7 @@ function checkPageMarkup(): void {
   assert.match(home, /id="mail-pref-recap"/);
   assert.doesNotMatch(home, /id="settings-nav-preferences"/);
   const offerUi = readFileSync(new URL('../../src/ui/mail-preferences.ts', import.meta.url), 'utf8');
-  assert.match(offerUi, /mail-preference-offer/);
+  assert.doesNotMatch(offerUi, /mail-preference-offer/);
   const register = readFileSync(new URL('../../src/ui/auth-forms.ts', import.meta.url), 'utf8');
   assert.match(register, /register-mail-welcome/);
   assert.match(register, /register-mail-reminder/);

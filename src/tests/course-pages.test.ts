@@ -156,9 +156,9 @@ assert(existsSync('public/tailwind.css'), 'missing compiled tailwind.css');
 
 const stripTags = (html: string): string => html.replace(/<script[\s\S]*?<\/script>/gi, ' ').replace(/<style[\s\S]*?<\/style>/gi, ' ').replace(/<[^>]+>/g, ' ');
 const mandatedLandingDescriptions = new Map([
-  ['public/lettering-system.html', 'Learn the Speffz lettering scheme for blindfold cubing. Use the edge and corner maps to find each sticker’s letter, identify both buffers and practice recall.'],
+  ['public/lettering-system.html', 'Learn the Speffz lettering scheme with interactive edge and corner maps. Find each sticker from A to X, identify the buffers and try a free five-sticker quiz.'],
   ['public/practice/speffz-trainer.html', 'Use the free Speffz trainer to practice edge and corner letters in your browser. Choose a drill or print the lettering sheet for reference.'],
-  ['public/guides/speffz-notation.html', 'Print-ready Speffz lettering chart. Hold the cube white up and green front, then print this reference sheet for letters, buffers and setups.']
+  ['public/guides/speffz-notation.html', 'Print the Speffz lettering chart for a 3×3 cube. Keep edge and corner letters, buffers, setup moves and Old Pochmann algorithms together on one sheet.']
 ]);
 for (const page of pages) {
   const html = readFileSync(page, 'utf8');
