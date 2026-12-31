@@ -252,7 +252,7 @@ function trackLessonPage(): void {
 showLessonPlace();
 drawDiagrams();
 trackLessonPage();
-mountGuidedLessons();
+mountGuidedLessons(syncLessonAccount);
 
 if (document.querySelector('.cube-anim, [data-cube3d]')) {
   prepareAnimCubeHooks();

@@ -6,6 +6,8 @@ import { generate_scramble_sequence } from '../services/cube-scrambler.js';
 import { type PieceType } from '../services/tracing-grader.js';
 import { PARITY_ALGORITHM } from '../services/move-applier.js';
 import { trackEvent } from '../services/analytics.js';
+import { recordAttempt, readAttempts } from '../storage/attempt-journal-local.js';
+import { recordAttemptMeasurement } from '../services/measurement.js';
 import { readActiveAccountId } from '../storage/course-progress-local.js';
 
 const by = <T extends HTMLElement>(host: HTMLElement, selector:string) => host.querySelector<T>(selector)!;
@@ -110,7 +112,7 @@ function recallWidget(host:HTMLElement) {
   by(host,'[data-new]').onclick=()=>{clear();i=(i+1)%lists.length;setHidden(false);by<HTMLInputElement>(host,'input').value='';by<HTMLTextAreaElement>(host,'textarea').value='';status(host,'');event('start','recall','short-list');};
   by(host,'form').onsubmit=ev=>{ev.preventDefault();if(!hidden){status(host,'Hide the letters before checking your recall.');return;}const diff=recallDifference(lists[i],by<HTMLInputElement>(host,'input').value);status(host,diff===-1?'Correct, including the order!':'Check letter '+(diff+1)+', in pair '+(Math.floor(diff/2)+1)+'. Reveal the list and try again.');if(diff===-1)event('complete','recall','short-list');};draw();
 }
-function firstSolve(host:HTMLElement) {
+function firstSolve(host:HTMLElement,sync:()=>Promise<boolean>) {
   const stages:ExampleId[]=['edge-3','corner-3','combined','short-odd','full-odd','full-even'];
   host.innerHTML='<label>Challenge <select>'+stages.map((id,i)=>'<option value="'+id+'">'+(i+1)+'. '+EXAMPLES[id].title+'</option>').join('')+'<option value="random">Fresh random scramble</option></select></label><div data-work></div><p role="status"></p>';
   const work=by(host,'[data-work]');let e:Example,state:string,edges='',corners='',active=false,assisted=false,blind=false,hidden:HTMLElement[]=[];
@@ -151,9 +153,25 @@ function firstSolve(host:HTMLElement) {
     by(work,'[data-back]').onclick=()=>begin(true);
   }
   function result(){
+    const owner=readActiveAccountId();
+    let reported=false;
+    const full=['full-even','full-odd','random'].includes(e.id);
+    const report=(solved:boolean)=>{
+      if(reported||readActiveAccountId()!==owner)return false;
+      if(full){
+        const mode=e.id==='random'&&!assisted?'independent':'guided';
+        const prior=readAttempts(owner,undefined,{includeAll:true}).filter(a=>a.mode==='independent');
+        const stored=recordAttempt(owner,{mode,outcome:solved?'solved':'unsuccessful',symptom:solved?null:'unsure'});
+        if(!stored.isStored){status(host,'Could not save the attempt. Try again.');return false;}
+        recordAttemptMeasurement(stored.attempt,owner,undefined,{firstAttempt:mode==='independent'&&!prior.length,recovery:mode==='independent'&&prior.some(a=>a.outcome!=='solved')});
+        document.dispatchEvent(new Event('guided-attempt-saved'));
+        if(owner)void sync().then(()=>document.dispatchEvent(new Event('guided-attempt-saved')));
+      }
+      reported=true;return true;
+    };
     showPage();choose(host).parentElement!.hidden=false;active=false;work.innerHTML='<p>How did your physical cube turn out?</p><div class="guided-actions"><button data-success>Solved</button><button data-failed>Not solved</button><button data-retry>Retry same scramble</button></div><p data-result></p>';
-    by(work,'[data-success]').onclick=()=>{event('complete','first-solve',e.id,assisted);by(work,'[data-result]').textContent='Well done! You completed this challenge.';by<HTMLButtonElement>(work,'[data-success]').disabled=true;by<HTMLButtonElement>(work,'[data-failed]').disabled=true;if(['full-even','full-odd','random'].includes(e.id)){by(work,'[data-result]').append(' If this was your first complete blind solve, use the first-solve report below.');document.getElementById('first-blind-solve-report')?.focus();}};
-    by(work,'[data-failed]').onclick=()=>{by(work,'[data-result]').innerHTML='Try the same scramble again or <a href="/guides/practice-and-troubleshooting.html">diagnose the failure</a>.';};
+    by(work,'[data-success]').onclick=()=>{if(!report(true))return;event('complete','first-solve',e.id,assisted);by(work,'[data-result]').textContent='Well done! You completed this challenge.';by<HTMLButtonElement>(work,'[data-success]').disabled=true;by<HTMLButtonElement>(work,'[data-failed]').disabled=true;if(['full-even','full-odd','random'].includes(e.id)){by(work,'[data-result]').append(' If this was your first complete blind solve, use the first-solve report below.');document.getElementById('first-blind-solve-report')?.focus();}};
+    by(work,'[data-failed]').onclick=()=>{if(!report(false))return;by<HTMLButtonElement>(work,'[data-success]').disabled=true;by<HTMLButtonElement>(work,'[data-failed]').disabled=true;by(work,'[data-result]').innerHTML='Try the same scramble again or <a href="/guides/practice-and-troubleshooting.html">diagnose the failure</a>.';};
     by(work,'[data-retry]').onclick=()=>begin(true);
   }
   choose(host).onchange=()=>{if(active&&!window.confirm('Discard this attempt and change challenge?')){choose(host).value=lastChoice;return;}begin();};
@@ -171,8 +189,8 @@ function diagnostic(host:HTMLElement){
   const options=[['Sticker letters','/lettering-system.html'],['Cycle or orientation','/guides/tracing-edges.html'],['Corner tracing','/guides/tracing-corners.html'],['Missing images or recall order','/guides/improve-visualization-memory.html'],['Setup or undo','/guides/solving-edges.html'],['Parity decision','/guides/parity.html#parity-decision'],['Cube orientation','/guides/solving-corners.html']];
   host.innerHTML='<label>What needs practice? <select>'+options.map(([l],i)=>'<option value="'+i+'">'+l+'</option>').join('')+'</select></label><p><a data-recommendation>Review this skill</a></p>';const draw=()=>{const [label,href]=options[Number(choose(host).value)];const a=by<HTMLAnchorElement>(host,'[data-recommendation]');a.href=href;a.textContent='Practice: '+label;};choose(host).onchange=draw;draw();
 }
-export function mountGuidedLessons() {
-  const widgets:[string,(h:HTMLElement)=>void][]=[['[data-guided-trace]',traceWidget],['[data-independent-trace]',independent],['[data-letter-reveal]',letterReveal],['[data-execution]',viewer],['[data-parity-quiz]',parityWidget],['[data-recall]',recallWidget],['[data-guided-solve]',firstSolve],['[data-intro-swaps]',introSwaps],['[data-diagnostic]',diagnostic]];
+export function mountGuidedLessons(sync:()=>Promise<boolean>) {
+  const widgets:[string,(h:HTMLElement)=>void][]=[['[data-guided-trace]',traceWidget],['[data-independent-trace]',independent],['[data-letter-reveal]',letterReveal],['[data-execution]',viewer],['[data-parity-quiz]',parityWidget],['[data-recall]',recallWidget],['[data-guided-solve]',h=>firstSolve(h,sync)],['[data-intro-swaps]',introSwaps],['[data-diagnostic]',diagnostic]];
   const mount=(host:HTMLElement,fn:(h:HTMLElement)=>void)=>{host.dataset.guidedMounted='1';fn(host);};
   for(const [selector,fn] of widgets)document.querySelectorAll<HTMLElement>(selector).forEach(host=>{if(!host.dataset.guidedMounted)mount(host,fn);});
   let identity=readActiveAccountId();

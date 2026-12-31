@@ -174,3 +174,11 @@ git diff --check
 ## Prompt for the implementation model
 
 Read docs/guided-beginner-lessons-plan.md in full. Implement work package 0 and all four phases in order. Begin with the guided Lesson 3 trace and use it in Lessons 2 and 4. Keep working through tests and regression fixes. Preserve the ten lesson routes, compact feedback, guest access, existing learner progress and disabled reviewer access. Open a PR against develop. When authorized, merge after checks pass, verify the exact staging deployment and report results. Leave production unchanged.
+
+## Implementation notes
+
+- Guided tracing uses a fixed position and derived destination steps, including a separate cycle returning via another sticker. The independent grader accepts alternative memos by solved piece outcome.
+- The execution viewer advances in setup/swap/undo groups and offers optional timed playback of those snapshots. It is not a second cube animation engine. Scramble playback for the first solve uses individual face-turn snapshots.
+- Full attempt results use the existing journal and measurement service. Partial exercises never create a full attempt or set the first-solve milestone. Guided full attempts are recorded as guided; the existing explicit first-solve report remains available. A successful independent random attempt can qualify through the journal.
+- Feedback version 2 starts a fresh response for revised content. Version 1 data stays available through historical filters. Current-version endpoints reject stale clients.
+- Guided exercise events contain only bounded exercise/example/outcome labels. For a reporting period, compute next-lesson visits per current-lesson viewer, drill starts per lesson viewer, exercise completions per exercise start, first full solve reports per eligible learner and confusion reasons per response in each lesson version. Treat repeated sessions and hints separately. These are prospective measurement definitions, not observed improvement.
