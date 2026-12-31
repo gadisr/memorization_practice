@@ -27,6 +27,10 @@ jobs:
         env:
           API_BASE_URL: /api/v1
         run: npx playwright test tests/e2e/guided-lessons.spec.ts
+      - name: Test homepage, SEO, practice and email regressions in Chromium
+        env:
+          API_BASE_URL: /api/v1
+        run: npx playwright test tests/e2e/seo-status.spec.ts tests/e2e/homepage-course-map.spec.ts tests/e2e/growth-landings.spec.ts tests/e2e/retention-mail.spec.ts tests/e2e/practice-landings.spec.ts tests/e2e/ux-home.spec.ts tests/e2e/growth-firstdrill.spec.ts
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

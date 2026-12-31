@@ -6,7 +6,7 @@ Lead capture (`lc1-v1`, “plan and occasional practice tips”) is a separate r
 
 ## Preferences
 
-One row in `mail_subscriptions` is the subscription and suppression record for a normalized address. Scopes are `welcome`, `reminder` and `recap`. Each opt-in stores `mail-v1`, the time and the source (`registration`, `settings`, `google` or `offer`). Checkboxes start unchecked after registration, after Google sign-in and in Settings.
+One row in `mail_subscriptions` is the subscription and suppression record for a normalized address. Scopes are `welcome`, `reminder` and `recap`. Each opt-in stores `mail-v1`, the time and the source (`registration`, `settings`, `google` or `offer`). Checkboxes start unchecked at registration and in Settings until the learner opts in. Signing in does not show an email prompt on the homepage.
 
 Personalized reminder and recap mail also require a verified address that currently belongs to exactly one account. An unverified address, a changed address or an ambiguous shared address withholds personal content. Welcome mail, when opted in, stays generic in those cases except that an unverified or unmatched address is not sent sequence mail at all.
 

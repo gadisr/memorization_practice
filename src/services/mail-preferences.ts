@@ -3,7 +3,6 @@
  */
 
 export const MAIL_CONSENT_VERSION = 'mail-v1';
-export const MAIL_PREFERENCE_OFFER_KEY = 'bld_mail_pref_offer_seen';
 export const MAIL_PENDING_PREFS_KEY = 'bld_mail_pending_prefs';
 
 export interface MailScopes {
