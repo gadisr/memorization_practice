@@ -17,12 +17,16 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
-      - run: node dist/tests/course-pages.test.js && node dist/tests/lesson-feedback.test.js && node dist/tests/feedback-sharing-tally.test.js
+      - run: node dist/tests/guided-lessons.test.js && node dist/tests/course-pages.test.js && node dist/tests/lesson-feedback.test.js && node dist/tests/feedback-sharing-tally.test.js
       - run: npx playwright install --with-deps chromium
       - name: Test lesson feedback in Chromium
         env:
           API_BASE_URL: /api/v1
         run: npx playwright test tests/e2e/lesson-feedback.spec.ts tests/e2e/feedback-sharing-tally.spec.ts -g 'lesson ratings|all lessons|rating immediately|comment-only|a failed comment'
+      - name: Test guided lessons in Chromium
+        env:
+          API_BASE_URL: /api/v1
+        run: npx playwright test tests/e2e/guided-lessons.spec.ts
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

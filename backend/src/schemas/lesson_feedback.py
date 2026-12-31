@@ -3,16 +3,16 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 LESSONS = {
-    "how-it-works": ("How a blind solve works", 1),
-    "letters": ("Letters", 1),
-    "tracing-edges": ("Tracing edges", 1),
-    "tracing-corners": ("Tracing corners", 1),
-    "memorization": ("Memorization", 1),
-    "executing-edges": ("Executing edges", 1),
-    "executing-corners": ("Executing corners", 1),
-    "parity": ("Parity", 1),
-    "first-blind-solve": ("Your first blind solve", 1),
-    "practice-troubleshooting": ("Practice and troubleshooting", 1),
+    "how-it-works": ("How a blind solve works", 2),
+    "letters": ("Letters", 2),
+    "tracing-edges": ("Tracing edges", 2),
+    "tracing-corners": ("Tracing corners", 2),
+    "memorization": ("Memorization", 2),
+    "executing-edges": ("Executing edges", 2),
+    "executing-corners": ("Executing corners", 2),
+    "parity": ("Parity", 2),
+    "first-blind-solve": ("Your first blind solve", 2),
+    "practice-troubleshooting": ("Practice and troubleshooting", 2),
 }
 Reason = Literal["confusing", "examples", "explanation", "visuals", "pace", "technical", "other"]
 
