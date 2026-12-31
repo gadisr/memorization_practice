@@ -111,7 +111,11 @@ assert(existsSync('public/guides/parity.html'), 'missing parity.html');
 assert(existsSync('public/guides/practice-and-troubleshooting.html'), 'missing practice-and-troubleshooting.html');
 const sitemap = readFileSync('public/sitemap.xml', 'utf8');
 assert(!sitemap.includes('/try-blind-solve.html'), 'sitemap should not list the dropped lesson');
-for (const spa of ['/drill', '/stats', '/tutorials', '/playground']) {
+assert(sitemap.includes('<loc>https://blindfoldcubing.com/tutorials</loc>'), 'missing canonical tutorial index');
+assert(!sitemap.includes('/tutorials.html'), 'do not list tutorial redirect');
+const fallback = readFileSync('public/index.html', 'utf8').split('id="tutorials-guides-grid"')[1].split('</div>')[0];
+for (const guide of TUTORIAL_GUIDES) assert(fallback.includes('href="' + guide.href + '"'), 'missing fallback: ' + guide.href);
+for (const spa of ['/drill', '/stats', '/playground']) {
   assert(!sitemap.includes(`<loc>https://blindfoldcubing.com${spa}</loc>`), `sitemap should not list SPA route ${spa}`);
 }
 const titles = pages.map(page => {
@@ -151,9 +155,19 @@ assert(!readFileSync('public/index.html', 'utf8').includes('cdn.tailwindcss.com'
 assert(existsSync('public/tailwind.css'), 'missing compiled tailwind.css');
 
 const stripTags = (html: string): string => html.replace(/<script[\s\S]*?<\/script>/gi, ' ').replace(/<style[\s\S]*?<\/style>/gi, ' ').replace(/<[^>]+>/g, ' ');
+const mandatedLandingDescriptions = new Map([
+  ['public/lettering-system.html', 'Learn the Speffz lettering scheme for blindfold cubing. Use the edge and corner maps to find each sticker’s letter, identify both buffers and practice recall.'],
+  ['public/practice/speffz-trainer.html', 'Use the free Speffz trainer to practice edge and corner letters in your browser. Choose a drill or print the lettering sheet for reference.'],
+  ['public/guides/speffz-notation.html', 'Print-ready Speffz lettering chart. Hold the cube white up and green front, then print this reference sheet for letters, buffers and setups.']
+]);
 for (const page of pages) {
   const html = readFileSync(page, 'utf8');
   const description = html.match(/<meta name="description" content="([^"]*)"/)?.[1] ?? '';
+  const mandated = mandatedLandingDescriptions.get(page);
+  if (mandated) {
+    assert(description === mandated, `${page}: expected the organic landing description`);
+    continue;
+  }
   assert(description.length <= 155, `${page}: meta description is ${description.length} chars`);
 }
 for (const lesson of [

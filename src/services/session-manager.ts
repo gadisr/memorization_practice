@@ -9,6 +9,7 @@ import { calculateAverage } from './timer.js';
 import { saveSession } from '../storage/storage-adapter.js';
 import { getQualityMetric } from './quality-adapter.js';
 import { validateRecall } from './recall-validator.js';
+import { recordPractice, settlePractice } from './practice-activity-sync.js';
 
 let activeSession: SessionData | null = null;
 let sessionStartTime: number | null = null;
@@ -52,6 +53,7 @@ export function recordPairTiming(timing: number): void {
   activeSession.timings.push(timing);
 }
 
+/** Grade once. Repeating it before a save keeps the first recall, time and date, and updates the rating and notes. */
 export function gradeSession(
   userRecall: string,
   quality: number,
@@ -66,21 +68,15 @@ export function gradeSession(
     throw new Error('Invalid drill configuration');
   }
 
-  activeSession.averageTime = calculateAverage(activeSession.timings);
-
-  const recallValidation = validateRecall(
-    userRecall,
-    activeSession.pairs,
-    activeSession.drillType
-  );
-
-  activeSession.userRecall = userRecall;
-  activeSession.recallValidation = recallValidation;
-  activeSession.recallAccuracy = recallValidation.accuracy;
-
-  if (sessionStartTime) {
-    const totalTimeMs = Date.now() - sessionStartTime;
-    activeSession.totalTime = totalTimeMs / 1000;
+  if (!activeSession.gradedAt) {
+    const { id, drillType } = activeSession;
+    activeSession.averageTime = calculateAverage(activeSession.timings);
+    const recallValidation = validateRecall(userRecall, activeSession.pairs, drillType);
+    activeSession.userRecall = userRecall;
+    activeSession.recallValidation = recallValidation;
+    activeSession.recallAccuracy = recallValidation.accuracy;
+    if (sessionStartTime) activeSession.totalTime = (Date.now() - sessionStartTime) / 1000;
+    activeSession.gradedAt = recordPractice({ kind: 'drill', drillType, outcome: 'graded' }, { id }).occurredAt;
   }
 
   const metric = getQualityMetric(activeSession.drillType);
@@ -101,8 +97,9 @@ export async function persistGradedSession(): Promise<SessionData> {
   if (!activeSession) {
     throw new Error('No graded session to save');
   }
-  await saveSession(activeSession);
   const completedSession = { ...activeSession };
+  await saveSession(completedSession);
+  settlePractice(completedSession.id, 'saved');
   activeSession = null;
   sessionStartTime = null;
   return completedSession;
@@ -118,6 +115,7 @@ export async function finalizeSession(
 }
 
 export function cancelSession(): void {
+  if (activeSession?.gradedAt) settlePractice(activeSession.id, 'discarded');
   activeSession = null;
   sessionStartTime = null;
 }

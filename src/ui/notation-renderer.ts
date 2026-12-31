@@ -38,8 +38,6 @@ export function renderEdgeSquares(colors: [string, string]): void {
     console.warn('renderEdgeSquares: unknown color', colors[0], 'available colors:', Object.keys(cubeColors));
   }
   topSquare.style.backgroundColor = topColor || '#CCC';
-  topSquare.style.width = '100px';
-  topSquare.style.height = '100px';
   topSquare.style.border = '4px solid #3b82f6';
   topSquare.style.borderRadius = '4px';
   topSquare.setAttribute('aria-label', `${colors[0]} sticker (asked)`);
@@ -51,8 +49,6 @@ export function renderEdgeSquares(colors: [string, string]): void {
     console.warn('renderEdgeSquares: unknown color', colors[1], 'available colors:', Object.keys(cubeColors));
   }
   bottomSquare.style.backgroundColor = bottomColor || '#CCC';
-  bottomSquare.style.width = '100px';
-  bottomSquare.style.height = '100px';
   bottomSquare.style.border = '2px solid #333';
   bottomSquare.style.borderRadius = '4px';
   bottomSquare.setAttribute('aria-label', `${colors[1]} sticker`);
@@ -87,8 +83,6 @@ export function renderCornerSquares(colors: [string, string, string]): void {
     console.warn('renderCornerSquares: unknown color', colors[0], 'available colors:', Object.keys(cubeColors));
   }
   topSquare.style.backgroundColor = topColor || '#CCC';
-  topSquare.style.width = '80px';
-  topSquare.style.height = '80px';
   topSquare.style.border = '4px solid #3b82f6';
   topSquare.style.borderRadius = '4px';
   topSquare.setAttribute('aria-label', `${colors[0]} sticker (asked)`);
@@ -106,8 +100,6 @@ export function renderCornerSquares(colors: [string, string, string]): void {
     console.warn('renderCornerSquares: unknown color', colors[1], 'available colors:', Object.keys(cubeColors));
   }
   bottomLeftSquare.style.backgroundColor = leftColor || '#CCC';
-  bottomLeftSquare.style.width = '80px';
-  bottomLeftSquare.style.height = '80px';
   bottomLeftSquare.style.border = '2px solid #333';
   bottomLeftSquare.style.borderRadius = '4px';
   
@@ -118,8 +110,6 @@ export function renderCornerSquares(colors: [string, string, string]): void {
     console.warn('renderCornerSquares: unknown color', colors[2], 'available colors:', Object.keys(cubeColors));
   }
   bottomRightSquare.style.backgroundColor = rightColor || '#CCC';
-  bottomRightSquare.style.width = '80px';
-  bottomRightSquare.style.height = '80px';
   bottomRightSquare.style.border = '2px solid #333';
   bottomRightSquare.style.borderRadius = '4px';
   
@@ -139,6 +129,18 @@ export function clearColorSquares(): void {
   }
 }
 
+export function renderReviewOutcome(summary: {
+  correctCount: number;
+  totalPieces: number;
+  nextDueDate: string | null;
+  missedLetters: string[];
+}): void {
+  const outcome = document.getElementById('notation-review-outcome');
+  if (!outcome) return;
+  outcome.textContent = '';
+  outcome.hidden = true;
+}
+
 export function renderNotationResults(session: NotationSessionData): void {
   const resultsContainer = document.getElementById('notation-results-container');
   if (!resultsContainer) return;
@@ -150,23 +152,9 @@ export function renderNotationResults(session: NotationSessionData): void {
   resultsContainer.innerHTML = `
     <div class="results-summary">
       <h3>${drillTypeName} Results</h3>
-      <div class="result-stats">
-        <div class="stat">
-          <span class="stat-label">Accuracy:</span>
-          <span class="stat-value">${session.correctCount} / ${session.totalPieces} (${session.accuracy.toFixed(1)}%)</span>
-        </div>
-        <div class="stat">
-          <span class="stat-label">Average Time:</span>
-          <span class="stat-value">${session.averageTime.toFixed(2)}s per piece</span>
-        </div>
-        <div class="stat">
-          <span class="stat-label">Total Time:</span>
-          <span class="stat-value">${totalTime.toFixed(2)}s</span>
-        </div>
-      </div>
     </div>
     
-    <div class="attempts-breakdown">
+    <div class="attempts-breakdown result-review">
       <h4>Attempts Details</h4>
       <div class="attempts-list">
         ${session.attempts.map((attempt, index) => `

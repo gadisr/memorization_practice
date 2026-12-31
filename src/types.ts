@@ -10,6 +10,7 @@ export enum DrillType {
   EDGE_TRACING_DRILL = 'EDGE_TRACING_DRILL',
   EDGE_MEMORIZATION = 'EDGE_MEMORIZATION',
   CORNER_MEMORIZATION = 'CORNER_MEMORIZATION',
+  ALGORITHM_DRILL = 'ALGORITHM_DRILL',
   LETTER_EXECUTION = 'LETTER_EXECUTION',
   BLIND_SEQUENCE = 'BLIND_SEQUENCE'
 }
@@ -59,7 +60,33 @@ export interface SessionData {
   vividness?: number;
   flow?: number;
   notes?: string;
+  /** When the result was graded. Set once, so a retried save keeps its date. */
+  gradedAt?: string;
+  /** ID of the dated activity for this session, when the API gave the session its own ID */
+  activityId?: string;
 }
+
+export type DrillOutcome = 'graded' | 'saved' | 'discarded';
+export type SolveSource = 'lesson-9' | 'lesson-10' | 'journal';
+
+export type ActivityDetails =
+  | { kind: 'drill'; drillType: DrillType; outcome: DrillOutcome }
+  /** A repeat of missed items. Never counts as a practice day. */
+  | { kind: 'correction'; drillType: DrillType }
+  | { kind: 'lesson'; lesson: number }
+  | { kind: 'solve'; source: SolveSource; withdrawn?: boolean };
+
+/** One dated thing a learner did. Holds no answers or scores. */
+export type PracticeActivity = ActivityDetails & {
+  version: 1;
+  id: string;
+  occurredAt: string;
+  timeZone: string;
+  /** The device reported no usable zone, so UTC was used */
+  isTimeZoneFallback: boolean;
+  /** Calendar date where the learner was. Never recalculated for another zone. */
+  localDate: string;
+};
 
 export interface CubeColor {
   name: string;
@@ -97,6 +124,12 @@ export interface NotationSessionData {
   averageTime: number;
   totalTime?: number;
   notes?: string;
+  /** A repeat of missed pieces. Never saved, ranked or used for speed. */
+  isCorrection?: boolean;
+  /** An eight-sticker spaced review set. Untimed and kept out of speed ranks. */
+  isReview?: boolean;
+  gradedAt?: string;
+  activityId?: string;
 }
 
 export interface ColorMemorizationSessionData {
@@ -115,6 +148,7 @@ export interface ColorMemorizationSessionData {
   vividness?: number;
   flow?: number;
   notes?: string;
+  gradedAt?: string;
 }
 
 

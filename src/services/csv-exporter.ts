@@ -4,6 +4,25 @@
 
 import { SessionData, NotationSessionData, DrillType } from '../types.js';
 import { formatDrillName } from '../utils/drill-name-formatter.js';
+import { canonicalSourceId, displayFeedbackNote, sourceKindForDrill } from './drill-feedback.js';
+import { findFeedback } from '../storage/drill-feedback-local.js';
+import { readActiveAccountId } from '../storage/course-progress-local.js';
+
+function exportNote(session: SessionData | NotationSessionData): string {
+  const owner = readActiveAccountId();
+  const feedback = findFeedback(owner, sourceKindForDrill(session.drillType), canonicalSourceId(session))
+    ?? findFeedback(null, sourceKindForDrill(session.drillType), canonicalSourceId(session));
+  const displayed = displayFeedbackNote({
+    feedback,
+    sessionNotes: session.notes,
+    drillType: session.drillType
+  });
+  if (displayed) return displayed;
+  if (session.notes && (session.drillType === DrillType.LETTER_EXECUTION || session.drillType === DrillType.BLIND_SEQUENCE)) {
+    return session.notes;
+  }
+  return '';
+}
 
 const CSV_HEADERS = [
   'Date',
@@ -28,7 +47,7 @@ export function generateCSV(sessions: SessionData[]): string {
       session.recallAccuracy.toFixed(1),
       session.vividness?.toString() || '-',
       session.flow?.toString() || '-',
-      escapeCsvField(session.notes || '')
+      escapeCsvField(exportNote(session) || session.notes || '')
     ];
     rows.push(row.join(','));
   }
@@ -93,7 +112,7 @@ export function generateNotationCSV(sessions: NotationSessionData[]): string {
       session.correctCount.toString(),
       session.accuracy.toFixed(1),
       session.averageTime.toFixed(2),
-      escapeCsvField(session.notes || '')
+      escapeCsvField(exportNote(session) || session.notes || '')
     ];
     rows.push(row.join(','));
   }
@@ -129,7 +148,7 @@ export function generateCombinedCSV(pairSessions: SessionData[], notationSession
       session.averageTime.toFixed(2),
       session.recallAccuracy.toFixed(1),
       quality,
-      escapeCsvField(session.notes || '')
+      escapeCsvField(exportNote(session) || session.notes || '')
     ];
     rows.push(row.join(','));
   }
@@ -143,7 +162,7 @@ export function generateCombinedCSV(pairSessions: SessionData[], notationSession
       session.averageTime.toFixed(2),
       session.accuracy.toFixed(1),
       '-',
-      escapeCsvField(session.notes || '')
+      escapeCsvField(exportNote(session) || session.notes || '')
     ];
     rows.push(row.join(','));
   }

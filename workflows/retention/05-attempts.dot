@@ -1,0 +1,16 @@
+digraph Retention5 {
+  graph [goal="attempts | Turn a failed solve into a next exercise. §5 journal and post-solve sections. Reuse the milestone from activity. Implement the ordinary-cube journal, a compact recent history, edits, deletion, synced recovery actions and opt-in consistency view. Use Lesson 10 hypotheses, links to physical practice in Lessons 6–9 and parity checks. Capture evidence for written edge/corner execution and odd/even decisions. Wire first-attempt, recovery and corrected success events. Test guided versus independent, a lost memo, unsure, parity, correction after success, old milestone preservation, deletion replay and cross-account access.", default_max_retries=0]
+  start [shape=Mdiamond]
+  implement [type="codergen", prompt_file="implement.md", fidelity="full", max_retries=1, timeout="55m"]
+  verify [type="tool", command="node workflows/retention/verify.mjs attempts", verifier="tool.command", timeout="25m", max_retries=0]
+  route [shape=diamond]
+  repair [type="codergen", prompt_file="repair.md", fidelity="full", max_visits=2, max_retries=0, timeout="20m"]
+  exit [shape=Msquare]
+
+  start -> implement
+  implement -> verify [condition="outcome!=fail"]
+  verify -> route
+  route -> exit [condition="outcome=success"]
+  route -> repair [condition="outcome!=success"]
+  repair -> verify [condition="outcome!=fail"]
+}

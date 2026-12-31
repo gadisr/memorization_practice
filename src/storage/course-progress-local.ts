@@ -17,10 +17,16 @@ import {
   type CourseProgress,
   type KeyValueStore
 } from '../services/learning-path.js';
+import { recordActivity } from './practice-activity-local.js';
+import { recordMeasurementFromActivity } from '../services/measurement.js';
 
 export function readActiveAccountId(store: KeyValueStore = localStorage): string | null {
-  const uid = store.getItem(ACTIVE_ACCOUNT_KEY);
-  return uid ? uid : null;
+  try {
+    const uid = store.getItem(ACTIVE_ACCOUNT_KEY);
+    return uid ? uid : null;
+  } catch {
+    return null;
+  }
 }
 
 export function writeActiveAccountId(uid: string | null, store: KeyValueStore = localStorage): void {
@@ -49,7 +55,11 @@ export function activeProgressStore(store: KeyValueStore = localStorage): KeyVal
 export function readActiveCourseProgress(store: KeyValueStore = localStorage): CourseProgress {
   const uid = readActiveAccountId(store);
   if (!uid) return readCourseProgress(store);
-  return parseCourseProgress(store.getItem(accountProgressKey(uid)));
+  try {
+    return parseCourseProgress(store.getItem(accountProgressKey(uid)));
+  } catch {
+    return parseCourseProgress(null);
+  }
 }
 
 export function writeActiveCourseProgress(progress: CourseProgress, store: KeyValueStore = localStorage): void {
@@ -74,5 +84,13 @@ export function markActiveLessonVisited(lessonNumber: number, store: KeyValueSto
 }
 
 export function markActiveLessonComplete(lessonNumber: number, store: KeyValueStore = localStorage): CourseProgress {
-  return markLessonComplete(activeProgressStore(store), lessonNumber);
+  const isRepeat = readActiveCourseProgress(store).completedLessons.includes(lessonNumber);
+  const progress = markLessonComplete(activeProgressStore(store), lessonNumber);
+  // Lessons finished before dates were recorded stay undated
+  if (!isRepeat) {
+    const owner = readActiveAccountId(store);
+    const { activity } = recordActivity(owner, { kind: 'lesson', lesson: lessonNumber }, { id: `lesson-${lessonNumber}` }, store);
+    recordMeasurementFromActivity(activity, owner);
+  }
+  return progress;
 }

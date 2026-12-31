@@ -1,0 +1,3 @@
+$goal
+
+Read docs/feedback-sharing.md and workflows/feedback-sharing/README.md. Inspect the latest gate output, identify the first root cause and reproduce narrowly. Repair the implementation and genuine test defects while preserving coverage and all user changes. Use the same isolated browser helper. Do not edit gates or campaign files, omit tests, relax privacy or browser checks, use real accounts, submit forms, install packages, disable isolation, kill processes, change global settings, commit, push or deploy. Report any concrete environment blocker and exact failing check. Avoid repeating unsuccessful fixes.

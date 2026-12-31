@@ -3,16 +3,34 @@
  */
 
 import { DrillConfig, QualityMetric, SessionData, DrillType, RecallValidation, NotationSessionData } from '../types.js';
+import { canonicalSourceId, isMachineGeneratedSummary, sourceKindForDrill } from '../services/drill-feedback.js';
+import { findFeedback } from '../storage/drill-feedback-local.js';
+import type { TracingResult } from '../storage/tracing-evidence-local.js';
+import { currentOwner } from '../services/practice-activity-sync.js';
+import { renderHistoryFeedback } from './drill-feedback.js';
+import { closeResultCard } from './result-card.js';
+import { mountResultShare } from './share-dialog.js';
+import { buildResultCardFromHistory, buildResultCardFromTracing } from '../services/result-card.js';
+import { historyDurationLabels } from '../services/result-summary.js';
 import { getQualityScaleLabel, getQualityScaleMax } from '../services/quality-adapter.js';
 import { formatTime } from '../services/timer.js';
 import { isOrderRequired } from '../services/recall-validator.js';
 import { formatDrillName } from '../utils/drill-name-formatter.js';
-import { calculateUserStats, calculateDrillGroupStats, UserStats, getUnderPracticedDrills } from '../services/stats-calculator.js';
-import { calculateUserPercentiles, getPerformanceBadge, generateValueIndicators, formatPercentile, compareToAverage, PopulationStats } from '../services/population-stats-service.js';
+import { calendarDaysBetween } from '../utils/local-date.js';
+import { calculateUserStats, calculateDrillGroupStats, UserStats, UserStatsOptions, getUnderPracticedDrills } from '../services/stats-calculator.js';
+import { buildEncouragementMessages } from '../services/practice-encouragement.js';
+import { hasComparableSpeed } from '../services/session-mode.js';
 import { drillCountLabel, getAllDrillConfigs, isSmartCubeDrill } from '../config/drill-config.js';
+import { validatedDrillCount } from '../services/drill-count.js';
 import { getAuthState } from '../services/auth-service.js';
 import { refreshAuthUI } from './auth-ui.js';
 import { updateLessonPracticeBar } from './lesson-practice.js';
+import {
+  dismissRegistration,
+  invitationCopy,
+  isRegistrationDismissed
+} from '../services/registration-policy.js';
+import { resetTrainingScroll, syncTrainingChrome } from './training-chrome.js';
 
 export function showScreen(screenId: string): void {
   const screens = document.querySelectorAll('.screen');
@@ -32,6 +50,19 @@ export function showScreen(screenId: string): void {
   }
 
   updateLessonPracticeBar(screenId);
+  resetTrainingScroll();
+  syncTrainingChrome(screenId);
+}
+
+export function renderStickerReviewPanel(status: string, nextDueDate: string | null, isMixedPractice: boolean): void {
+  const panelStatus = document.getElementById('sticker-review-status');
+  const nextDue = document.getElementById('sticker-review-next-due');
+  if (panelStatus) panelStatus.textContent = status;
+  if (nextDue) {
+    nextDue.textContent = nextDueDate
+      ? `Next due date: ${nextDueDate}`
+      : (isMixedPractice ? 'No stickers are due yet. Mixed practice is ready.' : '');
+  }
 }
 
 export function renderSetupScreen(configs: DrillConfig[]): void {
@@ -78,12 +109,16 @@ export function updateDrillDescription(config: DrillConfig): void {
     
     // Disable pair count for notation drills (always 24 pieces, or a short lesson set)
     if (config.type === DrillType.EDGE_NOTATION_DRILL || config.type === DrillType.CORNER_NOTATION_DRILL) {
-      const shortCount = Number(new URLSearchParams(window.location.search).get('count'));
-      const isShortSet = Number.isInteger(shortCount) && shortCount > 0 && shortCount < 24;
-      pairCountInput.value = isShortSet ? String(shortCount) : '24';
+      const shortCount = validatedDrillCount(config.type, new URLSearchParams(window.location.search).get('count'));
+      const isShortSet = shortCount > 0 && shortCount < 24;
+      pairCountInput.value = String(shortCount);
       pairCountInput.disabled = true;
       pairCountInput.title = isShortSet ? `${shortCount} untimed pieces` : 'All 24 pieces must be practiced';
     } else {
+      const requested = new URLSearchParams(window.location.search).get('count');
+      if (requested !== null) {
+        pairCountInput.value = String(validatedDrillCount(config.type, requested));
+      }
       pairCountInput.disabled = false;
       pairCountInput.title = '';
     }
@@ -162,10 +197,27 @@ export function renderRatingScreen(metric: QualityMetric, pairCount: number, dri
   const discardBtn = document.getElementById('discard-btn');
   const emptyRecallBtn = document.getElementById('empty-recall-btn');
   const resultActions = document.getElementById('session-result-actions');
+  const feedbackHost = document.getElementById('rating-drill-feedback');
+  const productHost = document.getElementById('rating-product-feedback');
+  const shareHost = document.getElementById('rating-native-share');
+  const cardHost = document.getElementById('rating-result-card');
   saveBtn?.classList.remove('hidden');
   discardBtn?.classList.remove('hidden');
   emptyRecallBtn?.classList.remove('hidden');
   resultActions?.classList.add('hidden');
+  document.getElementById('rating-result-summary')?.classList.add('hidden');
+  document.getElementById('rating-save-status')?.classList.add('hidden');
+  document.getElementById('rating-note-details')?.classList.add('hidden');
+  document.getElementById('retry-save-btn')?.classList.add('hidden');
+  document.getElementById('undo-save-btn')?.classList.add('hidden');
+  feedbackHost?.classList.add('hidden');
+  feedbackHost?.replaceChildren();
+  productHost?.classList.add('hidden');
+  productHost?.replaceChildren();
+  shareHost?.classList.add('hidden');
+  shareHost?.replaceChildren();
+  cardHost?.classList.add('hidden');
+  cardHost?.replaceChildren();
   if (saveBtn) (saveBtn as HTMLButtonElement).disabled = false;
 }
 
@@ -288,30 +340,128 @@ export function renderDashboard(sessions: SessionData[], notationSessions: any[]
 export function renderStatsPage(
   sessions: SessionData[],
   notationSessions: any[] = [],
-  loadState: { sessionsOk: boolean; notationOk: boolean } = { sessionsOk: true, notationOk: true }
+  loadState: { sessionsOk: boolean; notationOk: boolean } = { sessionsOk: true, notationOk: true },
+  tracingResults: TracingResult[] = [],
+  progress: { lessonOnly?: boolean; pendingCount?: number } = {}
 ): void {
   const emptyState = document.getElementById('stats-empty-state');
   const statsBody = document.getElementById('stats-body');
   const loading = document.getElementById('stats-loading');
   const bothReady = loadState.sessionsOk && loadState.notationOk;
+  const gradedTracing = tracingResults.filter(result => !result.isCorrection);
   const hasSessions = sessions.length > 0 || notationSessions.length > 0;
-  const showEmpty = bothReady && !hasSessions;
+  const lessonOnly = Boolean(progress.lessonOnly) && !hasSessions && gradedTracing.length === 0;
+  const showEmpty = bothReady && !hasSessions && gradedTracing.length === 0;
 
   loading?.classList.add('hidden');
   document.getElementById('stats-solve-error')?.classList.toggle('hidden', loadState.sessionsOk);
   document.getElementById('stats-notation-error')?.classList.toggle('hidden', loadState.notationOk);
+  const pending = document.getElementById('stats-pending-state');
+  const pendingCount = progress.pendingCount ?? 0;
+  if (pending) {
+    pending.classList.toggle('hidden', pendingCount === 0);
+    pending.toggleAttribute('hidden', pendingCount === 0);
+    const copy = pending.querySelector('[data-pending-copy]');
+    if (copy) {
+      copy.textContent = pendingCount === 1
+        ? 'Save failed or is still pending. This result is kept on this device until Retry succeeds.'
+        : `${pendingCount} results are still pending. They stay on this device until Retry succeeds.`;
+    }
+  }
   if (emptyState && statsBody) {
     emptyState.classList.toggle('hidden', !showEmpty);
-    statsBody.classList.toggle('hidden', showEmpty || (!hasSessions && !bothReady));
+    statsBody.classList.toggle('hidden', !hasSessions);
+    const heading = emptyState.querySelector('h1');
+    const detail = emptyState.querySelector('p');
+    if (heading && detail) {
+      heading.textContent = lessonOnly ? 'Lessons count even without a saved drill' : 'Your training history starts here';
+      detail.textContent = lessonOnly
+        ? 'A completed lesson is a learning day. Drill accuracy, speed and review appear after your first graded set.'
+        : 'Complete your first drill to track your accuracy, speed and improvement.';
+    }
+    emptyState.toggleAttribute('data-lesson-only', lessonOnly);
   }
 
   if (hasSessions) {
     renderStatsPageFilters();
     renderStatsPageSessionsTable(sessions, notationSessions);
   }
+  renderTracingHistory(gradedTracing);
 
   // Refresh auth UI to ensure correct authentication state is displayed
   refreshAuthUI();
+}
+
+function renderTracingHistory(results: TracingResult[]): void {
+  const root = document.getElementById('tracing-history');
+  if (!root) return;
+  root.replaceChildren();
+  const visible = [...results].sort((left, right) => right.occurredAt.localeCompare(left.occurredAt));
+  root.hidden = visible.length === 0;
+  root.classList.toggle('hidden', visible.length === 0);
+  if (!visible.length) return;
+
+  const heading = document.createElement('h2');
+  heading.className = 'text-xl font-bold text-white';
+  heading.textContent = 'Tracing results';
+  const intro = document.createElement('p');
+  intro.className = 'mt-2 text-sm text-white/70';
+  intro.textContent = 'Open a graded trace to review or edit optional feedback.';
+  const list = document.createElement('ol');
+  list.className = 'mt-4 flex flex-col gap-2';
+  visible.forEach(result => {
+    const item = document.createElement('li');
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.dataset.tracingResult = result.id;
+    button.className = 'w-full rounded-lg border border-white/10 px-3 py-3 text-left text-white';
+    button.textContent = `${formatSessionDate(result.occurredAt)} · ${formatDrillName(result.drillType)} · ${result.isCorrect ? 'Correct' : 'Needs another try'}`;
+    button.addEventListener('click', () => showTracingDetailModal(result));
+    item.append(button);
+    list.append(item);
+  });
+  root.append(heading, intro, list);
+}
+
+function showTracingDetailModal(result: TracingResult): void {
+  const modal = document.getElementById('session-detail-modal');
+  const titleEl = document.getElementById('session-detail-title');
+  const bodyEl = document.getElementById('session-detail-body');
+  if (!modal || !titleEl || !bodyEl) return;
+  titleEl.textContent = `Session Details - ${formatDrillName(result.drillType)}`;
+  bodyEl.replaceChildren();
+  const summary = document.createElement('div');
+  summary.className = 'session-detail-section';
+  const heading = document.createElement('h3');
+  heading.textContent = 'Summary';
+  const date = document.createElement('p');
+  date.textContent = `Date: ${formatSessionDate(result.occurredAt)}`;
+  const outcome = document.createElement('p');
+  outcome.textContent = result.isCorrect ? 'Correct trace' : 'This trace still needs work';
+  const scramble = document.createElement('p');
+  scramble.textContent = `Scramble: ${result.scramble}`;
+  const elapsed = historyDurationLabels({
+    drillType: result.drillType,
+    isCorrection: result.isCorrection
+  });
+  summary.append(heading, date, outcome, scramble);
+  if (elapsed.total !== '—') {
+    const time = document.createElement('p');
+    time.textContent = elapsed.total;
+    summary.append(time);
+  }
+  const host = document.createElement('div');
+  host.id = 'session-detail-feedback';
+  const cardHost = document.createElement('div');
+  cardHost.id = 'session-detail-result-card';
+  bodyEl.append(summary, host, cardHost);
+  renderHistoryFeedback(host, {
+    sourceKind: 'tracing',
+    sourceId: result.id,
+    drillType: result.drillType
+  });
+  mountResultShare(cardHost, { drill: result.drillType }, buildResultCardFromTracing(result));
+  modal.classList.remove('hidden');
 }
 
 /**
@@ -428,11 +578,6 @@ function renderStatsPageSessionsTable(
       pairsCell.textContent = session.pairCount.toString();
     }
     
-    const avgTimeCell = document.createElement('td');
-    avgTimeCell.textContent = formatTime(session.averageTime);
-    
-    const totalTimeCell = document.createElement('td');
-    // Calculate total time as pairs x avg time (or totalPieces x avg time for notation)
     let totalTime: number | undefined;
     
     if (session.isNotation) {
@@ -445,15 +590,32 @@ function renderStatsPageSessionsTable(
       }
     } else {
       // For regular sessions: pairCount * averageTime
-      if (session.pairCount !== undefined && session.averageTime !== undefined) {
+      if (session.drillType === DrillType.ALGORITHM_DRILL && session.totalTime != null) {
+        totalTime = session.totalTime;
+      } else if (session.pairCount !== undefined && session.averageTime !== undefined) {
         totalTime = session.pairCount * session.averageTime;
       } else if (session.timings && session.timings.length > 0) {
         // Fallback: sum of all timing values
         totalTime = session.timings.reduce((sum: number, time: number) => sum + time, 0);
       }
     }
+
+    const duration = historyDurationLabels({
+      drillType: session.drillType,
+      averageTime: session.averageTime,
+      totalTime: session.totalTime ?? totalTime,
+      pairCount: session.pairCount,
+      totalPieces: session.totalPieces,
+      isCorrection: session.isCorrection,
+      isReview: session.isReview
+    });
+    const avgTimeCell = document.createElement('td');
+    avgTimeCell.textContent = duration.comparable ? formatTime(session.averageTime) : '—';
     
-    if (totalTime !== undefined && totalTime !== null && !isNaN(totalTime)) {
+    const totalTimeCell = document.createElement('td');
+    if (!duration.comparable) {
+      totalTimeCell.textContent = duration.total;
+    } else if (totalTime !== undefined && totalTime !== null && !isNaN(totalTime)) {
       totalTimeCell.textContent = formatTime(totalTime);
     } else {
       totalTimeCell.textContent = '-';
@@ -464,7 +626,7 @@ function renderStatsPageSessionsTable(
       accuracyCell.textContent = `${session.accuracy.toFixed(0)}%`;
       accuracyCell.className = getAccuracyClass(session.accuracy);
     } else {
-      accuracyCell.textContent = `${session.recallAccuracy.toFixed(0)}%`;
+      accuracyCell.textContent = Number.isFinite(session.recallAccuracy) ? `${session.recallAccuracy.toFixed(0)}%` : '—';
       accuracyCell.className = getAccuracyClass(session.recallAccuracy);
     }
     
@@ -568,7 +730,7 @@ function renderStatsPageSessionsTable(
 
 function renderStatsGroupCards(
   prefix: 'solve' | 'notation',
-  items: { averageTime: number; accuracy: number }[]
+  items: { averageTime: number; accuracy: number; hasComparableSpeed: boolean }[]
 ): void {
   const group = calculateDrillGroupStats(items);
   const hasData = group.sessionCount > 0;
@@ -577,20 +739,22 @@ function renderStatsGroupCards(
   const bestTimeEl = document.getElementById(`${prefix}-best-time`);
   const sessionsEl = document.getElementById(`${prefix}-sessions`);
 
-  if (avgTimeEl) avgTimeEl.textContent = hasData ? formatTime(group.avgTime) : 'N/A';
+  if (avgTimeEl) avgTimeEl.textContent = group.avgTime > 0 ? formatTime(group.avgTime) : 'N/A';
   if (accuracyEl) accuracyEl.textContent = hasData ? `${group.avgAccuracy.toFixed(1)}%` : 'N/A';
-  if (bestTimeEl) bestTimeEl.textContent = hasData ? formatTime(group.bestTime) : 'N/A';
+  if (bestTimeEl) bestTimeEl.textContent = group.bestTime > 0 ? formatTime(group.bestTime) : 'N/A';
   if (sessionsEl) sessionsEl.textContent = group.sessionCount.toString();
 }
 
 export function renderDashboardStats(sessions: SessionData[], notationSessions: any[] = []): void {
   renderStatsGroupCards('solve', sessions.map(session => ({
     averageTime: session.averageTime,
-    accuracy: session.recallAccuracy
+    accuracy: session.recallAccuracy,
+    hasComparableSpeed: hasComparableSpeed(session)
   })));
   renderStatsGroupCards('notation', notationSessions.map(session => ({
     averageTime: session.averageTime,
-    accuracy: session.accuracy
+    accuracy: session.accuracy,
+    hasComparableSpeed: hasComparableSpeed(session)
   })));
 }
 
@@ -642,11 +806,6 @@ function renderSessionsTable(sessions: SessionData[], notationSessions: any[] = 
       pairsCell.textContent = session.pairCount.toString();
     }
     
-    const avgTimeCell = document.createElement('td');
-    avgTimeCell.textContent = formatTime(session.averageTime);
-    
-    const totalTimeCell = document.createElement('td');
-    // Calculate total time as pairs x avg time (or totalPieces x avg time for notation)
     let totalTime: number | undefined;
     
     if (session.isNotation) {
@@ -659,15 +818,32 @@ function renderSessionsTable(sessions: SessionData[], notationSessions: any[] = 
       }
     } else {
       // For regular sessions: pairCount * averageTime
-      if (session.pairCount !== undefined && session.averageTime !== undefined) {
+      if (session.drillType === DrillType.ALGORITHM_DRILL && session.totalTime != null) {
+        totalTime = session.totalTime;
+      } else if (session.pairCount !== undefined && session.averageTime !== undefined) {
         totalTime = session.pairCount * session.averageTime;
       } else if (session.timings && session.timings.length > 0) {
         // Fallback: sum of all timing values
         totalTime = session.timings.reduce((sum: number, time: number) => sum + time, 0);
       }
     }
+
+    const duration = historyDurationLabels({
+      drillType: session.drillType,
+      averageTime: session.averageTime,
+      totalTime: session.totalTime ?? totalTime,
+      pairCount: session.pairCount,
+      totalPieces: session.totalPieces,
+      isCorrection: session.isCorrection,
+      isReview: session.isReview
+    });
+    const avgTimeCell = document.createElement('td');
+    avgTimeCell.textContent = duration.comparable ? formatTime(session.averageTime) : '—';
     
-    if (totalTime !== undefined && totalTime !== null && !isNaN(totalTime)) {
+    const totalTimeCell = document.createElement('td');
+    if (!duration.comparable) {
+      totalTimeCell.textContent = duration.total;
+    } else if (totalTime !== undefined && totalTime !== null && !isNaN(totalTime)) {
       totalTimeCell.textContent = formatTime(totalTime);
     } else {
       totalTimeCell.textContent = '-';
@@ -678,7 +854,7 @@ function renderSessionsTable(sessions: SessionData[], notationSessions: any[] = 
       accuracyCell.textContent = `${session.accuracy.toFixed(0)}%`;
       accuracyCell.className = getAccuracyClass(session.accuracy);
     } else {
-      accuracyCell.textContent = `${session.recallAccuracy.toFixed(0)}%`;
+      accuracyCell.textContent = Number.isFinite(session.recallAccuracy) ? `${session.recallAccuracy.toFixed(0)}%` : '—';
       accuracyCell.className = getAccuracyClass(session.recallAccuracy);
     }
     
@@ -728,11 +904,11 @@ export function showNotification(message: string, type: 'success' | 'error' = 's
 function formatSessionDate(isoDate: string): string {
   const date = new Date(isoDate);
   const now = new Date();
-  const diffDays = Math.floor((now.getTime() - date.getTime()) / (1000 * 60 * 60 * 24));
+  const diffDays = calendarDaysBetween(date, now);
   
   if (diffDays === 0) return 'Today';
   if (diffDays === 1) return 'Yesterday';
-  if (diffDays < 7) return `${diffDays} days ago`;
+  if (diffDays > 1 && diffDays < 7) return `${diffDays} days ago`;
   
   // Include year if different from current year
   const isSameYear = date.getFullYear() === now.getFullYear();
@@ -793,6 +969,7 @@ export function showSessionDetailModal(session: any): void {
 }
 
 export function hideSessionDetailModal(): void {
+  closeResultCard();
   const modal = document.getElementById('session-detail-modal');
   if (modal) {
     modal.classList.add('hidden');
@@ -807,12 +984,20 @@ const LEGACY_STATS_STORAGE_KEYS = ['stats-sessions', 'stats-notation-sessions', 
 /** Drop rows, details, charts inputs and cached History data from the previous identity. */
 export function clearAccountDependentView(): void {
   hideSessionDetailModal();
+  document.getElementById('daily-plan-stats')?.replaceChildren();
+  document.getElementById('attempt-journal-stats')?.replaceChildren();
   statsTableSessions = [];
   statsTableNotationSessions = [];
   LEGACY_STATS_STORAGE_KEYS.forEach(key => sessionStorage.removeItem(key));
 
   const tbody = document.getElementById('stats-sessions-tbody');
   if (tbody) tbody.innerHTML = '';
+  const tracingHistory = document.getElementById('tracing-history');
+  if (tracingHistory) {
+    tracingHistory.replaceChildren();
+    tracingHistory.hidden = true;
+    tracingHistory.classList.add('hidden');
+  }
   const pagination = document.getElementById('stats-pagination-container');
   if (pagination) pagination.innerHTML = '';
   const filter = document.getElementById('drill-filter-select') as HTMLSelectElement | null;
@@ -877,13 +1062,15 @@ export function renderSessionDetail(session: SessionData | NotationSessionData, 
     const drillTypeName = formatDrillName(notationSession.drillType);
     titleEl.textContent = `Session Details - ${drillTypeName}`;
     
-    // Calculate total time as totalPieces * averageTime
     let totalTime: number;
-    if (notationSession.totalPieces !== undefined && notationSession.averageTime !== undefined) {
+    if (notationSession.totalTime && notationSession.totalTime > 0) {
+      totalTime = notationSession.totalTime;
+    } else if (notationSession.attempts?.length) {
+      totalTime = notationSession.attempts.reduce((sum, a) => sum + a.timeSeconds, 0);
+    } else if (notationSession.totalPieces !== undefined && notationSession.averageTime !== undefined) {
       totalTime = notationSession.totalPieces * notationSession.averageTime;
     } else {
-      // Fallback: sum of all attempt times
-      totalTime = notationSession.attempts.reduce((sum, a) => sum + a.timeSeconds, 0);
+      totalTime = 0;
     }
     
     bodyEl.innerHTML = `
@@ -898,6 +1085,17 @@ export function renderSessionDetail(session: SessionData | NotationSessionData, 
             <span class="stat-label">Accuracy:</span>
             <span class="stat-value">${notationSession.correctCount} / ${notationSession.totalPieces} (${notationSession.accuracy.toFixed(1)}%)</span>
           </div>
+          ${(() => {
+            const duration = historyDurationLabels({
+              drillType: notationSession.drillType,
+              averageTime: notationSession.averageTime,
+              totalTime: notationSession.totalTime ?? totalTime,
+              totalPieces: notationSession.totalPieces,
+              isCorrection: notationSession.isCorrection,
+              isReview: notationSession.isReview
+            });
+            if (duration.comparable) {
+              return `
           <div class="stat">
             <span class="stat-label">Average Time:</span>
             <span class="stat-value">${notationSession.averageTime.toFixed(2)}s per piece</span>
@@ -905,16 +1103,19 @@ export function renderSessionDetail(session: SessionData | NotationSessionData, 
           <div class="stat">
             <span class="stat-label">Total Time:</span>
             <span class="stat-value">${formatTime(totalTime)}</span>
-          </div>
+          </div>`;
+            }
+            return `
+          <div class="stat">
+            <span class="stat-label">Time:</span>
+            <span class="stat-value">${duration.total}</span>
+          </div>`;
+          })()}
         </div>
       </div>
       
-      ${notationSession.notes ? `
-        <div class="session-detail-section">
-          <h3>Notes</h3>
-          <p>${notationSession.notes}</p>
-        </div>
-      ` : ''}
+      <div id="session-detail-feedback"></div>
+      <div id="session-detail-result-card"></div>
       
       <div class="session-detail-section">
         <h3>Attempts Breakdown</h3>
@@ -939,10 +1140,11 @@ export function renderSessionDetail(session: SessionData | NotationSessionData, 
     titleEl.textContent = `Session Details - ${formatDrillName(regularSession.drillType)}`;
     
     const isSmartCube = isSmartCubeDrill(regularSession.drillType);
+    const isAlgorithm = regularSession.drillType === DrillType.ALGORITHM_DRILL;
     const hasRecallValidation = regularSession.recallValidation !== undefined;
     const accuracyDisplay = hasRecallValidation 
       ? regularSession.recallValidation!.accuracy.toFixed(0) + '%'
-      : regularSession.recallAccuracy.toFixed(0) + '%';
+      : Number.isFinite(regularSession.recallAccuracy) ? regularSession.recallAccuracy.toFixed(0) + '%' : '—';
     
     bodyEl.innerHTML = `
       <div class="session-detail-section">
@@ -953,35 +1155,46 @@ export function renderSessionDetail(session: SessionData | NotationSessionData, 
             <span class="stat-value">${formatSessionDate(regularSession.date)}</span>
           </div>
           <div class="stat">
-            <span class="stat-label">${isSmartCube ? 'Letters' : 'Pairs'}:</span>
+            <span class="stat-label">${isAlgorithm ? 'Repetitions' : isSmartCube ? 'Letters' : 'Pairs'}:</span>
             <span class="stat-value">${regularSession.pairCount}</span>
           </div>
           <div class="stat">
             <span class="stat-label">Accuracy:</span>
             <span class="stat-value">${accuracyDisplay}</span>
           </div>
-          <div class="stat">
-            <span class="stat-label">Avg Time/${isSmartCube ? 'Letter' : 'Pair'}:</span>
-            <span class="stat-value">${formatTime(regularSession.averageTime)}</span>
-          </div>
           ${(() => {
-            // Calculate total time as pairCount * averageTime
             let calculatedTotalTime: number | undefined;
-            if (regularSession.pairCount !== undefined && regularSession.averageTime !== undefined) {
+            if (isAlgorithm && regularSession.totalTime != null) {
+              calculatedTotalTime = regularSession.totalTime;
+            } else if (regularSession.pairCount !== undefined && regularSession.averageTime !== undefined) {
               calculatedTotalTime = regularSession.pairCount * regularSession.averageTime;
             } else if (regularSession.timings && regularSession.timings.length > 0) {
               calculatedTotalTime = regularSession.timings.reduce((sum: number, time: number) => sum + time, 0);
             }
-            
-            if (calculatedTotalTime !== undefined && !isNaN(calculatedTotalTime)) {
+            const duration = historyDurationLabels({
+              drillType: regularSession.drillType,
+              averageTime: regularSession.averageTime,
+              totalTime: regularSession.totalTime ?? calculatedTotalTime,
+              pairCount: regularSession.pairCount
+            });
+            if (!duration.comparable) {
               return `
+          <div class="stat">
+            <span class="stat-label">Time:</span>
+            <span class="stat-value">${duration.total}</span>
+          </div>`;
+            }
+            return `
+          <div class="stat">
+            <span class="stat-label">Avg Time/${isAlgorithm ? 'Rep' : isSmartCube ? 'Letter' : 'Pair'}:</span>
+            <span class="stat-value">${formatTime(regularSession.averageTime)}</span>
+          </div>
+          ${calculatedTotalTime !== undefined && !isNaN(calculatedTotalTime) ? `
                 <div class="stat">
                   <span class="stat-label">Total Time:</span>
                   <span class="stat-value">${formatTime(calculatedTotalTime)}</span>
                 </div>
-              `;
-            }
-            return '';
+              ` : ''}`;
           })()}
           ${regularSession.vividness !== undefined ? `
             <div class="stat">
@@ -1000,7 +1213,7 @@ export function renderSessionDetail(session: SessionData | NotationSessionData, 
       
       ${hasRecallValidation ? `
         <div class="session-detail-section">
-          <h3>Recall Breakdown</h3>
+          <h3>${isAlgorithm ? 'Algorithm results' : 'Recall Breakdown'}</h3>
           <div class="recall-stats">
             <div class="recall-stat">
               <div class="stat-value" style="color: #4CAF50">${regularSession.recallValidation!.correctPairs.length}</div>
@@ -1013,7 +1226,7 @@ export function renderSessionDetail(session: SessionData | NotationSessionData, 
             ${regularSession.recallValidation!.incorrectPairs.length > 0 ? `
               <div class="recall-stat">
                 <div class="stat-value" style="color: #FF9800">${regularSession.recallValidation!.incorrectPairs.length}</div>
-                <div class="stat-label">${isSmartCube ? 'Wrong Letter' : 'Wrong Position'}</div>
+                <div class="stat-label">${isAlgorithm ? 'Wrong algorithm' : isSmartCube ? 'Wrong Letter' : 'Wrong Position'}</div>
               </div>
             ` : ''}
             ${regularSession.recallValidation!.extraPairs.length > 0 ? `
@@ -1035,7 +1248,7 @@ export function renderSessionDetail(session: SessionData | NotationSessionData, 
               <div class="recall-item incorrect">
                 <span class="recall-icon">✗</span>
                 <span>${pair}</span>
-                <span style="margin-left: auto; opacity: 0.7;">${isSmartCube ? 'Wrong letter' : 'Wrong position'}</span>
+                <span style="margin-left: auto; opacity: 0.7;">${isAlgorithm ? 'Wrong algorithm' : isSmartCube ? 'Wrong letter' : 'Wrong position'}</span>
               </div>
             `).join('')}
             ${regularSession.recallValidation!.missedPairs.map(pair => `
@@ -1049,21 +1262,43 @@ export function renderSessionDetail(session: SessionData | NotationSessionData, 
               <div class="recall-item extra">
                 <span class="recall-icon">ℹ</span>
                 <span>${pair}</span>
-                <span style="margin-left: auto; opacity: 0.7;">${isSmartCube ? 'Extra letter' : 'Not in session'}</span>
+                <span style="margin-left: auto; opacity: 0.7;">${isAlgorithm ? 'Extra algorithm' : isSmartCube ? 'Extra letter' : 'Not in session'}</span>
               </div>
             `).join('')}
           </div>
         </div>
       ` : ''}
       
-      ${regularSession.notes ? `
-        <div class="session-detail-section">
-          <h3>Notes</h3>
-          <p>${regularSession.notes}</p>
-        </div>
-      ` : ''}
+      <div id="session-detail-feedback"></div>
+      <div id="session-detail-result-card"></div>
     `;
   }
+
+  const host = document.getElementById('session-detail-feedback');
+  if (host) {
+    const record = isNotation ? session as NotationSessionData : session as SessionData;
+    const kind = sourceKindForDrill(record.drillType);
+    const canonical = canonicalSourceId(record);
+    const owner = currentOwner();
+    const sourceId = findFeedback(owner, kind, canonical)
+      ? canonical
+      : findFeedback(owner, kind, record.id)
+        ? record.id
+        : canonical;
+    renderHistoryFeedback(host, {
+      sourceKind: kind,
+      sourceId,
+      drillType: record.drillType,
+      sessionNotes: record.notes,
+      machineSummary: isMachineGeneratedSummary(record.drillType, record.notes) ? record.notes : null
+    });
+  }
+  const historyModel = buildResultCardFromHistory(isNotation ? { ...session, drillType: (session as NotationSessionData).drillType } : session);
+  mountResultShare(
+    document.getElementById('session-detail-result-card'),
+    { drill: historyModel.drill ?? undefined },
+    historyModel
+  );
 }
 
 /**
@@ -1072,24 +1307,19 @@ export function renderSessionDetail(session: SessionData | NotationSessionData, 
 export function renderHomeDashboard(
   sessions: SessionData[],
   notationSessions: NotationSessionData[] = [],
-  populationStats: any = null
+  { activities }: Pick<UserStatsOptions, 'activities'> = {}
 ): void {
   const authState = getAuthState();
   const isAuthenticated = authState.isAuthenticated;
   
   // Calculate user stats
-  const userStats = calculateUserStats(sessions, notationSessions);
+  const userStats = calculateUserStats(sessions, notationSessions, { activities });
   
   // Render navigation
   renderNavigation();
   
-  // Ask to sign in only after a saved session, so the first action stays the course
-  const hasSavedSession = sessions.length > 0 || notationSessions.length > 0;
-  if (!isAuthenticated && hasSavedSession) {
-    renderRegistrationPrompt();
-  } else {
-    document.getElementById('registration-prompt-container')?.classList.add('hidden');
-  }
+  // The earned invitation is decided by the shared registration policy after evidence is loaded.
+  document.getElementById('registration-prompt-container')?.classList.add('hidden');
   
   // Render primary CTA
   renderPrimaryCTA(isAuthenticated);
@@ -1106,7 +1336,7 @@ export function renderHomeDashboard(
     valueIndicatorsContainer.classList.add('hidden');
     valueIndicatorsContainer.innerHTML = '';
   }
-  renderEncouragementSection(userStats, isAuthenticated, populationStats);
+  renderEncouragementSection(userStats);
 }
 
 /**
@@ -1120,13 +1350,14 @@ export function renderNavigation(): void {
 /**
  * Render registration prompt banner
  */
-export function renderRegistrationPrompt(containerId = 'registration-prompt-container'): void {
+export function renderRegistrationPrompt(
+  containerId = 'registration-prompt-container',
+  copy = invitationCopy({ independentGradedSets: 3, learningDays: 2, improvedOverBaseline: false })
+): void {
   const container = document.getElementById(containerId);
   if (!container) return;
 
-  // Check if user has dismissed the prompt
-  const dismissed = localStorage.getItem('registration-prompt-dismissed');
-  if (dismissed === 'true') {
+  if (isRegistrationDismissed()) {
     container.classList.add('hidden');
     return;
   }
@@ -1136,12 +1367,12 @@ export function renderRegistrationPrompt(containerId = 'registration-prompt-cont
     <div class="registration-prompt">
       <div class="registration-prompt-content">
         <div class="registration-prompt-text">
-          <strong>Sign in to sync across devices</strong>
-          <span class="registration-benefits">Sessions are saved in this browser. Sign in to keep them on your account.</span>
+          <strong>Sign in to back up your progress</strong>
+          <span class="registration-benefits">${copy}</span>
         </div>
         <div class="registration-prompt-actions">
           <button type="button" class="btn btn-primary btn-large registration-signup-btn">
-            Sign in to sync
+            Sign in to back up
           </button>
         </div>
       </div>
@@ -1153,10 +1384,9 @@ export function renderRegistrationPrompt(containerId = 'registration-prompt-cont
 
   if (closeBtn) {
     closeBtn.addEventListener('click', () => {
-      localStorage.setItem('registration-prompt-dismissed', 'true');
+      dismissRegistration();
       document.querySelectorAll('#registration-prompt-container, #stats-registration-prompt-container, #notation-registration-prompt-container')
         .forEach(prompt => prompt.classList.add('hidden'));
-      // Refresh auth UI when prompt is dismissed to show header button
       import('./auth-ui.js').then(({ refreshAuthUI }) => {
         refreshAuthUI();
       }).catch(() => {
@@ -1269,113 +1499,6 @@ export function renderBestPerformance(userStats: UserStats): void {
 }
 
 /**
- * Render population comparison section
- */
-export function renderPopulationComparison(userStats: UserStats, populationStats: any): void {
-  const container = document.getElementById('population-comparison-container');
-  if (!container) return;
-  
-  try {
-    // Normalize population stats structure (handle both snake_case and camelCase)
-    const normalizedStats: PopulationStats = {
-      avg_accuracy: populationStats.avg_accuracy || populationStats.avgAccuracy,
-      avg_speed: populationStats.avg_speed || populationStats.avgSpeed,
-      avg_quality: populationStats.avg_quality || populationStats.avgQuality,
-      percentiles: populationStats.percentiles || {
-        accuracy: {
-          p25: populationStats.percentiles?.accuracy?.p25 || 0,
-          p50: populationStats.percentiles?.accuracy?.p50 || 0,
-          p75: populationStats.percentiles?.accuracy?.p75 || 0,
-          p90: populationStats.percentiles?.accuracy?.p90 || 0
-        },
-        speed: {
-          p25: populationStats.percentiles?.speed?.p25 || 0,
-          p50: populationStats.percentiles?.speed?.p50 || 0,
-          p75: populationStats.percentiles?.speed?.p75 || 0,
-          p90: populationStats.percentiles?.speed?.p90 || 0
-        },
-        quality: {
-          p25: populationStats.percentiles?.quality?.p25 || 0,
-          p50: populationStats.percentiles?.quality?.p50 || 0,
-          p75: populationStats.percentiles?.quality?.p75 || 0,
-          p90: populationStats.percentiles?.quality?.p90 || 0
-        }
-      }
-    };
-    
-    if (!normalizedStats.percentiles) {
-      container.classList.add('hidden');
-      return;
-    }
-    
-    const percentiles = calculateUserPercentiles(userStats, normalizedStats);
-    
-    container.innerHTML = `
-      <h3>📊 How You Compare</h3>
-      <div class="population-comparison-grid compact">
-        <div class="population-card">
-          <div class="population-metric">Accuracy</div>
-          <div class="population-badge ${percentiles.accuracyBadge.toLowerCase().replace(/\s+/g, '-')}">${percentiles.accuracyBadge}</div>
-          <div class="population-percentile">${formatPercentile(percentiles.accuracyPercentile)}</div>
-        </div>
-        <div class="population-card">
-          <div class="population-metric">Speed</div>
-          <div class="population-badge ${percentiles.speedBadge.toLowerCase().replace(/\s+/g, '-')}">${percentiles.speedBadge}</div>
-          <div class="population-percentile">${formatPercentile(percentiles.speedPercentile)}</div>
-        </div>
-        <div class="population-card">
-          <div class="population-metric">Quality</div>
-          <div class="population-badge ${percentiles.qualityBadge.toLowerCase().replace(/\s+/g, '-')}">${percentiles.qualityBadge}</div>
-          <div class="population-percentile">${formatPercentile(percentiles.qualityPercentile)}</div>
-        </div>
-      </div>
-    `;
-    container.classList.remove('hidden');
-  } catch (error) {
-    console.error('Error rendering population comparison:', error);
-    container.classList.add('hidden');
-  }
-}
-
-/**
- * Render value indicators
- */
-export function renderValueIndicators(userStats: UserStats, populationStats: any): void {
-  const container = document.getElementById('value-indicators-container');
-  if (!container) return;
-  
-  try {
-    // Normalize population stats structure
-    const normalizedStats: PopulationStats = {
-      avg_accuracy: populationStats.avg_accuracy || populationStats.avgAccuracy,
-      avg_speed: populationStats.avg_speed || populationStats.avgSpeed,
-      avg_quality: populationStats.avg_quality || populationStats.avgQuality,
-      improvement_benchmarks: populationStats.improvement_benchmarks || populationStats.improvementBenchmarks || []
-    };
-    
-    const indicators = generateValueIndicators(userStats, normalizedStats);
-    
-    if (indicators.length === 0) {
-      container.classList.add('hidden');
-      return;
-    }
-    
-    container.innerHTML = `
-      <h3>💡 Insights</h3>
-      <div class="value-indicators-list compact">
-        ${indicators.map(indicator => `
-          <div class="value-indicator">${indicator}</div>
-        `).join('')}
-      </div>
-    `;
-    container.classList.remove('hidden');
-  } catch (error) {
-    console.error('Error rendering value indicators:', error);
-    container.classList.add('hidden');
-  }
-}
-
-/**
  * Render drill quick access cards
  */
 export function renderDrillQuickAccess(userStats: UserStats, isAuthenticated: boolean): void {
@@ -1418,68 +1541,11 @@ export function renderDrillQuickAccess(userStats: UserStats, isAuthenticated: bo
 /**
  * Render encouragement section
  */
-export function renderEncouragementSection(
-  userStats: UserStats,
-  isAuthenticated: boolean,
-  populationStats: any
-): void {
+export function renderEncouragementSection(userStats: UserStats): void {
   const container = document.getElementById('encouragement-container');
   if (!container) return;
-  
-  const messages: string[] = [];
-  
-  // Streak messages
-  if (userStats.currentStreak > 0) {
-    if (userStats.currentStreak >= 7) {
-      messages.push(`🔥 Amazing! ${userStats.currentStreak} day streak! You're on fire!`);
-    } else if (userStats.currentStreak >= 3) {
-      messages.push(`✨ Great streak! ${userStats.currentStreak} days in a row!`);
-    } else {
-      messages.push(`👍 ${userStats.currentStreak} day streak! Keep it up!`);
-    }
-  } else if (userStats.daysSinceLastSession > 0) {
-    if (userStats.daysSinceLastSession === 1) {
-      messages.push(`💪 Ready for another session?`);
-    } else if (userStats.daysSinceLastSession <= 3) {
-      messages.push(`📅 It's been ${userStats.daysSinceLastSession} days since your last session. Time to practice!`);
-    } else {
-      messages.push(`🎯 Welcome back! Let's get back to training!`);
-    }
-  }
-  
-  // Session count messages
-  if (userStats.totalSessions === 0) {
-    messages.push(`🚀 Ready to start your BLD training journey?`);
-  } else if (userStats.totalSessions < 5) {
-    messages.push(`💪 You're just getting started! Keep practicing to see improvement.`);
-  } else if (userStats.totalSessions < 10) {
-    messages.push(`🌟 Great progress! You're building a solid foundation.`);
-  }
-  
-  // Population comparison messages (available for all users if population stats available)
-  if (populationStats) {
-    try {
-      const normalizedStats: PopulationStats = {
-        avg_accuracy: populationStats.avg_accuracy || populationStats.avgAccuracy,
-        avg_speed: populationStats.avg_speed || populationStats.avgSpeed,
-        avg_quality: populationStats.avg_quality || populationStats.avgQuality,
-        percentiles: populationStats.percentiles
-      };
-      if (normalizedStats.percentiles) {
-        const percentiles = calculateUserPercentiles(userStats, normalizedStats);
-        if (percentiles.accuracyPercentile >= 75) {
-          messages.push(`🏆 You're performing better than ${100 - percentiles.accuracyPercentile}% of users!`);
-        }
-      }
-    } catch (error) {
-      // Ignore errors
-    }
-  }
-  
-  if (messages.length === 0) {
-    messages.push(`💪 Keep practicing to improve your BLD skills!`);
-  }
-  
+
+  const messages = buildEncouragementMessages(userStats);
   container.innerHTML = `
     <div class="encouragement-section compact">
       <h3>💬 Motivation</h3>
@@ -1488,58 +1554,4 @@ export function renderEncouragementSection(
       </div>
     </div>
   `;
-}
-
-/**
- * Render global stats overview for unauthenticated users with no sessions
- */
-function renderGlobalStatsOverview(populationStats: any): void {
-  const container = document.getElementById('population-comparison-container');
-  if (!container) return;
-  
-  try {
-    const avgAccuracy = populationStats.avg_accuracy || populationStats.avgAccuracy || 0;
-    const avgSpeed = populationStats.avg_speed || populationStats.avgSpeed || 0;
-    const avgQuality = populationStats.avg_quality || populationStats.avgQuality || 0;
-    
-    container.innerHTML = `
-      <h2>📊 Community Stats</h2>
-      <p style="margin-bottom: 1rem; color: var(--text-secondary);">
-        See how the community is performing! Sign up to track your progress and compare your stats.
-      </p>
-      <div class="population-comparison-grid">
-        <div class="population-card">
-          <div class="population-metric">Average Accuracy</div>
-          <div class="best-performance-value">${avgAccuracy.toFixed(1)}%</div>
-          <div class="population-percentile" style="margin-top: 0.5rem;">
-            Across all users
-          </div>
-        </div>
-        <div class="population-card">
-          <div class="population-metric">Average Speed</div>
-          <div class="best-performance-value">${formatTime(avgSpeed)}</div>
-          <div class="population-percentile" style="margin-top: 0.5rem;">
-            Per pair/piece
-          </div>
-        </div>
-        <div class="population-card">
-          <div class="population-metric">Average Quality</div>
-          <div class="best-performance-value">${avgQuality.toFixed(1)}</div>
-          <div class="population-percentile" style="margin-top: 0.5rem;">
-            Visualization rating
-          </div>
-        </div>
-      </div>
-      <div style="margin-top: 1.5rem; padding: 1rem; background: var(--bg-primary); border-radius: 8px; border-left: 4px solid var(--color-primary);">
-        <strong>💡 Want to see how you compare?</strong>
-        <p style="margin: 0.5rem 0 0 0; color: var(--text-secondary); font-size: 0.9rem;">
-          Sign up to track your progress, compare your performance to the community, and see detailed statistics about your improvement over time.
-        </p>
-      </div>
-    `;
-    container.classList.remove('hidden');
-  } catch (error) {
-    console.error('Error rendering global stats overview:', error);
-    container.classList.add('hidden');
-  }
 }

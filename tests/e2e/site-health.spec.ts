@@ -1,4 +1,5 @@
 import { expect, test, type ConsoleMessage } from '@playwright/test';
+import { stubLocalPublicApi } from './public-api';
 
 const pages = [
   '/',
@@ -15,7 +16,8 @@ const pages = [
 
 test.describe('Site health', () => {
   for (const path of pages) {
-    test(`${path} loads without console errors`, async ({ page }) => {
+    test(`${path} loads without console errors`, async ({ page, baseURL }) => {
+      await stubLocalPublicApi(page, baseURL);
       const errors: string[] = [];
       page.on('console', (message: ConsoleMessage) => {
         if (message.type() === 'error') errors.push(message.text());

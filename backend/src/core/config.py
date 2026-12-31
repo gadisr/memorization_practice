@@ -28,6 +28,12 @@ class Settings(BaseSettings):
 
     # Admin CSV export for subscribed leads. Unset disables the endpoint.
     LEADS_EXPORT_TOKEN: Optional[str] = None
+
+    # Coaching surfaces. Independent of mail credentials. Unset stays on.
+    COACHING_ENABLED: bool = True
+
+    # Optional sequence mail. Unset stays off. Dry-run never sends.
+    MAIL_SEQUENCE_ENABLED: bool = False
     
     # CORS - Accept as string to avoid pydantic-settings parsing issues
     # Map ALLOWED_ORIGINS env var to this field

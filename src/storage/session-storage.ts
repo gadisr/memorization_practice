@@ -9,12 +9,22 @@ const SESSION_KEY = `${STORAGE_PREFIX}sessions`;
 
 export function saveSession(session: SessionData): void {
   const sessions = getAllSessions();
+  if (sessions.some(existing => existing.id === session.id || existing.activityId === session.id)) return;
   sessions.push(session);
   localStorage.setItem(SESSION_KEY, JSON.stringify(sessions));
 }
 
+export function deleteSession(sessionId: string): void {
+  saveAllSessions(getAllSessions().filter(session => session.id !== sessionId && session.activityId !== sessionId));
+}
+
 export function getAllSessions(): SessionData[] {
-  const data = localStorage.getItem(SESSION_KEY);
+  let data: string | null = null;
+  try {
+    data = localStorage.getItem(SESSION_KEY);
+  } catch {
+    return [];
+  }
   if (!data) return [];
   
   try {

@@ -63,7 +63,7 @@ test.describe('Notation drill input', () => {
     page.once('dialog', dialog => dialog.accept());
     await page.locator('#cancel-notation-btn').click();
     await expect(page.locator('#setup-screen')).not.toHaveClass(/hidden/);
-
+    await page.goto('/drill?drill=EDGE_NOTATION_DRILL&count=5');
     await page.locator('#start-btn').click();
     await expect(page.locator('#notation-counter')).toHaveText('Piece 1 of 5');
     await page.waitForTimeout(1100);

@@ -3,6 +3,7 @@
  */
 
 import { DrillType } from '../types.js';
+import { localDateString, observeTimeZone } from '../utils/local-date.js';
 import {
   ACTIVATION_ACCOUNT_KEY,
   applyLandingCampaignToGtag,
@@ -14,6 +15,16 @@ import {
   sanitizePath,
   writeActivation
 } from './attribution.js';
+import {
+  recordMeasurementFromActivity,
+  recordVisit,
+  setMeasurementPermitted
+} from './measurement.js';
+import {
+  canDispatchRealTelemetry,
+  canLoadRealTelemetryScript,
+  isLocalAnalyticsHost as isLocalHost
+} from './telemetry-policy.js';
 
 declare global {
   interface Window {
@@ -25,7 +36,21 @@ declare global {
 export const GA4_MEASUREMENT_ID = 'G-0S54NJRN55';
 
 export function isLocalAnalyticsHost(hostname: string = window.location.hostname): boolean {
-  return hostname === 'localhost' || hostname === '127.0.0.1';
+  return isLocalHost(hostname);
+}
+
+export interface AnalyticsCollectorEvent {
+  name: string;
+  parameters: Record<string, unknown>;
+}
+
+type AnalyticsCollector = (event: AnalyticsCollectorEvent) => void;
+
+let analyticsCollector: AnalyticsCollector | null = null;
+
+/** Fixture-only collector. Production pages never inject this. */
+export function setAnalyticsCollector(collector: AnalyticsCollector | null): void {
+  analyticsCollector = collector;
 }
 
 /** AN-5: send the full Firebase UID. Tests may flip this to exercise the disabled branch. */
@@ -42,22 +67,55 @@ export function setGa4UserIdEnabled(enabled: boolean): void {
 let isInitialized = false;
 let isEnabled = true;
 
-export function initializeAnalytics(measurementId: string): void {
-  if (isInitialized || !measurementId) {
-    return;
-  }
+export function resetAnalyticsInitialization(): void {
+  isInitialized = false;
+}
 
+function ensureGtagStub(): void {
   window.dataLayer = window.dataLayer || [];
-
   if (typeof window.gtag !== 'function') {
     function gtag(...args: unknown[]): void {
       window.dataLayer.push(args);
     }
     window.gtag = gtag;
   }
+}
 
-  if (isLocalAnalyticsHost()) {
+function canUseLocalMock(): boolean {
+  return isLocalAnalyticsHost() || analyticsCollector !== null;
+}
+
+function canEmitAnalytics(): boolean {
+  if (!isEnabled || !isInitialized) return false;
+  if (analyticsCollector) return true;
+  if (isLocalAnalyticsHost()) return typeof window.gtag === 'function';
+  return canDispatchRealTelemetry() && typeof window.gtag === 'function';
+}
+
+function emitGtag(kind: string, name: string, parameters?: Record<string, unknown>): void {
+  if (analyticsCollector && kind === 'event') {
+    analyticsCollector({ name, parameters: parameters || {} });
+    return;
+  }
+  if (typeof window.gtag !== 'function') return;
+  if (parameters) window.gtag(kind, name, parameters);
+  else window.gtag(kind, name);
+}
+
+export function initializeAnalytics(measurementId: string): void {
+  if (isInitialized || !measurementId) {
+    return;
+  }
+
+  ensureGtagStub();
+
+  if (canUseLocalMock()) {
     isInitialized = true;
+    recordVisit();
+    return;
+  }
+
+  if (!canLoadRealTelemetryScript()) {
     return;
   }
 
@@ -76,24 +134,40 @@ export function initializeAnalytics(measurementId: string): void {
   }
 
   isInitialized = true;
+  recordVisit();
 }
 
 export function isAnalyticsEnabled(): boolean {
-  return isEnabled && isInitialized && typeof window.gtag === 'function';
+  return canEmitAnalytics();
 }
 
 export function setAnalyticsEnabled(enabled: boolean): void {
   isEnabled = enabled;
+  setMeasurementPermitted(enabled);
 }
 
 export function applySessionCampaign(measurementId: string = GA4_MEASUREMENT_ID): void {
   if (typeof window.gtag !== 'function') return;
-  applyLandingCampaignToGtag(
-    measurementId,
-    window.location.search,
-    window.gtag,
-    window.sessionStorage
-  );
+  if (!isLocalAnalyticsHost() && !analyticsCollector && !canDispatchRealTelemetry()) return;
+  try {
+    applyLandingCampaignToGtag(
+      measurementId,
+      window.location.search,
+      analyticsCollector
+        ? ((...args: unknown[]) => {
+          if (args[0] === 'event' && typeof args[1] === 'string') {
+            analyticsCollector?.({
+              name: args[1],
+              parameters: (args[2] as Record<string, unknown>) || {}
+            });
+          }
+        })
+        : window.gtag,
+      window.sessionStorage
+    );
+  } catch {
+    // Campaign tagging is optional when storage is blocked.
+  }
 }
 
 export function trackPageView(path: string, title?: string): void {
@@ -102,7 +176,7 @@ export function trackPageView(path: string, title?: string): void {
   }
 
   const pagePath = sanitizePath(path);
-  window.gtag('event', 'page_view', {
+  emitGtag('event', 'page_view', {
     page_path: pagePath,
     page_title: title || document.title,
     page_location: pageLocation(window.location.origin, pagePath)
@@ -114,7 +188,7 @@ export function trackEvent(eventName: string, parameters?: Record<string, unknow
     return;
   }
 
-  window.gtag('event', eventName, parameters || {});
+  emitGtag('event', eventName, parameters || {});
 }
 
 export function setUserProperty(name: string, value: string): void {
@@ -149,6 +223,7 @@ export function drillFamilyFor(drillType: DrillType): DrillFamily {
     case DrillType.EDGE_TRACING_DRILL:
     case DrillType.CORNER_TRACING_DRILL:
       return 'tracing';
+    case DrillType.ALGORITHM_DRILL:
     case DrillType.LETTER_EXECUTION:
     case DrillType.BLIND_SEQUENCE:
       return 'smart_cube';
@@ -223,13 +298,35 @@ export function trackTrainingSessionComplete(
   extra: Record<string, unknown> = {},
   signedIn: boolean = false
 ): void {
+  const activityId = typeof extra.activity_id === 'string' ? extra.activity_id : undefined;
+  const ga4Extra = { ...extra };
+  delete ga4Extra.activity_id;
   trackEvent('training_session_complete', {
     drill_type: drillType,
     drill_family: drillFamilyFor(drillType),
     account_state: signedIn ? 'signed_in' : 'guest',
-    ...extra
+    ...ga4Extra
   });
-  maybeActivateLearner(drillType, signedIn);
+  if (activityId) {
+    const zone = observeTimeZone();
+    const now = new Date();
+    recordMeasurementFromActivity(
+      extra.is_correction === true
+        ? {
+          version: 1, id: activityId, kind: 'correction', drillType,
+          occurredAt: now.toISOString(), timeZone: zone.timeZone,
+          isTimeZoneFallback: zone.isFallback, localDate: localDateString(now, zone.timeZone)
+        }
+        : {
+          version: 1, id: activityId, kind: 'drill', drillType, outcome: 'graded',
+          occurredAt: now.toISOString(), timeZone: zone.timeZone,
+          isTimeZoneFallback: zone.isFallback, localDate: localDateString(now, zone.timeZone)
+        },
+      signedIn ? 'account' : null
+    );
+  }
+  // Repeating missed items is not a first completed set
+  if (extra.is_correction !== true) maybeActivateLearner(drillType, signedIn);
 }
 
 function maybeActivateLearner(drillType: DrillType, signedIn: boolean): void {

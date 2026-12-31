@@ -2,7 +2,7 @@
  * Chart rendering components using Chart.js
  */
 
-import { SessionData, NotationSessionData } from '../types.js';
+import { DrillType, SessionData, NotationSessionData } from '../types.js';
 import { ChartData, ChartConfig } from '../types/chart.js';
 import {
   processFlashPairsData,
@@ -12,6 +12,7 @@ import {
   filterSessionsByDateRange,
   filterNotationSessionsByDateRange
 } from '../services/chart-data-processor.js';
+import { chartSeriesVisible } from '../services/return-path.js';
 
 // Chart.js will be loaded from CDN
 declare const Chart: any;
@@ -24,18 +25,44 @@ let memorizationChart: any = null;
 /**
  * Initialize all charts with session data
  */
+function setChartCardVisible(canvasId: string, visible: boolean): void {
+  const canvas = document.getElementById(canvasId);
+  if (!canvas) return;
+  canvas.hidden = !visible;
+  canvas.classList.toggle('hidden', !visible);
+  const card = canvas.closest('.rounded-xl');
+  if (card instanceof HTMLElement) {
+    card.hidden = !visible;
+    card.classList.toggle('hidden', !visible);
+  }
+}
+
+export function collapseEmptyCharts(
+  sessions: SessionData[],
+  notationSessions: NotationSessionData[]
+): { pairs: boolean; notation: boolean } {
+  const visible = chartSeriesVisible({
+    pairSessions: sessions.filter(session => session.drillType === DrillType.FLASH_PAIRS).length,
+    notationSessions: notationSessions.length
+  });
+  setChartCardVisible('flash-pairs-chart', visible.pairs);
+  setChartCardVisible('notation-chart', visible.notation);
+  return visible;
+}
+
 export function initializeCharts(
   sessions: SessionData[], 
   notationSessions: NotationSessionData[]
 ): void {
+  const visible = collapseEmptyCharts(sessions, notationSessions);
   // Wait for Chart.js to be loaded
   if (typeof Chart === 'undefined') {
     console.error('Chart.js not loaded');
     return;
   }
 
-  renderFlashPairsChart(sessions);
-  renderNotationChart(notationSessions);
+  if (visible.pairs) renderFlashPairsChart(sessions);
+  if (visible.notation) renderNotationChart(notationSessions);
   renderTracingChart(sessions);
   renderMemorizationChart(sessions);
 }
@@ -192,6 +219,7 @@ export async function updateChartsWithFilters(
   sessions: SessionData[], 
   notationSessions: NotationSessionData[]
 ): Promise<void> {
+  collapseEmptyCharts(sessions, notationSessions);
   // Ensure Chart.js is loaded
   if (typeof Chart === 'undefined') {
     await loadChartJS();
@@ -209,9 +237,9 @@ export async function updateChartsWithFilters(
   filteredSessions = filterSessionsByDateRange(filteredSessions, range);
   filteredNotationSessions = filterNotationSessionsByDateRange(filteredNotationSessions, range);
 
-  // Re-render all charts with filtered data
-  renderFlashPairsChart(filteredSessions);
-  renderNotationChart(filteredNotationSessions);
+  const visible = collapseEmptyCharts(filteredSessions, filteredNotationSessions);
+  if (visible.pairs) renderFlashPairsChart(filteredSessions);
+  if (visible.notation) renderNotationChart(filteredNotationSessions);
   renderTracingChart(filteredSessions);
   renderMemorizationChart(filteredSessions);
 }

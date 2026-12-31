@@ -16,6 +16,7 @@ const DRILL_NAME_MAP: Record<string, string> = {
   [DrillType.EDGE_TRACING_DRILL]: 'Edge Tracing',
   [DrillType.EDGE_MEMORIZATION]: 'Edge Memorization',
   [DrillType.CORNER_MEMORIZATION]: 'Corner Memorization',
+  [DrillType.ALGORITHM_DRILL]: 'Algorithms (Smart Cube)',
   [DrillType.LETTER_EXECUTION]: 'Letter Execution (Smart Cube)',
   [DrillType.BLIND_SEQUENCE]: 'Blind Sequence (Smart Cube)'
 };

@@ -1,115 +1,78 @@
 /**
- * Session ranking utility for comparing session performance
+ * Ranks a session among the learner's own sessions of the same drill, size and mode
  */
 
-import { SessionData, NotationSessionData, DrillType } from '../types.js';
+import { ColorMemorizationSessionData, NotationSessionData, SessionData } from '../types.js';
 import { getAllSessions, getAllNotationSessions } from '../storage/storage-adapter.js';
+import { hasComparableSpeed, sessionMode, sessionSize } from './session-mode.js';
 
 export interface RankInfo {
+  /** `baseline` has nothing comparable before it. `unranked` is correction practice. */
+  kind: 'baseline' | 'ranked' | 'unranked';
   rank: number;
   totalCount: number;
   message: string;
 }
 
-/**
- * Calculate the ranking of a session compared to all previous sessions of the same type
- * Ranking considers both accuracy (primary) and speed (secondary/tiebreaker)
- */
-export async function getSessionRank(session: SessionData): Promise<RankInfo> {
-  const allSessions = await getAllSessions();
-  const sameTypeSessions = allSessions.filter(s => 
-    s.drillType === session.drillType && s.id !== session.id
-  );
-  
-  const totalCount = sameTypeSessions.length + 1;
-  
-  // If this is the first session of this type
-  if (sameTypeSessions.length === 0) {
-    return {
-      rank: 1,
-      totalCount,
-      message: "First session of this type! Great start!"
-    };
-  }
-  
-  // Count sessions that rank better (higher accuracy, or same accuracy with lower speed)
-  const betterSessions = sameTypeSessions.filter(s => {
-    // Primary: accuracy (higher is better)
-    if (s.recallAccuracy > session.recallAccuracy) return true;
-    if (s.recallAccuracy < session.recallAccuracy) return false;
-    
-    // Secondary: speed (lower is better) - tiebreaker when accuracy is equal
-    return s.averageTime < session.averageTime;
-  });
-  
-  const rank = betterSessions.length + 1;
-  
-  return generateRankMessage(rank, totalCount);
+export type RankableSession = SessionData | ColorMemorizationSessionData | NotationSessionData;
+
+/** Rounded as the API stores it, so a saved score still equals the one on screen */
+function accuracyOf(session: RankableSession): number {
+  const accuracy = 'accuracy' in session ? session.accuracy : session.recallAccuracy;
+  return Number(accuracy.toFixed(2));
 }
 
-/**
- * Calculate the ranking of a notation session compared to all previous sessions of the same type
- * Ranking considers both accuracy (primary) and speed (secondary/tiebreaker)
- */
+function speedOf(session: RankableSession): number {
+  return Number(session.averageTime.toFixed(3));
+}
+
+/** The API assigns its own id on save, so the start time also identifies a session */
+function isSameSession(a: RankableSession, b: RankableSession): boolean {
+  return a.id === b.id || Date.parse(a.date) === Date.parse(b.date);
+}
+
+function isComparable(a: RankableSession, b: RankableSession): boolean {
+  return a.drillType === b.drillType && sessionSize(a) === sessionSize(b) && sessionMode(a) === sessionMode(b);
+}
+
+/** Negative when `a` is the better result, zero for a tie */
+function compareResults(a: RankableSession, b: RankableSession): number {
+  const byAccuracy = accuracyOf(b) - accuracyOf(a);
+  if (byAccuracy !== 0) return byAccuracy;
+  return hasComparableSpeed(a) && hasComparableSpeed(b) ? speedOf(a) - speedOf(b) : 0;
+}
+
+export function rankSession(session: RankableSession, history: RankableSession[]): RankInfo {
+  if (sessionMode(session) === 'retry') {
+    return { kind: 'unranked', rank: 0, totalCount: 0, message: 'Correction practice is not ranked.' };
+  }
+
+  const comparable = history.filter(other => isComparable(other, session) && !isSameSession(other, session));
+  if (comparable.length === 0) {
+    return { kind: 'baseline', rank: 1, totalCount: 1, message: 'First set of this kind. This is your baseline.' };
+  }
+
+  const results = comparable.map(other => compareResults(other, session));
+  const rank = results.filter(result => result < 0).length + 1;
+  const isTied = results.includes(0);
+  const totalCount = comparable.length + 1;
+  return { kind: 'ranked', rank, totalCount, message: rankMessage(rank, totalCount, isTied, accuracyOf(session)) };
+}
+
+export async function getSessionRank(session: SessionData | ColorMemorizationSessionData): Promise<RankInfo> {
+  return rankSession(session, await getAllSessions());
+}
+
 export async function getNotationSessionRank(session: NotationSessionData): Promise<RankInfo> {
-  const allSessions = await getAllNotationSessions();
-  const sameTypeSessions = allSessions.filter(s => 
-    s.drillType === session.drillType && s.id !== session.id
-  );
-  
-  const totalCount = sameTypeSessions.length + 1;
-  
-  // If this is the first session of this type
-  if (sameTypeSessions.length === 0) {
-    return {
-      rank: 1,
-      totalCount,
-      message: "First session of this type! Great start!"
-    };
-  }
-  
-  // Count sessions that rank better (higher accuracy, or same accuracy with lower speed)
-  const betterSessions = sameTypeSessions.filter(s => {
-    // Primary: accuracy (higher is better)
-    if (s.accuracy > session.accuracy) return true;
-    if (s.accuracy < session.accuracy) return false;
-    
-    // Secondary: speed (lower is better) - tiebreaker when accuracy is equal
-    return s.averageTime < session.averageTime;
-  });
-  
-  const rank = betterSessions.length + 1;
-  
-  return generateRankMessage(rank, totalCount);
+  return rankSession(session, await getAllNotationSessions());
 }
 
-/**
- * Generate a user-friendly ranking message
- */
-function generateRankMessage(rank: number, totalCount: number): RankInfo {
-  let message: string;
-  
-  if (rank === 1) {
-    message = "Best ever! 🎉";
-  } else if (rank === 2) {
-    message = "2nd all-time high! 🥈";
-  } else if (rank === 3) {
-    message = "3rd best! 🥉";
-  } else if (rank <= 5) {
-    message = `${ordinalSuffix(rank)} best!`;
-  } else if (rank <= Math.ceil(totalCount * 0.25)) {
-    message = `${ordinalSuffix(rank)} of ${totalCount} - Top 25%!`;
-  } else if (rank <= Math.ceil(totalCount * 0.5)) {
-    message = `${ordinalSuffix(rank)} of ${totalCount} - Top 50%`;
-  } else {
-    message = `${ordinalSuffix(rank)} of ${totalCount}`;
-  }
-  
-  return {
-    rank,
-    totalCount,
-    message
-  };
+function rankMessage(rank: number, totalCount: number, isTied: boolean, accuracy: number): string {
+  const sets = `${totalCount} similar sets`;
+  if (accuracy <= 0) return 'Your next set can build on this one.';
+  if (rank > 1) return `${isTied ? 'Tied for ' : ''}${ordinalSuffix(rank)} of ${sets}.`;
+  if (isTied) return `Matches your best of ${sets}.`;
+  return accuracy === 100 ? `Your best clean set of ${sets}! 🎉` : `Your best of ${sets}! 🎉`;
 }
 
 /**
@@ -118,10 +81,9 @@ function generateRankMessage(rank: number, totalCount: number): RankInfo {
 function ordinalSuffix(n: number): string {
   const j = n % 10;
   const k = n % 100;
-  
+
   if (j === 1 && k !== 11) return `${n}st`;
   if (j === 2 && k !== 12) return `${n}nd`;
   if (j === 3 && k !== 13) return `${n}rd`;
   return `${n}th`;
 }
-

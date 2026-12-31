@@ -136,7 +136,7 @@ export function bindAffiliateClicks(root: ParentNode = document): void {
 const PRODUCT_COPY: Record<string, string> = {
   cube: 'A normal 3×3 you can already solve with your eyes open.',
   blindfold: 'A cubing blindfold (about $2), or a towel if you do not have one.',
-  'smart-cube': 'Optional Bluetooth smart cube (about $30) for Letter Execution and Blind Sequence. Those drills need Chrome or Edge.'
+  'smart-cube': 'Optional Bluetooth smart cube (about $30) for Algorithms, Letter Execution and Blind Sequence. Those drills need Chrome or Edge.'
 };
 
 function renderSlot(slot: HTMLElement): boolean {

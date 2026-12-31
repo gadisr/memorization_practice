@@ -6,7 +6,11 @@ from pathlib import Path
 import pytest
 from alembic import command
 from alembic.config import Config
+from alembic.script import ScriptDirectory
 from sqlalchemy import create_engine, inspect, text
+
+LEADS_REVISION = "007"
+LEADS_PARENT = "006"
 
 
 def _alembic_config(url: str) -> Config:
@@ -30,7 +34,11 @@ def test_alembic_upgrade_head_creates_leads():
     assert "consent_at" in columns
     assert "unsubscribe_token" in columns
     assert "unsubscribed_at" in columns
-    command.downgrade(config, "-1")
+    leads_migration = ScriptDirectory.from_config(config).get_revision(LEADS_REVISION)
+    assert leads_migration.down_revision == LEADS_PARENT
+    command.downgrade(config, LEADS_REVISION)
+    assert "leads" in set(inspect(engine).get_table_names())
+    command.downgrade(config, LEADS_PARENT)
     tables = set(inspect(engine).get_table_names())
     assert "leads" not in tables
     command.upgrade(config, "head")

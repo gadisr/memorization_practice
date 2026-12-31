@@ -1,0 +1,16 @@
+digraph Retention8 {
+  graph [goal="mail | Implement an opt-in, disabled-by-default email sequence. §6 email. Inspect Lead, User, leads routes, auth forms, Google flow, unsubscribe page, provider mailer and existing consent copy. Use one scoped preference model without widening existing consent. Preserve old tokens and one-off lead fulfillment. Build three templates, a documented synthetic dry-run CLI and atomic claim/cap logic with an injected clock. Add docs/retention-mail.md covering enablement, disablement, ambiguous delivery reconciliation and a proposed hourly schedule. Test with a fake provider only, including a concurrent double claim on isolated PostgreSQL, unverified address, unsubscribe between claim and delivery, old lead, changed address, day boundaries and safe links. Do not send mail or install jobs.", default_max_retries=0]
+  start [shape=Mdiamond]
+  implement [type="codergen", prompt_file="implement.md", fidelity="full", max_retries=1, timeout="55m"]
+  verify [type="tool", command="node workflows/retention/verify.mjs mail", verifier="tool.command", timeout="25m", max_retries=0]
+  route [shape=diamond]
+  repair [type="codergen", prompt_file="repair.md", fidelity="full", max_visits=2, max_retries=0, timeout="20m"]
+  exit [shape=Msquare]
+
+  start -> implement
+  implement -> verify [condition="outcome!=fail"]
+  verify -> route
+  route -> exit [condition="outcome=success"]
+  route -> repair [condition="outcome!=success"]
+  repair -> verify [condition="outcome!=fail"]
+}

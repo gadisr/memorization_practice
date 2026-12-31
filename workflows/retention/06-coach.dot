@@ -1,0 +1,16 @@
+digraph Retention6 {
+  graph [goal="coach | Build one resumable daily plan and six skill checks. §§3 and 5. Build a pure evidence and plan selector using the existing recommendation and learning path services. Connect home, drill, stats and results. Use journal and spaced review evidence, validated count links for pairs and notation, physical exercises, two-minute fallback, partial plans, skip, deduplicated resume and a truthful tomorrow preview. Keep the manual path. Wire plan events. Confirm mobile plus desktop behavior, loss of network, unknown skill evidence, direct lesson deep links, no smart cube, account sync and pagination beyond 100 sessions. Introduce a reversible coaching switch independent of mail.", default_max_retries=0]
+  start [shape=Mdiamond]
+  implement [type="codergen", prompt_file="implement.md", fidelity="full", max_retries=1, timeout="55m"]
+  verify [type="tool", command="node workflows/retention/verify.mjs coach", verifier="tool.command", timeout="25m", max_retries=0]
+  route [shape=diamond]
+  repair [type="codergen", prompt_file="repair.md", fidelity="full", max_visits=2, max_retries=0, timeout="20m"]
+  exit [shape=Msquare]
+
+  start -> implement
+  implement -> verify [condition="outcome!=fail"]
+  verify -> route
+  route -> exit [condition="outcome=success"]
+  route -> repair [condition="outcome!=success"]
+  repair -> verify [condition="outcome!=fail"]
+}

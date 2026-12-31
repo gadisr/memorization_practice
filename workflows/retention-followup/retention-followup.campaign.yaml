@@ -1,0 +1,25 @@
+version: 1
+name: retention-ux-followup
+description: Refine the completed retention implementation without repeating the original campaign.
+policy:
+  maxConcurrency: 1
+  maxMinutes: 480
+  maxStageAttempts: 80
+  onFailure: stop
+  onHumanBlocked: stop
+items:
+  - id: feedback
+    workspace: ../..
+    workflow: 01-feedback.dot
+  - id: physical-solve
+    workspace: ../..
+    workflow: 02-physical-solve.dot
+    dependsOn: [feedback]
+  - id: guest-weekly
+    workspace: ../..
+    workflow: 03-guest-weekly.dot
+    dependsOn: [physical-solve]
+  - id: acceptance
+    workspace: ../..
+    workflow: 04-acceptance.dot
+    dependsOn: [guest-weekly]

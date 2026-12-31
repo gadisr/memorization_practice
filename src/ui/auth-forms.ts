@@ -7,6 +7,8 @@ import {
   signInWithEmailAndPassword, 
   sendPasswordResetEmailToUser 
 } from '../services/auth-service.js';
+import { mailPreferenceCopy, scopesFromChecks } from '../services/mail-preferences.js';
+import { rememberPendingRegistrationPrefs } from './mail-preferences.js';
 
 export type AuthFormMode = 'login' | 'register' | 'reset';
 
@@ -63,6 +65,13 @@ export function createRegistrationForm(container: HTMLElement): AuthFormElements
             placeholder="Re-enter password"
           />
         </div>
+        <fieldset class="form-group" id="register-mail-preferences">
+          <legend>Optional practice email</legend>
+          <p>${mailPreferenceCopy().note}</p>
+          <label><input type="checkbox" id="register-mail-welcome"> ${mailPreferenceCopy().welcome}</label>
+          <label><input type="checkbox" id="register-mail-reminder"> ${mailPreferenceCopy().reminder}</label>
+          <label><input type="checkbox" id="register-mail-recap"> ${mailPreferenceCopy().recap}</label>
+        </fieldset>
         <div id="register-error" class="error-message hidden"></div>
         <button type="submit" id="register-submit" class="btn btn-primary">Create Account</button>
         <p class="auth-form-footer">
@@ -268,6 +277,14 @@ async function handleRegistration(
   submitButton.textContent = 'Creating Account...';
 
   try {
+    rememberPendingRegistrationPrefs(scopesFromChecks({
+      welcome: document.getElementById('register-mail-welcome') instanceof HTMLInputElement
+        && (document.getElementById('register-mail-welcome') as HTMLInputElement).checked,
+      reminder: document.getElementById('register-mail-reminder') instanceof HTMLInputElement
+        && (document.getElementById('register-mail-reminder') as HTMLInputElement).checked,
+      recap: document.getElementById('register-mail-recap') instanceof HTMLInputElement
+        && (document.getElementById('register-mail-recap') as HTMLInputElement).checked
+    }), 'registration');
     await signUpWithEmailAndPassword(email, password);
     // Success - auth state will update automatically
   } catch (error: any) {

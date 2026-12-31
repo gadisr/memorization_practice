@@ -8,6 +8,8 @@ export const CAMPAIGN_APPLIED_KEY = 'bld_campaign_applied';
 export const ACTIVATION_KEY = 'bld_activation';
 export const ACTIVATION_ACCOUNT_KEY = 'bld_activation_account';
 export const ANALYTICS_CLIENT_ID_KEY = 'bld_analytics_client_id';
+/** Measurement uses its own browser key. This file still owns first-touch and activation. */
+export const MEASUREMENT_IDENTITY_NOTE = 'bld_measurement_guest_id';
 export const COURSE_START_KEY = 'bld_course_start';
 export const COURSE_START_TRIGGER_KEY = 'bld_course_start_trigger';
 
@@ -89,9 +91,27 @@ export function memoryStore(initial: Record<string, string> = {}): KeyValueStore
 
 function browserStore(): KeyValueStore {
   return {
-    getItem: key => window.localStorage.getItem(key),
-    setItem: (key, value) => window.localStorage.setItem(key, value),
-    removeItem: key => window.localStorage.removeItem(key)
+    getItem: key => {
+      try {
+        return window.localStorage.getItem(key);
+      } catch {
+        return null;
+      }
+    },
+    setItem: (key, value) => {
+      try {
+        window.localStorage.setItem(key, value);
+      } catch {
+        // Attribution is optional when storage is blocked.
+      }
+    },
+    removeItem: key => {
+      try {
+        window.localStorage.removeItem(key);
+      } catch {
+        // Attribution is optional when storage is blocked.
+      }
+    }
   };
 }
 

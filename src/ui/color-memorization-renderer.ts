@@ -19,15 +19,16 @@ export function renderColorMemorizationSessionScreen(
   const isEdge = drillType === 'EDGE_MEMORIZATION';
   
   sessionContainer.innerHTML = `
-    <div class="session-container">
-      <div class="session-header">
+    <div class="session-container practice-stage">
+      <div class="session-header training-toolbar practice-toolbar">
         <h2>${isEdge ? 'Edge' : 'Corner'} Memorization</h2>
         <div class="session-progress">
           Piece ${currentIndex + 1} of ${total}
         </div>
+        <button id="cancel-btn" class="btn btn-secondary">Cancel</button>
       </div>
       
-      <div class="session-content">
+      <div class="session-content practice-body">
         <div class="piece-display" id="color-squares-container">
           <!-- Color squares will be rendered here -->
         </div>
@@ -38,14 +39,13 @@ export function renderColorMemorizationSessionScreen(
         </div>
       </div>
       
-      <div class="session-actions">
+      <div class="session-actions practice-actions">
         <button id="prev-btn" class="btn btn-secondary" ${currentIndex === 0 ? 'disabled' : ''}>
           Previous
         </button>
         <button id="next-btn" class="btn btn-primary">
           ${currentIndex === total - 1 ? 'Finish' : 'Next'}
         </button>
-        <button id="cancel-btn" class="btn btn-secondary">Cancel</button>
       </div>
     </div>
   `;
@@ -75,7 +75,7 @@ export function renderColorMemorizationRatingScreen(
   const qualityRating = document.getElementById('quality-rating');
   const recallHint = document.getElementById('recall-hint');
   const recallTextInput = document.getElementById('recall-text-input') as HTMLTextAreaElement;
-  const notesInput = document.getElementById('notes-input') as HTMLTextAreaElement;
+  const notesInput = document.getElementById('rating-drill-feedback');
   
   // Update header
   if (header) {
@@ -131,9 +131,10 @@ export function renderColorMemorizationRatingScreen(
     recallTextInput.focus();
   }
   
-  // Clear notes
+  // Clear optional feedback from the previous result
   if (notesInput) {
-    notesInput.value = '';
+    notesInput.replaceChildren();
+    notesInput.classList.add('hidden');
   }
 
   document.getElementById('recall-feedback')?.classList.add('hidden');
@@ -141,6 +142,15 @@ export function renderColorMemorizationRatingScreen(
   document.getElementById('discard-btn')?.classList.remove('hidden');
   document.getElementById('empty-recall-btn')?.classList.remove('hidden');
   document.getElementById('session-result-actions')?.classList.add('hidden');
+  document.getElementById('rating-result-summary')?.classList.add('hidden');
+  document.getElementById('rating-save-status')?.classList.add('hidden');
+  document.getElementById('rating-note-details')?.classList.add('hidden');
+  document.getElementById('retry-save-btn')?.classList.add('hidden');
+  document.getElementById('undo-save-btn')?.classList.add('hidden');
+  document.getElementById('rating-native-share')?.classList.add('hidden');
+  document.getElementById('rating-native-share')?.replaceChildren();
+  document.getElementById('rating-result-card')?.classList.add('hidden');
+  document.getElementById('rating-result-card')?.replaceChildren();
   const saveBtn = document.getElementById('save-btn') as HTMLButtonElement | null;
   if (saveBtn) saveBtn.disabled = false;
 }

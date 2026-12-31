@@ -1,0 +1,37 @@
+version: 1
+name: learner-growth
+description: Measure activation and repeat practice, improve first drills and organic entry on retention.
+policy:
+  maxConcurrency: 1
+  maxMinutes: 960
+  maxStageAttempts: 140
+  onFailure: stop
+  onHumanBlocked: stop
+items:
+  - id: isolation
+    workspace: ../..
+    workflow: 01-isolation.dot
+  - id: journey
+    workspace: ../..
+    workflow: 02-journey.dot
+    dependsOn: [isolation]
+  - id: reporting
+    workspace: ../..
+    workflow: 03-reporting.dot
+    dependsOn: [journey]
+  - id: firstdrill
+    workspace: ../..
+    workflow: 04-firstdrill.dot
+    dependsOn: [reporting]
+  - id: landings
+    workspace: ../..
+    workflow: 05-landings.dot
+    dependsOn: [firstdrill]
+  - id: returnpath
+    workspace: ../..
+    workflow: 06-returnpath.dot
+    dependsOn: [landings]
+  - id: acceptance
+    workspace: ../..
+    workflow: 07-acceptance.dot
+    dependsOn: [returnpath]

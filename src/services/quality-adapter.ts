@@ -15,6 +15,7 @@ export function getQualityMetric(drillType: DrillType): QualityMetric {
     case DrillType.CORNER_TRACING_DRILL:
       return QualityMetric.VIVIDNESS;
 
+    case DrillType.ALGORITHM_DRILL:
     case DrillType.LETTER_EXECUTION:
     case DrillType.BLIND_SEQUENCE:
       return QualityMetric.FLOW;

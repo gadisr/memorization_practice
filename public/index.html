@@ -28,18 +28,6 @@
       -webkit-font-smoothing: antialiased;
       font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
     }
-    @media (max-width: 767px) {
-      .nav-desktop { display: none !important; }
-    }
-    @media (min-width: 768px) {
-      .mobile-menu-toggle { display: none !important; }
-      #mobile-menu { display: none !important; }
-    }
-    .nav-link[aria-current="page"] {
-      color: #7aa2ff;
-      text-decoration: underline;
-      text-underline-offset: 6px;
-    }
   </style>
   
   <!-- Primary SEO Meta Tags -->
@@ -122,23 +110,66 @@
   
   <!-- Resource Hints for Performance -->
   <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
-  <link rel="preconnect" href="https://www.googletagmanager.com" crossorigin>
   <link rel="dns-prefetch" href="https://cdn.jsdelivr.net">
   <link rel="dns-prefetch" href="https://animcubejs.cubing.net">
   
-  <!-- Preload Critical CSS with fallback -->
-  <link rel="preload" href="styles.css" as="style" onload="this.onload=null;this.rel='stylesheet'">
-  <noscript><link rel="stylesheet" href="styles.css"></noscript>
+  <!-- Resolve the home layout before painting either visitor experience. -->
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    .home-boot #home-dashboard-screen:not([data-mode]) > div { display: none; }
+    .home-boot #home-dashboard-screen:not([data-mode])::before {
+      content: "";
+      display: block;
+      width: min(calc(100% - 2rem), 48rem);
+      height: 12rem;
+      margin: 2rem auto;
+      border: 1px solid #325072;
+      border-radius: 0.75rem;
+      background: linear-gradient(135deg, #1b314e, #131e30);
+    }
+  </style>
   <script>
-    // Fallback for browsers that don't support onload on link tags
-    (function() {
-      var link = document.querySelector('link[rel="preload"][as="style"]');
-      if (link && !link.onload) {
-        link.rel = 'stylesheet';
+    document.documentElement.classList.add('home-boot');
+    function storageBlocked() {
+      try {
+        localStorage.getItem('bld_storage_probe');
+        sessionStorage.getItem('bld_storage_probe');
+        return false;
+      } catch (error) {
+        return true;
       }
-    })();
+    }
+    function revealCourseFallback() {
+      document.documentElement.classList.remove('home-boot');
+      var home = document.getElementById('home-dashboard-screen');
+      if (home && !home.getAttribute('data-mode')) home.setAttribute('data-mode', 'new');
+    }
+    function recoverBlockedStorage() {
+      if (storageBlocked()) revealCourseFallback();
+    }
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', recoverBlockedStorage);
+    } else {
+      recoverBlockedStorage();
+    }
+    // Keep the static course accessible if the app fails to start.
+    window.setTimeout(function () {
+      if (!document.getElementById('home-dashboard-screen') ||
+          !document.getElementById('home-dashboard-screen').getAttribute('data-mode')) {
+        revealCourseFallback();
+      } else {
+        document.documentElement.classList.remove('home-boot');
+      }
+    }, 10000);
   </script>
-  
+  <noscript>
+    <style>
+      .home-boot #home-dashboard-screen:not([data-mode]) > div { display: block; }
+      .home-boot #home-dashboard-screen:not([data-mode])::before { display: none; }
+      #home-practice, #daily-plan { display: none; }
+    </style>
+  </noscript>
+
   <!-- Defer Firebase loading - will be loaded dynamically when needed -->
   <script type="importmap">
     {
@@ -150,24 +181,50 @@
     }
   </script>
   <script src="/ga-init.js"></script>
+  <script>
+    if ('serviceWorker' in navigator && navigator.onLine !== false) {
+      // serve.py versions the CSS and module graph together.
+      const css = document.querySelector('link[href$="/tailwind.css"]');
+      const build = css && new URL(css.href).pathname.match(/^\/v\/([0-9a-f]{12})\//);
+      if (build) {
+        navigator.serviceWorker.register('/sw.js?v=' + build[1])
+          .catch(error => console.warn('Offline shell unavailable', error));
+      }
+    }
+    window.addEventListener('load', () => {
+      window.setTimeout(() => {
+        if (window.__bldAppReady) return;
+        const css = document.querySelector('link[href$="/tailwind.css"]');
+        const build = css && new URL(css.href, window.location.href).pathname.match(/^\/v\/([0-9a-f]{12})\//);
+        if (!build) return;
+        const script = document.createElement('script');
+        script.type = 'module';
+        script.src = '/v/' + build[1] + '/dist/offline-app.js';
+        document.body.appendChild(script);
+      }, 0);
+    });
+  </script>
+  <link rel="stylesheet" href="/site.css">
 </head>
 <body class="bg-background-dark font-display text-gray-200">
   <div id="app" class="relative flex min-h-screen w-full flex-col">
     <!-- Navigation/Footer -->
-    <header id="main-navigation" class="sticky top-0 z-50 flex items-center justify-between whitespace-nowrap border-b border-solid border-white/10 bg-background-dark/80 px-4 py-3 backdrop-blur-sm sm:px-6 md:px-10 lg:px-20">
+    <!-- site-navigation -->
+    <header id="main-navigation">
       <a href="/" data-route="/" class="nav-logo">
-        <img src="media/32x.svg" alt="BLD Trainer" class="nav-logo-image" />
+        <img src="/media/32x.svg" alt="BLD Trainer" class="nav-logo-image" />
       </a>
-      <nav class="nav-desktop flex items-center gap-9">
-        <a href="/" data-route="/" class="nav-link text-white hover:text-primary text-sm font-medium leading-normal transition-colors">Home</a>
-        <a href="/drill" data-route="/drill" class="nav-link text-white hover:text-primary text-sm font-medium leading-normal transition-colors">Drills</a>
-        <a href="/stats" data-route="/stats" class="nav-link text-white hover:text-primary text-sm font-medium leading-normal transition-colors">History</a>
-        <a href="/tutorials" data-route="/tutorials" class="nav-link text-white hover:text-primary text-sm font-medium leading-normal transition-colors">Tutorials</a>
-        <a href="/playground" data-route="/playground" class="nav-link text-white hover:text-primary text-sm font-medium leading-normal transition-colors">Playground</a>
-        <a href="/settings" data-route="/settings" class="nav-link text-white hover:text-primary text-sm font-medium leading-normal transition-colors">Settings</a>
+      <nav id="mobile-menu" class="nav-desktop" aria-label="Main">
+        <a href="/" data-route="/" class="nav-link">Home</a>
+        <a href="/drill?activity=daily-drill" class="nav-link">Daily drill</a>
+        <a href="/drill" data-route="/drill" class="nav-link">Drills</a>
+        <a href="/stats" data-route="/stats" class="nav-link">History</a>
+        <a href="/tutorials" data-route="/tutorials" class="nav-link">Tutorials</a>
+        <a href="/playground" data-route="/playground" class="nav-link">Playground</a>
+        <a href="/settings" data-route="/settings" class="nav-link">Settings</a>
       </nav>
-      <div class="flex items-center gap-4">
-        <!-- Auth Container in Navigation -->
+      <div class="site-actions">
+        <!-- app-account -->
         <div id="auth-container-nav" class="flex items-center gap-2">
           <button id="login-button-nav" class="flex min-w-[84px] cursor-pointer items-center justify-center overflow-hidden rounded-lg h-10 px-4 bg-primary text-white text-sm font-bold leading-normal tracking-[0.015em] transition-transform hover:scale-105">
             <span class="truncate">Login/Sign Up</span>
@@ -182,22 +239,38 @@
         <button id="dark-mode-toggle" class="hidden flex h-10 w-10 cursor-pointer items-center justify-center overflow-hidden rounded-lg bg-white/10 text-white hover:bg-white/20 transition-colors" title="Toggle dark mode">
           <span class="material-symbols-outlined" aria-hidden="true">dark_mode</span>
         </button>
-        <button id="mobile-menu-toggle" class="mobile-menu-toggle flex h-10 w-10 cursor-pointer items-center justify-center overflow-hidden rounded-lg bg-white/10 text-white">
-          <span class="material-symbols-outlined" aria-hidden="true">menu</span>
-        </button>
+        <!-- /app-account -->
+        <button id="mobile-menu-toggle" type="button" aria-controls="mobile-menu" aria-expanded="false">Menu</button>
       </div>
+      <script>
+        (() => {
+          const toggle = document.getElementById('mobile-menu-toggle');
+          const menu = document.getElementById('mobile-menu');
+          menu.setAttribute('data-interactive', '');
+          function setOpen(open) {
+            toggle.setAttribute('aria-expanded', String(open));
+            menu.toggleAttribute('data-open', open);
+          }
+          toggle.addEventListener('click', () => {
+            setOpen(!menu.hasAttribute('data-open'));
+            if (menu.hasAttribute('data-open')) menu.querySelector('a').focus();
+          });
+          document.addEventListener('click', event => {
+            if (!toggle.contains(event.target)) setOpen(false);
+          });
+          document.addEventListener('keydown', event => {
+            if (event.key === 'Escape' && menu.hasAttribute('data-open')) {
+              setOpen(false);
+              toggle.focus();
+            }
+          });
+          document.getElementById('main-navigation').addEventListener('focusout', event => {
+            if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setOpen(false);
+          });
+        })();
+      </script>
     </header>
-    <nav id="mobile-menu" class="hidden border-b border-white/10 bg-background-dark px-4 py-3">
-      <div class="flex flex-col gap-3">
-        <a href="/" data-route="/" class="nav-link text-white hover:text-primary text-sm font-medium">Home</a>
-        <a href="/drill" data-route="/drill" class="nav-link text-white hover:text-primary text-sm font-medium">Drills</a>
-        <a href="/stats" data-route="/stats" class="nav-link text-white hover:text-primary text-sm font-medium">History</a>
-        <a href="/tutorials" data-route="/tutorials" class="nav-link text-white hover:text-primary text-sm font-medium">Tutorials</a>
-        <a href="/playground" data-route="/playground" class="nav-link text-white hover:text-primary text-sm font-medium">Playground</a>
-        <a href="/settings" data-route="/settings" class="nav-link text-white hover:text-primary text-sm font-medium">Settings</a>
-      </div>
-    </nav>
-
+    <!-- /site-navigation -->
     <div id="lesson-practice-bar" class="hidden border-b border-white/10 bg-[#161d2b] px-4 py-3">
       <div class="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3">
         <p id="lesson-practice-label" class="text-sm text-white">Practicing a lesson</p>
@@ -210,91 +283,60 @@
 
     <!-- Home Dashboard Screen (Default) -->
     <main id="home-dashboard-screen" class="screen flex-grow">
-      <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8 py-16 sm:py-24">
-        <!-- HeroSection -->
-        <section class="w-full mb-16">
-          <div class="@container">
-            <div class="flex min-h-[480px] flex-col items-center justify-center gap-6 rounded-xl bg-cover bg-center bg-no-repeat p-4 text-center @[480px]:gap-8" style='background-image: linear-gradient(rgba(8, 12, 22, 0.88) 0%, rgba(8, 12, 22, 0.94) 100%), url("https://images.unsplash.com/photo-1577401239170-897942555fb3?w=1200");'>
-              <div class="flex flex-col gap-2">
-                <h1 class="text-white text-4xl font-black leading-tight tracking-[-0.033em] drop-shadow-md @[480px]:text-5xl">
-                  Learn to solve a Rubik's cube blindfolded
-                </h1>
-                <p class="text-white text-base font-normal leading-normal drop-shadow-sm @[480px]:text-lg">
-                  A free 10-lesson Old Pochmann course plus Speffz drills you can run in the browser. No account needed.
-                </p>
-              </div>
-              <div class="flex flex-col items-center gap-3">
-                <button type="button" id="home-start-cta" class="flex min-w-[84px] max-w-[480px] cursor-pointer items-center justify-center overflow-hidden rounded-lg h-10 px-4 @[480px]:h-12 @[480px]:px-5 bg-primary text-white text-sm font-bold leading-normal tracking-[0.015em] transition-transform hover:scale-105 @[480px]:text-base">
-                  <span id="home-start-cta-label" class="truncate">Start learning</span>
-                </button>
-                <a href="/drill" data-route="/drill" id="home-drills-link" data-cta-id="home_go_to_drills" data-cta-placement="hero" class="hidden text-white text-sm font-semibold underline decoration-white/80 underline-offset-4 hover:text-primary hover:decoration-primary">I already solve blind: go to drills</a>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <section id="course-map" class="w-full mb-16 px-4" aria-labelledby="course-map-heading">
-          <div class="flex flex-col gap-4 text-center mb-8">
-            <h2 id="course-map-heading" class="text-white text-[32px] font-bold leading-tight tracking-[-0.015em]">Your path to a first blind solve</h2>
-            <p class="text-white/70 text-base max-w-3xl mx-auto">Ten short lessons, then drills for each step. Letter Execution and Blind Sequence need a Bluetooth smart cube in Chrome or Edge; everything else works with a normal cube.</p>
-            <a href="/intro.html" id="course-map-start" data-cta-id="course_map_start_lesson_1" data-cta-placement="course_map" class="mx-auto flex min-w-[84px] cursor-pointer items-center justify-center rounded-lg h-10 px-4 bg-primary text-white text-sm font-bold">Start with Lesson 1</a>
-          </div>
-          <ol id="course-map-list" class="grid grid-cols-1 sm:grid-cols-2 gap-3 list-none p-0 m-0"></ol>
-        </section>
-
-        <section id="social-proof" class="w-full mb-10 px-4 hidden" hidden data-social-proof-state="hidden" aria-live="polite">
-          <p class="text-center text-white/80 text-lg">
-            Learners have completed <strong id="social-proof-count"></strong> drill sessions on this site.
-          </p>
-        </section>
-
-        <section id="outcome-preview" class="w-full mb-10 px-4" aria-labelledby="outcome-preview-heading">
-          <div class="rounded-xl border border-white/10 bg-[#161d2b] p-6 text-center">
-            <h2 id="outcome-preview-heading" class="text-white text-xl font-bold">See a first blind solve</h2>
-            <p class="text-white/70 mt-2">Lesson 9 walks through a full Old Pochmann solve, from scramble to checklist.</p>
-            <a href="/guides/first-blind-solve.html" data-cta-id="home_first_blind_solve" data-cta-placement="inline" class="inline-flex mt-4 min-w-[84px] cursor-pointer items-center justify-center rounded-lg h-10 px-4 bg-primary text-white text-sm font-bold">See a first blind solve</a>
-          </div>
-        </section>
-
-        <section id="home-lead-capture" class="w-full mb-16 px-4" data-lead-capture data-placement="homepage"></section>
-        
-        <!-- FeatureSection -->
-        <section class="flex flex-col gap-10 px-4 py-16 @container sm:py-24">
-          <div class="flex flex-col gap-4 text-center">
-            <h2 class="text-white text-[32px] font-bold leading-tight tracking-[-0.015em] @[480px]:text-4xl @[480px]:font-black @[480px]:leading-tight @[480px]:tracking-[-0.033em]">
-              What This Platform Offers
-            </h2>
-            <p class="text-white/70 text-base font-normal leading-normal max-w-3xl mx-auto">
-              A free training app for blindfold cubing — structured drills, progress tracking, and guides to help you practice the skills that matter.
+      <div class="mx-auto px-4 sm:px-6 py-8">
+        <section id="home-card" class="mb-6 rounded-xl border border-white/10 p-5 text-left">
+          <h1 id="home-heading" class="text-white text-3xl font-black leading-tight tracking-[-0.033em]">
+            Learn to solve a Rubik’s Cube blindfolded
+          </h1>
+          <div id="home-introduction" class="mt-3">
+            <p class="text-white/80 text-base leading-normal">
+              A free course you can start with no account.
             </p>
           </div>
-          <div class="grid grid-cols-[repeat(auto-fit,minmax(240px,1fr))] gap-4 p-0">
-            <div class="flex flex-1 flex-col gap-3 rounded-xl border border-white/10 bg-[#161d2b] p-6">
-              <span class="material-symbols-outlined text-primary" aria-hidden="true">fitness_center</span>
-              <div class="flex flex-col gap-1">
-                <h3 class="text-white text-base font-bold leading-tight">Structured Drill Library</h3>
-                <p class="text-white/60 text-sm font-normal leading-normal">Flash pairs, Speffz notation, edge and corner tracing, and memorization drills — each targeting a specific BLD skill.</p>
-              </div>
-            </div>
-            <div class="flex flex-1 flex-col gap-3 rounded-xl border border-white/10 bg-[#161d2b] p-6">
-              <span class="material-symbols-outlined text-primary" aria-hidden="true">monitoring</span>
-              <div class="flex flex-col gap-1">
-                <h3 class="text-white text-base font-bold leading-tight">Progress Tracking</h3>
-                <p class="text-white/60 text-sm font-normal leading-normal">Review session history, track accuracy and speed over time, and see which drill types need more work.</p>
-              </div>
-            </div>
-            <div class="flex flex-1 flex-col gap-3 rounded-xl border border-white/10 bg-[#161d2b] p-6">
-              <span class="material-symbols-outlined text-primary" aria-hidden="true">devices</span>
-              <div class="flex flex-col gap-1">
-                <h3 class="text-white text-base font-bold leading-tight">Nothing to Install</h3>
-                <p class="text-white/60 text-sm font-normal leading-normal">Practice anywhere — all drills run in your browser with no install required, and work on mobile devices.</p>
-              </div>
-            </div>
+          <div id="home-practice" class="mt-3">
+            <p id="home-drill-title"></p>
+            <a id="home-daily-action" href="/drill?activity=daily-drill" class="mt-4 inline-flex min-h-12 items-center justify-center rounded-lg bg-primary px-5 font-bold text-white hover:bg-blue-600">Start daily drill</a>
+          </div>
+          <div id="home-actions" class="mt-4 flex flex-col items-start gap-3">
+            <a href="/intro.html" id="home-start-cta" class="inline-flex min-h-12 items-center justify-center rounded-lg bg-primary px-5 text-base font-bold text-white hover:bg-blue-600">
+              <span id="home-start-cta-label">Start the course</span>
+            </a>
+            <a href="/drill?activity=daily-drill" id="home-try-daily" class="inline-flex min-h-11 items-center text-sm font-semibold text-blue-300 hover:underline">Try today’s drill</a>
+            <a href="/intro.html" id="home-learn-method" hidden class="inline-flex min-h-11 items-center text-sm font-semibold text-blue-300 hover:underline">Learn the method</a>
           </div>
         </section>
-        
-        <!-- Dynamic Content Sections (preserved for existing functionality) -->
+
+        <section id="weekly-practice" class="mb-6 hidden rounded-xl border border-white/10 bg-[#161d2b] p-6 text-left"></section>
+        <details id="home-course" open>
+          <summary class="cursor-pointer py-4 text-lg font-bold text-white">Course map · 10 lessons</summary>
+        <section id="course-map" class="w-full mb-6" aria-labelledby="course-map-heading">
+          <div class="flex flex-col gap-3 text-left mb-4">
+            <h2 id="course-map-heading" class="text-white text-xl font-bold leading-tight">Your path to a first blind solve</h2>
+            <p class="text-white/70 text-base">Ten short lessons, then drills for each step. Algorithms, Letter Execution and Blind Sequence need a Bluetooth smart cube in Chrome or Edge; everything else works with a normal cube.</p>
+          </div>
+          <ol id="course-map-list" class="grid grid-cols-1 sm:grid-cols-2 gap-3 list-none p-0 m-0">
+            <li><a href="/intro.html">1. How a blind solve works</a></li>
+            <li><a href="/lettering-system.html">2. Letters</a></li>
+            <li><a href="/guides/tracing-edges.html">3. Tracing edges</a></li>
+            <li><a href="/guides/tracing-corners.html">4. Tracing corners</a></li>
+            <li><a href="/guides/improve-visualization-memory.html">5. Memorization</a></li>
+            <li><a href="/guides/solving-edges.html">6. Executing edges</a></li>
+            <li><a href="/guides/solving-corners.html">7. Executing corners</a></li>
+            <li><a href="/guides/parity.html">8. Parity</a></li>
+            <li><a href="/guides/first-blind-solve.html">9. Your first blind solve</a></li>
+            <li><a href="/guides/practice-and-troubleshooting.html">10. Practice and troubleshooting</a></li>
+          </ol>
+        </section>
+        </details>
+        <p class="mb-6">
+          <a href="/drill" data-route="/drill" id="home-explore-drills" data-cta-id="home_go_to_drills" data-cta-placement="home" class="inline-flex min-h-11 items-center text-sm font-semibold text-blue-300 hover:underline">Explore drills</a>
+        </p>
+        <p class="mb-6">
+          <a href="/stats" id="home-challenge-link" class="inline-flex min-h-11 items-center text-sm text-blue-300 hover:underline">Weekly challenge</a>
+        </p>
         <div id="guest-progress-offer" class="hidden mb-6"></div>
+        <p id="backup-status" class="hidden mb-4 text-sm text-white/80" role="status"></p>
+        <section id="attempt-journal" class="mb-10 rounded-xl border border-white/10 bg-[#161d2b] p-6 text-left" aria-labelledby="attempt-journal-heading"></section>
         <div id="registration-prompt-container" class="hidden"></div>
         <div id="primary-cta-container" class="hidden"></div>
         <div id="home-stats-grid" class="hidden"></div>
@@ -307,27 +349,51 @@
     <!-- Setup Screen (for starting drills) -->
     <main id="setup-screen" class="screen hidden flex-1">
       <div class="container mx-auto px-4 py-8 md:px-6 md:py-12">
-        <!-- PageHeading -->
-        <div class="flex flex-col items-center justify-center text-center mb-12">
-          <h2 class="text-4xl md:text-5xl font-black leading-tight tracking-tighter text-white">Start Training Session</h2>
-          <p class="mt-3 max-w-2xl text-lg text-gray-400">Choose a drill and start practicing your BLD skills</p>
-          <p id="first-drill-hint" class="mt-3 hidden max-w-2xl text-base text-gray-300">New here? Start with <a href="/intro.html" class="text-primary hover:underline">lesson 1: How a blind solve works</a>, or try <a href="/drill?drill=EDGE_NOTATION_DRILL&lesson=2&count=5" class="text-primary hover:underline">five edge letters</a>.</p>
-        </div>
-
         <div class="max-w-2xl mx-auto">
-          <div class="rounded-xl border border-white/10 bg-[#161d2b] p-6">
-            <div class="flex items-center justify-between mb-4">
-              <h2 class="text-xl font-bold text-white">Start Your BLD Training Session</h2>
+          <a href="/drill" id="drill-back" class="hidden mb-6 inline-flex min-h-11 items-center gap-2 text-sm text-gray-300 hover:text-white"><span class="material-symbols-outlined" aria-hidden="true">arrow_back</span>All drills</a>
+          <div id="drill-browser">
+            <header class="mb-6 flex items-center justify-between gap-3">
+              <h1 class="text-3xl font-black tracking-tight text-white md:text-4xl">Practice</h1>
+              <a href="/drill?activity=daily-drill" class="inline-flex min-h-11 items-center text-sm font-bold text-blue-300 hover:underline">Daily drill</a>
+            </header>
+            <section id="daily-plan-drill" class="daily-plan mb-6 rounded-xl border border-primary/30 bg-[#1b293e] p-5 text-left" aria-live="polite"></section>
+            <section id="drill-catalog" aria-labelledby="choose-another-drill">
+              <h2 id="choose-another-drill" class="mb-3 text-xl font-bold text-white">Choose a drill</h2>
+              <div id="drill-catalog-choices" class="grid grid-cols-1 gap-3"></div>
+            </section>
+            <p id="first-drill-hint" class="mt-5 hidden text-sm leading-relaxed text-gray-400">New here? Start with <a href="/intro.html" class="text-primary hover:underline">lesson 1: How a blind solve works</a>, or try <a href="/drill?drill=EDGE_NOTATION_DRILL&amp;lesson=2&amp;count=5" class="text-primary hover:underline">five edge letters</a>.</p>
+          </div>
+          <section id="daily-drill-view" hidden class="hidden rounded-xl border border-white/10 bg-[#161d2b] p-5 text-left">
+            <h1 class="text-2xl font-bold text-white">Daily drill</h1>
+            <div id="daily-drill-choice" aria-live="polite"></div>
+            <a id="daily-drill-plan" href="/drill?activity=daily-plan" class="mt-3 inline-block py-3 text-sm text-blue-300 hover:underline">View full daily plan</a>
+          </section>
+          <section id="plan-view" hidden class="hidden" aria-label="Daily plan">
+            <p id="plan-disabled" hidden>Today’s plan is off. You can turn it on from Settings.</p>
+            <div id="daily-plan-full" class="daily-plan rounded-xl border border-white/10 bg-[#161d2b] p-5 text-left"></div>
+          </section>
+          <section id="blindfold-solve-activity" class="mb-6 hidden rounded-xl border border-white/10 bg-[#161d2b] p-6 text-left" hidden aria-labelledby="attempt-journal-heading"></section>
+          <section id="sticker-review-panel" hidden class="mb-6 hidden rounded-xl border border-white/10 bg-[#161d2b] p-6" aria-labelledby="sticker-review-heading">
+            <h2 id="sticker-review-heading" class="text-xl font-bold text-white">Sticker review</h2>
+            <p id="sticker-review-status" class="mt-2 text-sm text-gray-300">Eight oriented Speffz stickers, about two minutes. Edges and corners stay separate.</p>
+            <p id="sticker-review-next-due" class="mt-2 text-sm text-white"></p>
+            <div class="mt-4 flex flex-col gap-3 sm:flex-row">
+              <button type="button" id="start-edge-review-btn" class="flex h-12 flex-1 items-center justify-center rounded-lg bg-primary px-4 text-base font-bold text-white hover:bg-blue-600">Review eight edge stickers</button>
+              <button type="button" id="start-corner-review-btn" class="flex h-12 flex-1 items-center justify-center rounded-lg border border-white/20 px-4 text-base font-bold text-white hover:bg-white/10">Review eight corner stickers</button>
+            </div>
+          </section>
+          <div id="drill-configuration" hidden class="hidden rounded-xl border border-white/10 bg-[#161d2b] p-5 sm:p-6">
+            <div class="flex items-center justify-between gap-3 mb-3">
+              <h1 id="drill-configuration-title" class="text-2xl font-bold text-white">Drill setup</h1>
               <button id="show-technique-intro-btn" class="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/20 text-primary hover:bg-primary/30 transition-colors" title="About BLD Memorization">
                 <span class="material-symbols-outlined text-lg" aria-hidden="true">info</span>
               </button>
             </div>
-            <p class="text-gray-400 text-sm mb-6">Choose a drill for memory, visualization, or recall. Most drills work in the browser on a phone or laptop, with no install. Letter Execution and Blind Sequence need a Bluetooth smart cube in Chrome or Edge.</p>
+            <p id="drill-device-note" class="hidden mb-3 rounded-lg bg-white/5 p-3 text-sm text-gray-300">Requires a Bluetooth smart cube in Chrome or Edge.</p>
             
             <div class="space-y-6">
               <div>
-                <label for="drill-select" class="block text-sm font-medium text-gray-300 mb-2">Drill Type</label>
-                <select id="drill-select" class="w-full rounded-lg bg-surface-dark border border-white/10 text-white h-12 px-4 focus:ring-2 focus:ring-primary focus:border-primary">
+                <select id="drill-select" hidden aria-label="Selected drill">
                   <option value="">Select a drill...</option>
                 </select>
                 <p id="drill-description" class="mt-2 text-sm text-gray-400"></p>
@@ -336,21 +402,16 @@
                 <button id="show-drill-info-btn" class="mt-2 hidden text-sm text-primary hover:underline">📖 Learn More About This Drill</button>
               </div>
 
-              <div>
+              <div id="drill-count-field">
                 <label for="pair-count" class="block text-sm font-medium text-gray-300 mb-2">Number of Pairs</label>
                 <input type="number" id="pair-count" class="w-full rounded-lg bg-surface-dark border border-white/10 text-white h-12 px-4 focus:ring-2 focus:ring-primary focus:border-primary" min="1" max="50" value="8">
+                <div id="notation-count-presets" hidden class="mt-2 hidden gap-2 flex"></div>
                 <p id="pair-count-warning" class="mt-2 text-sm text-red-500 hidden"></p>
               </div>
 
               <button id="start-btn" class="w-full flex items-center justify-center rounded-lg h-12 px-6 bg-primary text-white text-base font-bold leading-normal tracking-[0.015em] hover:bg-blue-600 transition-colors">
-                Start Training Session
+                Start drill
               </button>
-              
-              <p class="text-center text-sm text-gray-400 mt-4">
-                <a href="/features.html" class="text-primary hover:underline">See how the trainer works</a> • 
-                <a href="/intro.html" class="text-primary hover:underline">New to blindfold cubing? Read our beginner's guide</a> • 
-                <a href="/lettering-system.html" class="text-primary hover:underline">Explore the lettering system</a>
-              </p>
             </div>
           </div>
         </div>
@@ -403,14 +464,16 @@
     </div>
 
     <!-- Session Screen -->
-    <main id="session-screen" class="screen hidden flex h-full grow flex-col items-center py-5 sm:py-10 px-4">
+    <main id="session-screen" class="screen hidden practice-stage flex h-full grow flex-col items-center py-5 sm:py-10 px-4">
       <div class="flex flex-col w-full max-w-[960px] flex-1 gap-6">
         <!-- PageHeading -->
-        <div class="flex flex-wrap justify-between gap-3 p-4">
+        <div class="training-toolbar practice-toolbar flex flex-wrap justify-between gap-3 p-4">
           <p class="text-text-dark-primary text-4xl font-black leading-tight tracking-[-0.033em] min-w-72">Drill Station</p>
+          <span id="pair-counter" class="text-text-dark-secondary text-base">Pair 1 of 8</span>
           <button id="cancel-session-btn" class="text-text-dark-secondary hover:text-primary transition-colors">Cancel</button>
         </div>
         
+        <div class="practice-body">
         <!-- BodyText -->
         <p id="session-instruction" class="text-text-dark-secondary text-base font-normal leading-normal pb-3 pt-1 px-4">Visualize the image, then press Next</p>
         
@@ -418,12 +481,12 @@
         <div class="px-4">
           <div class="flex flex-col items-center justify-center gap-6 rounded-xl bg-[#161d2b] p-6 border border-white/10">
             <div id="current-pair" class="text-8xl font-black text-primary">AB</div>
-            <span id="pair-counter" class="text-text-dark-secondary text-base">Pair 1 of 8</span>
           </div>
+        </div>
         </div>
         
         <!-- Controls -->
-        <div class="px-4 flex flex-col items-center gap-6 py-8">
+        <div class="practice-actions px-4 flex flex-col items-center gap-6 py-8">
           <div class="flex items-center gap-4">
             <button id="prev-btn" class="flex max-w-[480px] cursor-pointer items-center justify-center overflow-hidden rounded-full h-12 w-12 bg-[#161d2b] text-text-dark-secondary border border-white/10 hover:bg-white/5 transition-colors">
               <span class="material-symbols-outlined" aria-hidden="true">arrow_back</span>
@@ -437,21 +500,23 @@
     </main>
 
     <!-- Smart Cube Drill Screen -->
-    <main id="smart-cube-screen" class="screen hidden flex grow flex-col items-center py-5 sm:py-10 px-4">
+    <main id="smart-cube-screen" class="screen hidden practice-stage flex grow flex-col items-center py-5 sm:py-10 px-4">
       <div class="flex flex-col w-full max-w-[960px] gap-4">
-        <div class="flex flex-wrap justify-between gap-3 p-4">
+        <div class="training-toolbar practice-toolbar flex flex-wrap justify-between gap-3 p-4">
           <p id="smart-cube-title" class="text-white text-4xl font-black leading-tight tracking-tighter"></p>
           <button id="smart-cube-cancel" class="text-gray-400 hover:text-primary transition-colors">Cancel</button>
         </div>
+        <div class="practice-body">
         <p id="smart-cube-status" class="text-gray-400 px-4"></p>
         <p id="smart-cube-notice" class="text-yellow-400 px-4 min-h-6"></p>
         <div id="smart-cube-body" class="flex flex-col items-center gap-4 text-center rounded-xl bg-[#161d2b] p-6 border border-white/10"></div>
-        <div id="smart-cube-actions" class="flex flex-wrap justify-center gap-4 py-4"></div>
+        </div>
+        <div id="smart-cube-actions" class="practice-actions flex flex-wrap justify-center gap-4 py-4"></div>
       </div>
     </main>
 
     <!-- Rating Screen -->
-    <div id="rating-screen" class="screen hidden">
+    <div id="rating-screen" class="screen hidden result-stage">
       <header>
         <h2>Session Complete!</h2>
         <p class="subtitle">Rate your performance</p>
@@ -483,34 +548,43 @@
           <div id="recall-details" class="recall-details"></div>
         </div>
 
-        <div class="form-group">
-          <label for="notes-input">Notes (optional)</label>
-          <textarea id="notes-input" class="input-field" rows="3" placeholder="Any observations about this session..."></textarea>
-        </div>
+        <details id="rating-note-details" class="hidden">
+          <summary>Add a private note</summary>
+          <div id="rating-drill-feedback" class="form-group hidden"></div>
+        </details>
+        <div id="rating-product-feedback" class="form-group hidden"></div>
+        <div id="rating-native-share" class="form-group hidden"></div>
+        <div id="rating-result-card" class="form-group hidden"></div>
 
         <button id="empty-recall-btn" class="btn btn-text" type="button">I don't remember any</button>
-        <button id="save-btn" class="btn btn-primary">Save Session (Enter)</button>
+        <button id="save-btn" class="btn btn-primary">See result</button>
         <button id="discard-btn" class="btn btn-text">Discard</button>
+        <div id="rating-result-summary" class="hidden" tabindex="-1"></div>
+        <p id="rating-save-status" data-save-status class="hidden" role="status"></p>
         <div id="session-result-actions" class="hidden">
-          <button id="practice-again-btn" class="btn btn-primary" type="button">Practice again</button>
+          <button id="rating-continue-btn" class="btn btn-primary" type="button">Continue</button>
+          <button id="practice-again-btn" class="btn btn-secondary" type="button">Practice again</button>
+          <button id="retry-save-btn" class="btn btn-secondary hidden" type="button">Retry save</button>
+          <button id="undo-save-btn" class="btn btn-text hidden" type="button" data-undo-result>Undo save</button>
           <button id="view-progress-btn" class="btn btn-text" type="button">View progress</button>
         </div>
       </div>
     </div>
 
     <!-- Notation Training Screen -->
-    <main id="notation-screen" class="screen hidden flex h-full grow flex-col items-center py-5 sm:py-10 px-4">
+    <main id="notation-screen" class="screen hidden practice-stage flex h-full grow flex-col items-center py-5 sm:py-10 px-4">
       <div class="flex flex-col w-full max-w-[960px] flex-1 gap-6">
         <!-- PageHeading -->
-        <div class="flex flex-wrap justify-between gap-3 p-4">
+        <div class="training-toolbar practice-toolbar flex flex-wrap justify-between gap-3 p-4">
           <p class="text-text-dark-primary text-4xl font-black leading-tight tracking-[-0.033em] min-w-72">Notation Training</p>
           <div class="flex items-center gap-4">
-            <span id="notation-counter" class="text-text-dark-secondary text-sm">Piece 1 of 24</span>
+            <span id="notation-counter" class="text-text-dark-secondary text-sm"></span>
             <span id="notation-timer" class="text-text-dark-secondary text-sm">0.0s</span>
             <button id="cancel-notation-btn" class="text-text-dark-secondary hover:text-primary transition-colors">Cancel</button>
           </div>
         </div>
         
+        <div class="practice-body">
         <!-- BodyText -->
         <p id="notation-prompt" class="text-text-dark-secondary text-base font-normal leading-normal pb-3 pt-1 px-4">Type the Speffz letter for the highlighted sticker</p>
         
@@ -521,13 +595,18 @@
             <div id="color-squares-container"></div>
             <details id="notation-speffz-hint" class="w-full max-w-md text-left text-sm text-white/80">
               <summary class="cursor-pointer text-primary font-medium">Speffz hint</summary>
-              <p class="mt-2">Each sticker has a letter. On an edge, the two colors are two different letters: the highlighted color is the sticker you are naming. Edges use lowercase letters (A–X as a–x). Corners use uppercase letters.</p>
+              <div id="notation-five-intro" class="hidden mt-2" hidden>
+                <p id="notation-five-orientation">Keep the same cube orientation and name only the highlighted sticker.</p>
+                <p id="notation-five-example" class="mt-2">Example: a white–blue edge with white highlighted is a.</p>
+              </div>
+              <p id="notation-five-hint" class="mt-2">Each sticker has a letter. On an edge, the two colors are two different letters: the highlighted color is the sticker you are naming. Edges use lowercase letters (A–X as a–x). Corners use uppercase letters.</p>
             </details>
           </div>
         </div>
+        </div>
         
         <!-- Solution Input and Submission -->
-        <div class="px-4 flex flex-col gap-4">
+        <div class="practice-actions px-4 flex flex-col gap-4">
           <div class="relative">
             <input 
               type="text" 
@@ -537,6 +616,7 @@
               placeholder="?"
               autocomplete="off"
               autocapitalize="off"
+              aria-labelledby="notation-prompt"
             />
           </div>
           <div id="notation-feedback" class="hidden"></div>
@@ -548,27 +628,43 @@
     </main>
 
     <!-- Notation Results Screen -->
-    <div id="notation-results-screen" class="screen hidden">
+    <div id="notation-results-screen" class="screen hidden result-stage">
       <header>
-        <h2>Training Complete!</h2>
+        <h2>Result</h2>
       </header>
 
       <div id="notation-registration-prompt-container" class="hidden mb-6"></div>
 
-      <div id="notation-results-container" class="card">
-        <!-- Results will be dynamically rendered -->
+      <div id="notation-result-summary" class="card" tabindex="-1"></div>
+      <p id="result-save-status" data-save-status role="status"></p>
+      <div class="card result-actions">
+        <button id="result-continue-btn" class="btn btn-primary" type="button">Continue</button>
+        <button id="notation-practice-again-btn" class="btn btn-secondary" type="button">Practice again</button>
+        <button id="retry-save-notation-btn" class="btn btn-secondary hidden" type="button">Retry save</button>
+        <button id="undo-result-btn" class="btn btn-text" type="button" data-undo-result>Undo save</button>
       </div>
+      <div id="notation-native-share" class="form-group"></div>
+      <details id="result-review" class="card">
+        <summary>Review answers</summary>
+        <div id="notation-results-container">
+          <!-- Results will be dynamically rendered -->
+        </div>
+      </details>
+      <p id="notation-review-outcome" class="card" role="status" aria-live="polite"></p>
+      <div id="results-coach" class="card" role="status" aria-live="polite"></div>
 
       <div class="card">
-        <div class="form-group">
-          <label for="notation-notes-input">Notes (optional)</label>
-          <textarea id="notation-notes-input" class="input-field" rows="3" placeholder="Any observations about this session..."></textarea>
-        </div>
+        <details id="notation-note-details">
+          <summary>Add a private note</summary>
+          <div id="notation-drill-feedback" class="form-group"></div>
+        </details>
+        <div id="notation-product-feedback" class="form-group"></div>
+        <div id="notation-result-card" class="form-group"></div>
 
         <p id="notation-short-milestone" class="hidden">4 of 5 is a good first milestone. Pick one reversed sticker from the results and explain why the other side is a different letter. Nothing is locked if you want to continue.</p>
         <div id="notation-recommendation" class="hidden mb-4">
           <p id="notation-recommendation-text" class="text-text-dark-primary"></p>
-          <button id="notation-primary-action" class="btn btn-primary mt-3" type="button">Continue</button>
+          <button id="notation-primary-action" class="btn btn-secondary mt-3" type="button">Continue</button>
         </div>
         <div id="notation-review-panel" class="hidden mb-4 rounded-lg border border-white/10 p-4">
           <p id="notation-review-prompt"></p>
@@ -584,8 +680,6 @@
             <p id="notation-transfer-result" class="hidden mt-3"></p>
           </div>
         </div>
-        <button id="save-notation-btn" class="btn btn-primary">Save & Continue</button>
-        <button id="discard-notation-btn" class="btn btn-text">Discard</button>
         <div id="notation-lesson-actions" class="hidden">
           <a id="notation-continue-btn" class="btn btn-primary" href="/lettering-system.html">Continue</a>
           <button id="notation-retry-btn" class="btn btn-secondary" type="button">Retry mistakes</button>
@@ -610,16 +704,19 @@
         <p class="text-white">Notation history could not be loaded.</p>
         <button type="button" id="stats-notation-retry" class="btn btn-secondary mt-3">Retry</button>
       </div>
-      <div id="stats-empty-state" class="hidden rounded-xl border border-white/10 bg-[#161d2b] p-8 text-center">
-        <h2 class="text-3xl font-bold text-white">No training sessions yet</h2>
-        <p class="mx-auto mt-3 max-w-2xl text-gray-400">History fills in after you practice. If you are new to blind solving, start with the course. Each lesson leads into the drill that practices it.</p>
-        <button type="button" id="stats-empty-cta" class="mt-6 inline-flex h-12 items-center justify-center rounded-lg bg-primary px-5 text-base font-bold text-white">Start learning</button>
+      <div id="stats-pending-state" class="hidden mb-4 rounded-xl border border-white/10 bg-[#161d2b] p-4" hidden>
+        <p data-pending-copy class="text-white">Save failed or is still pending. Retry to finish saving this result.</p>
+        <button type="button" id="stats-pending-retry" class="btn btn-secondary mt-3">Retry</button>
       </div>
-      <div id="stats-body" class="flex flex-col gap-8">
+      <div id="stats-empty-state" class="hidden rounded-xl border border-white/10 bg-[#161d2b] p-8 text-center">
+        <h1 class="text-3xl font-bold text-white">Your training history starts here</h1>
+        <p class="mx-auto mt-3 max-w-2xl text-gray-400">Complete your first drill to track your accuracy, speed and improvement.</p>
+        <a id="stats-empty-cta" href="/drill?activity=daily-drill" class="mt-6 inline-flex h-12 items-center justify-center rounded-lg bg-primary px-5 text-base font-bold text-white">Try today’s drill</a>
+      </div>
+      <div id="stats-body" class="hidden mb-6 flex flex-col gap-6">
         <div class="flex flex-wrap items-end justify-between gap-4">
           <div class="flex flex-col gap-2">
-            <h2 class="text-3xl font-bold tracking-tight text-white sm:text-4xl">Your Statistics Dashboard</h2>
-            <p class="text-base font-normal text-gray-400">Track your blindfold cubing progress and identify areas for improvement.</p>
+            <h2 class="text-3xl font-bold tracking-tight text-white sm:text-4xl">Training history</h2>
           </div>
           <div class="flex flex-wrap items-center gap-2">
             <button id="time-range-7" class="flex h-9 shrink-0 items-center justify-center gap-x-2 rounded-lg border border-white/20 bg-background-dark px-3 text-sm font-medium text-gray-300 hover:bg-white/5">Last 7 Days</button>
@@ -697,11 +794,13 @@
           </div>
         </div>
         
-        <!-- Recent Activity and Areas for Improvement -->
-        <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
-          <div class="overflow-x-auto rounded-xl border border-white/10 bg-[#161d2b] lg:col-span-2">
+      </div>
+      <section id="weekly-practice-stats" class="mb-6 hidden rounded-xl border border-white/10 bg-[#161d2b] p-6 text-left"></section>
+      <section id="daily-plan-stats" class="daily-plan mb-6 rounded-xl border border-white/10 bg-[#161d2b] p-6 text-left"></section>
+      <div id="stats-records" class="mb-6 min-w-0">
+          <div class="overflow-x-auto rounded-xl border border-white/10 bg-[#161d2b]">
             <div class="p-6">
-              <h3 class="text-lg font-semibold text-white">Recent Activity</h3>
+              <h3 class="text-lg font-semibold text-white">Training sessions</h3>
             </div>
             <div id="stats-sessions-table-container">
               <table id="stats-sessions-table" class="w-full text-left text-sm">
@@ -730,14 +829,10 @@
               <button id="export-btn-stats" class="flex h-9 items-center justify-center rounded-lg border border-white/20 bg-background-dark px-3 text-sm font-medium text-gray-300 hover:bg-white/5">Export CSV</button>
             </div>
           </div>
-          <div class="flex flex-col gap-4 rounded-xl border border-white/10 bg-[#161d2b] p-6">
-            <h3 class="text-lg font-semibold text-white">Areas for Improvement</h3>
-            <div id="areas-for-improvement" class="flex flex-col gap-3">
-              <!-- Will be populated dynamically -->
-            </div>
-          </div>
-        </div>
-        
+      </div>
+      <section id="tracing-history" class="mb-6 hidden rounded-xl border border-white/10 bg-[#161d2b] p-6 text-left" hidden></section>
+      <section id="attempt-journal-stats" class="mb-6 rounded-xl border border-white/10 bg-[#161d2b] p-6 text-left" aria-labelledby="attempt-history-heading"></section>
+      <section id="personal-challenge-stats" class="mb-6 hidden rounded-xl border border-white/10 bg-[#161d2b] p-6 text-left"></section>
         <!-- Legacy elements (hidden, kept for compatibility) -->
         <div class="hidden">
           <select id="time-range-select" class="input-field">
@@ -750,7 +845,6 @@
           <canvas id="tracing-chart"></canvas>
           <canvas id="memorization-chart"></canvas>
         </div>
-      </div>
     </main>
 
     <main id="tracing-screen" class="screen hidden"></main>
@@ -872,11 +966,27 @@
     </div>
 
     <!-- Settings Screen -->
-    <div id="settings-screen" class="screen hidden flex h-full flex-1">
+    <div id="settings-screen" class="screen hidden flex h-full flex-1 flex-col">
+      <section id="settings-coaching" class="mx-auto w-full max-w-xl px-8 pt-8">
+        <h3 class="text-text-dark-primary text-lg font-bold">Today’s plan</h3>
+        <p class="text-text-dark-secondary text-sm mt-2">This preference stays on this device. It does not change mail or the course.</p>
+        <button type="button" id="coaching-switch" class="mt-3 text-sm text-white underline">Turn off today’s plan</button>
+        <p class="mt-3"><a href="/stats" class="text-sm text-blue-300 hover:underline">Manage weekly challenge</a></p>
+        <p class="mt-4 text-text-dark-secondary text-sm">Internal traffic stays on this browser. Campaign links cannot turn analytics off.</p>
+        <button type="button" id="internal-traffic-switch" class="mt-3 text-sm text-white underline">Exclude this browser from analytics</button>
+        <p class="mt-4 text-text-dark-secondary text-sm">Fresh-home introduction stays on this device. Preview links do not change the saved choice.</p>
+        <button type="button" id="home-variant-switch" class="mt-3 text-sm text-white underline">Use the five-sticker introduction</button>
+        <p class="mt-2 text-sm">
+          <a href="/?home_preview=control" class="text-blue-300 hover:underline">Preview course-first home</a>
+          ·
+          <a href="/?home_preview=treatment" class="text-blue-300 hover:underline">Preview five-sticker home</a>
+        </p>
+      </section>
       <div id="settings-signed-out" class="hidden mx-auto max-w-xl flex-1 p-8 md:p-12">
         <h2 class="text-text-dark-primary text-3xl font-bold leading-tight">Sign in to use Settings</h2>
         <p class="text-text-dark-secondary text-base mt-3">Settings shows the name and email on your account. Training itself does not require an account; sign in only if you want progress saved across devices.</p>
         <button type="button" id="settings-sign-in-btn" class="mt-6 flex min-w-[84px] cursor-pointer items-center justify-center rounded-lg h-12 px-5 bg-primary text-white text-base font-bold">Sign in</button>
+        <p class="mt-6"><button type="button" class="product-feedback-quiet" data-product-feedback="settings" hidden>Give feedback</button></p>
       </div>
       <div id="settings-signed-in" class="hidden flex h-full flex-1">
       <!-- Side Navigation Bar -->
@@ -926,6 +1036,23 @@
               </div>
             </div>
           </section>
+          <section id="settings-mail-preferences" class="mb-10">
+            <h3 class="text-text-dark-primary text-lg font-bold leading-tight tracking-[-0.015em] pb-4 border-b border-border-dark">Optional practice email</h3>
+            <p class="text-text-dark-secondary text-sm mt-4">Optional and unchecked. Creating an account does not subscribe you. You can unsubscribe anytime.</p>
+            <label class="mt-4 flex items-start gap-2 text-text-dark-primary"><input type="checkbox" id="mail-pref-welcome"> Send a welcome email with the Speffz sheet and a safe next lesson.</label>
+            <label class="mt-2 flex items-start gap-2 text-text-dark-primary"><input type="checkbox" id="mail-pref-reminder"> Send a practice reminder after a quiet couple of days.</label>
+            <label class="mt-2 flex items-start gap-2 text-text-dark-primary"><input type="checkbox" id="mail-pref-recap"> Send a Sunday recap of learning days.</label>
+            <div class="mt-4 flex flex-wrap gap-3">
+              <button type="button" id="mail-pref-save" class="rounded-lg bg-primary px-4 py-2 text-white">Save mail preferences</button>
+              <button type="button" id="mail-pref-unsubscribe" class="rounded-lg border border-white/20 px-4 py-2 text-white">Unsubscribe from practice email</button>
+            </div>
+            <p id="settings-mail-status" class="text-text-dark-secondary text-sm mt-3"></p>
+          </section>
+          <section class="mb-10">
+            <h3 class="text-text-dark-primary text-lg font-bold leading-tight tracking-[-0.015em] pb-4 border-b border-border-dark">Product feedback</h3>
+            <p class="text-text-dark-secondary text-sm mt-4">Comments about the site, drills or lessons go to a public form. Private training notes stay on the result.</p>
+            <p class="mt-4"><button type="button" class="product-feedback-quiet" data-product-feedback="settings" hidden>Give feedback</button></p>
+          </section>
         </div>
       </main>
       </div>
@@ -936,7 +1063,7 @@
       <div class="flex flex-col w-full max-w-5xl flex-1">
         <div class="flex flex-wrap justify-between gap-4 py-8">
           <div class="flex min-w-72 flex-col gap-3">
-            <p class="text-white text-4xl font-black leading-tight tracking-[-0.033em]">Guides & Resources</p>
+            <h1 class="text-white text-4xl font-black leading-tight tracking-[-0.033em]">Tutorials · Guides &amp; Resources</h1>
             <p class="text-white/60 text-base font-normal leading-normal">A library of guides, tips, and resources for blindfold cubing.</p>
           </div>
         </div>
@@ -971,8 +1098,26 @@
           </div>
         </a>
         <div id="tutorials-guides-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 pt-8">
-          <!-- Guide cards will be dynamically inserted here -->
+          <!-- Static links are replaced by the searchable, progress-aware cards. -->
+          <a class="rounded-lg border border-white/10 p-4 text-white" href="/intro.html">1. How a blind solve works</a>
+          <a class="rounded-lg border border-white/10 p-4 text-white" href="/lettering-system.html">2. Letters</a>
+          <a class="rounded-lg border border-white/10 p-4 text-white" href="/guides/tracing-edges.html">3. Tracing edges</a>
+          <a class="rounded-lg border border-white/10 p-4 text-white" href="/guides/tracing-corners.html">4. Tracing corners</a>
+          <a class="rounded-lg border border-white/10 p-4 text-white" href="/guides/improve-visualization-memory.html">5. Memorization</a>
+          <a class="rounded-lg border border-white/10 p-4 text-white" href="/guides/solving-edges.html">6. Executing edges</a>
+          <a class="rounded-lg border border-white/10 p-4 text-white" href="/guides/solving-corners.html">7. Executing corners</a>
+          <a class="rounded-lg border border-white/10 p-4 text-white" href="/guides/parity.html">8. Parity</a>
+          <a class="rounded-lg border border-white/10 p-4 text-white" href="/guides/first-blind-solve.html">9. Your first blind solve</a>
+          <a class="rounded-lg border border-white/10 p-4 text-white" href="/guides/practice-and-troubleshooting.html">10. Practice and troubleshooting</a>
+          <a class="rounded-lg border border-white/10 p-4 text-white" href="/guides/speffz-notation.html">Speffz reference sheet</a>
+          <a class="rounded-lg border border-white/10 p-4 text-white" href="/practice/speffz-trainer.html">Speffz letter trainer</a>
+          <a class="rounded-lg border border-white/10 p-4 text-white" href="/practice/letter-pairs.html">Letter pair practice</a>
+          <a class="rounded-lg border border-white/10 p-4 text-white" href="/practice/edge-tracing.html">Edge tracing practice</a>
+          <a class="rounded-lg border border-white/10 p-4 text-white" href="/guides/gear.html">Blindfold cubing gear</a>
+          <a class="rounded-lg border border-white/10 p-4 text-white" href="/guides/progress-tracking.html">Progress tracking</a>
+          <a class="rounded-lg border border-white/10 p-4 text-white" href="/features.html">Features</a>
         </div>
+        <section id="tutorials-lead-capture" class="mt-12" data-lead-capture data-placement="tutorials"></section>
         <h2 class="text-white text-[22px] font-bold leading-tight tracking-[-0.015em] px-1 pb-3 pt-12">External Resources</h2>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
           <a class="flex items-center gap-4 p-4 bg-[#161d2b] rounded-lg hover:bg-slate-700 transition-colors border border-white/10" href="https://www.youtube.com/watch?v=fqIU6Plcjr0" target="_blank" rel="noopener">
@@ -989,23 +1134,22 @@
     </div>
 
     <!-- Footer with SEO links -->
-    <footer id="main-footer" class="bg-background-dark/50 border-t border-white/10">
-      <div class="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8">
-        <div class="flex flex-col items-center justify-between gap-4 sm:flex-row">
-          <a href="/" data-route="/" class="nav-logo">
-            <img src="media/32x.svg" alt="BLD Trainer" class="nav-logo-image" />
-          </a>
-          <div class="flex gap-6 text-sm text-white/60">
-            <a href="/intro.html" class="hover:text-primary transition-colors">How a blind solve works</a>
-            <a href="/tutorials" data-route="/tutorials" class="nav-link hover:text-primary transition-colors">Tutorials</a>
-            <a href="/features.html" class="hover:text-primary transition-colors">How It Works</a>
-            <a href="/about.html" class="hover:text-primary transition-colors">About / Contact</a>
-            <a href="/privacy.html" class="hover:text-primary transition-colors">Privacy</a>
-          </div>
-          <p class="text-xs text-white/40">© 2026 BlindfoldCubing.com · <a href="/about.html" class="hover:text-primary">About</a> · <a href="/privacy.html" class="hover:text-primary">Privacy</a></p>
-        </div>
-      </div>
+    <!-- site-footer -->
+    <footer id="main-footer">
+      <nav aria-label="Resources">
+        <a href="/intro.html">How a blind solve works</a>
+        <a href="/tutorials" data-route="/tutorials">Tutorials</a>
+        <a href="/guides/speffz-notation.html">Reference sheet</a>
+        <a href="/guides/progress-tracking.html">Progress tracking</a>
+        <a href="/features.html">Features</a>
+        <a href="/about.html">About / Contact</a>
+        <a href="/privacy.html">Privacy</a>
+        <button type="button" class="product-feedback-quiet" data-native-share="site" hidden>Share site</button>
+        <button type="button" class="product-feedback-quiet" data-product-feedback="footer" hidden>Give feedback</button>
+      </nav>
+      <small>© 2026 BlindfoldCubing.com</small>
     </footer>
+    <!-- /site-footer -->
   </div>
 
   <!-- Load main app script with defer for non-blocking execution -->

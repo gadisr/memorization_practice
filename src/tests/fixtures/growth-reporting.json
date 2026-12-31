@@ -1,0 +1,475 @@
+{
+  "asOf": "2026-12-28",
+  "cohortFrom": "2026-12-21",
+  "cohortTo": "2026-12-28",
+  "weekStart": "2026-12-21",
+  "weekEnd": "2026-12-27",
+  "learners": [
+    {
+      "key": "visitonly01",
+      "source": "guest",
+      "events": [
+        {
+          "event_id": "visitonly01_visit",
+          "kind": "visit",
+          "occurred_at": "2026-12-21T12:00:00Z",
+          "time_zone": "UTC",
+          "entry_source": "home"
+        }
+      ]
+    },
+    {
+      "key": "directpath1",
+      "source": "guest",
+      "events": [
+        {
+          "event_id": "directpath1_visit",
+          "kind": "visit",
+          "occurred_at": "2026-12-21T12:00:00Z",
+          "time_zone": "UTC",
+          "entry_source": "lesson"
+        },
+        {
+          "event_id": "directpath1_expose",
+          "kind": "home_exposure",
+          "occurred_at": "2026-12-21T12:00:10Z",
+          "time_zone": "UTC",
+          "variant": "control",
+          "entry_source": "home"
+        },
+        {
+          "event_id": "directpath1_setup",
+          "kind": "drill_setup",
+          "occurred_at": "2026-12-21T12:04:00Z",
+          "time_zone": "UTC",
+          "drill_type": "EDGE_NOTATION_DRILL",
+          "entry_source": "lesson"
+        },
+        {
+          "event_id": "directpath1_start",
+          "kind": "drill_start",
+          "occurred_at": "2026-12-21T12:05:00Z",
+          "time_zone": "UTC",
+          "drill_type": "EDGE_NOTATION_DRILL",
+          "attempt_id": "att_direct01",
+          "entry_source": "lesson"
+        },
+        {
+          "event_id": "directpath1_answer",
+          "kind": "first_answer",
+          "occurred_at": "2026-12-21T12:08:00Z",
+          "time_zone": "UTC",
+          "drill_type": "EDGE_NOTATION_DRILL",
+          "attempt_id": "att_direct01"
+        },
+        {
+          "event_id": "directpath1_grade",
+          "kind": "graded_practice",
+          "occurred_at": "2026-12-21T12:10:00Z",
+          "time_zone": "UTC",
+          "drill_type": "EDGE_NOTATION_DRILL",
+          "outcome": "graded",
+          "activity_id": "directpath1_act",
+          "attempt_id": "att_direct01"
+        }
+      ]
+    },
+    {
+      "key": "selectcanc1",
+      "source": "guest",
+      "events": [
+        {
+          "event_id": "selectcanc1_visit",
+          "kind": "visit",
+          "occurred_at": "2026-12-21T12:00:00Z",
+          "time_zone": "UTC",
+          "entry_source": "catalog"
+        },
+        {
+          "event_id": "selectcanc1_select",
+          "kind": "drill_select",
+          "occurred_at": "2026-12-21T12:09:00Z",
+          "time_zone": "UTC",
+          "drill_type": "FLASH_PAIRS",
+          "entry_source": "catalog"
+        },
+        {
+          "event_id": "selectcanc1_start",
+          "kind": "drill_start",
+          "occurred_at": "2026-12-21T12:10:00Z",
+          "time_zone": "UTC",
+          "drill_type": "FLASH_PAIRS",
+          "attempt_id": "att_cancel01",
+          "entry_source": "catalog"
+        },
+        {
+          "event_id": "selectcanc1_cancel",
+          "kind": "drill_cancel",
+          "occurred_at": "2026-12-21T12:12:00Z",
+          "time_zone": "UTC",
+          "drill_type": "FLASH_PAIRS",
+          "attempt_id": "att_cancel01"
+        }
+      ]
+    },
+    {
+      "key": "repeatacct1",
+      "source": "account",
+      "acquisition": "reddit",
+      "events": [
+        {
+          "event_id": "repeatacct1_visit",
+          "kind": "visit",
+          "occurred_at": "2026-12-21T12:00:00Z",
+          "time_zone": "UTC",
+          "entry_source": "home"
+        },
+        {
+          "event_id": "repeatacct1_expose",
+          "kind": "home_exposure",
+          "occurred_at": "2026-12-21T12:00:10Z",
+          "time_zone": "UTC",
+          "variant": "control",
+          "entry_source": "home"
+        },
+        {
+          "event_id": "repeatacct1_select",
+          "kind": "drill_select",
+          "occurred_at": "2026-12-21T12:18:00Z",
+          "time_zone": "UTC",
+          "drill_type": "EDGE_NOTATION_DRILL",
+          "entry_source": "home"
+        },
+        {
+          "event_id": "repeatacct1_start1",
+          "kind": "drill_start",
+          "occurred_at": "2026-12-21T12:20:00Z",
+          "time_zone": "UTC",
+          "drill_type": "EDGE_NOTATION_DRILL",
+          "attempt_id": "att_repeat01",
+          "entry_source": "home"
+        },
+        {
+          "event_id": "repeatacct1_answer1",
+          "kind": "first_answer",
+          "occurred_at": "2026-12-21T12:22:00Z",
+          "time_zone": "UTC",
+          "drill_type": "EDGE_NOTATION_DRILL",
+          "attempt_id": "att_repeat01"
+        },
+        {
+          "event_id": "repeatacct1_grade1",
+          "kind": "graded_practice",
+          "occurred_at": "2026-12-21T12:25:00Z",
+          "time_zone": "UTC",
+          "drill_type": "EDGE_NOTATION_DRILL",
+          "outcome": "graded",
+          "activity_id": "repeatacct1_a1",
+          "attempt_id": "att_repeat01"
+        },
+        {
+          "event_id": "repeatacct1_start2",
+          "kind": "drill_start",
+          "occurred_at": "2026-12-23T15:00:00Z",
+          "time_zone": "UTC",
+          "drill_type": "EDGE_NOTATION_DRILL",
+          "attempt_id": "att_repeat02",
+          "entry_source": "home"
+        },
+        {
+          "event_id": "repeatacct1_answer2",
+          "kind": "first_answer",
+          "occurred_at": "2026-12-23T15:02:00Z",
+          "time_zone": "UTC",
+          "drill_type": "EDGE_NOTATION_DRILL",
+          "attempt_id": "att_repeat02"
+        },
+        {
+          "event_id": "repeatacct1_grade2",
+          "kind": "graded_practice",
+          "occurred_at": "2026-12-23T15:05:00Z",
+          "time_zone": "UTC",
+          "drill_type": "EDGE_NOTATION_DRILL",
+          "outcome": "graded",
+          "activity_id": "repeatacct1_a2",
+          "attempt_id": "att_repeat02"
+        }
+      ]
+    },
+    {
+      "key": "poweracct01",
+      "source": "account",
+      "events": [
+        {
+          "event_id": "poweracct01_visit",
+          "kind": "visit",
+          "occurred_at": "2026-12-21T12:00:00Z",
+          "time_zone": "UTC",
+          "entry_source": "catalog"
+        },
+        {
+          "event_id": "poweracct01_select",
+          "kind": "drill_select",
+          "occurred_at": "2026-12-21T12:05:00Z",
+          "time_zone": "UTC",
+          "drill_type": "FLASH_PAIRS",
+          "entry_source": "catalog"
+        },
+        {
+          "event_id": "poweracct01_start1",
+          "kind": "drill_start",
+          "occurred_at": "2026-12-21T12:06:00Z",
+          "time_zone": "UTC",
+          "drill_type": "FLASH_PAIRS",
+          "attempt_id": "att_power01",
+          "entry_source": "catalog"
+        },
+        {
+          "event_id": "poweracct01_answer1",
+          "kind": "first_answer",
+          "occurred_at": "2026-12-21T12:10:00Z",
+          "time_zone": "UTC",
+          "drill_type": "FLASH_PAIRS",
+          "attempt_id": "att_power01"
+        },
+        {
+          "event_id": "poweracct01_grade1",
+          "kind": "graded_practice",
+          "occurred_at": "2026-12-21T12:12:00Z",
+          "time_zone": "UTC",
+          "drill_type": "FLASH_PAIRS",
+          "outcome": "graded",
+          "activity_id": "poweracct01_a1",
+          "attempt_id": "att_power01"
+        },
+        {
+          "event_id": "poweracct01_start2",
+          "kind": "drill_start",
+          "occurred_at": "2026-12-21T13:00:00Z",
+          "time_zone": "UTC",
+          "drill_type": "FLASH_PAIRS",
+          "attempt_id": "att_power02",
+          "entry_source": "catalog"
+        },
+        {
+          "event_id": "poweracct01_answer2",
+          "kind": "first_answer",
+          "occurred_at": "2026-12-21T13:02:00Z",
+          "time_zone": "UTC",
+          "drill_type": "FLASH_PAIRS",
+          "attempt_id": "att_power02"
+        },
+        {
+          "event_id": "poweracct01_grade2",
+          "kind": "graded_practice",
+          "occurred_at": "2026-12-21T13:04:00Z",
+          "time_zone": "UTC",
+          "drill_type": "FLASH_PAIRS",
+          "outcome": "graded",
+          "activity_id": "poweracct01_a2",
+          "attempt_id": "att_power02"
+        },
+        {
+          "event_id": "poweracct01_start3",
+          "kind": "drill_start",
+          "occurred_at": "2026-12-21T14:00:00Z",
+          "time_zone": "UTC",
+          "drill_type": "FLASH_PAIRS",
+          "attempt_id": "att_power03",
+          "entry_source": "catalog"
+        },
+        {
+          "event_id": "poweracct01_answer3",
+          "kind": "first_answer",
+          "occurred_at": "2026-12-21T14:02:00Z",
+          "time_zone": "UTC",
+          "drill_type": "FLASH_PAIRS",
+          "attempt_id": "att_power03"
+        },
+        {
+          "event_id": "poweracct01_grade3",
+          "kind": "graded_practice",
+          "occurred_at": "2026-12-21T14:04:00Z",
+          "time_zone": "UTC",
+          "drill_type": "FLASH_PAIRS",
+          "outcome": "graded",
+          "activity_id": "poweracct01_a3",
+          "attempt_id": "att_power03"
+        }
+      ]
+    },
+    {
+      "key": "d1return01",
+      "source": "account",
+      "events": [
+        {
+          "event_id": "d1return01_visit1",
+          "kind": "visit",
+          "occurred_at": "2026-12-21T12:00:00Z",
+          "time_zone": "UTC",
+          "entry_source": "guide"
+        },
+        {
+          "event_id": "d1return01_select",
+          "kind": "drill_select",
+          "occurred_at": "2026-12-21T12:10:00Z",
+          "time_zone": "UTC",
+          "drill_type": "EDGE_TRACING_DRILL",
+          "entry_source": "guide"
+        },
+        {
+          "event_id": "d1return01_start1",
+          "kind": "drill_start",
+          "occurred_at": "2026-12-21T12:12:00Z",
+          "time_zone": "UTC",
+          "drill_type": "EDGE_TRACING_DRILL",
+          "attempt_id": "att_d1ret01",
+          "entry_source": "guide"
+        },
+        {
+          "event_id": "d1return01_answer1",
+          "kind": "first_answer",
+          "occurred_at": "2026-12-21T12:15:00Z",
+          "time_zone": "UTC",
+          "drill_type": "EDGE_TRACING_DRILL",
+          "attempt_id": "att_d1ret01"
+        },
+        {
+          "event_id": "d1return01_grade1",
+          "kind": "graded_practice",
+          "occurred_at": "2026-12-21T12:20:00Z",
+          "time_zone": "UTC",
+          "drill_type": "EDGE_TRACING_DRILL",
+          "outcome": "graded",
+          "activity_id": "d1return01_a1",
+          "attempt_id": "att_d1ret01"
+        },
+        {
+          "event_id": "d1return01_visit2",
+          "kind": "visit",
+          "occurred_at": "2026-12-22T12:00:00Z",
+          "time_zone": "UTC",
+          "entry_source": "home"
+        },
+        {
+          "event_id": "d1return01_start2",
+          "kind": "drill_start",
+          "occurred_at": "2026-12-22T12:05:00Z",
+          "time_zone": "UTC",
+          "drill_type": "EDGE_TRACING_DRILL",
+          "attempt_id": "att_d1ret02",
+          "entry_source": "home"
+        },
+        {
+          "event_id": "d1return01_answer2",
+          "kind": "first_answer",
+          "occurred_at": "2026-12-22T12:08:00Z",
+          "time_zone": "UTC",
+          "drill_type": "EDGE_TRACING_DRILL",
+          "attempt_id": "att_d1ret02"
+        },
+        {
+          "event_id": "d1return01_grade2",
+          "kind": "graded_practice",
+          "occurred_at": "2026-12-22T12:10:00Z",
+          "time_zone": "UTC",
+          "drill_type": "EDGE_TRACING_DRILL",
+          "outcome": "graded",
+          "activity_id": "d1return01_a2",
+          "attempt_id": "att_d1ret02"
+        }
+      ]
+    },
+    {
+      "key": "immatured01",
+      "source": "guest",
+      "events": [
+        {
+          "event_id": "immatured01_visit",
+          "kind": "visit",
+          "occurred_at": "2026-12-28T12:00:00Z",
+          "time_zone": "UTC",
+          "entry_source": "home"
+        },
+        {
+          "event_id": "immatured01_start",
+          "kind": "drill_start",
+          "occurred_at": "2026-12-28T12:05:00Z",
+          "time_zone": "UTC",
+          "drill_type": "EDGE_NOTATION_DRILL",
+          "attempt_id": "att_immat01",
+          "entry_source": "home"
+        },
+        {
+          "event_id": "immatured01_answer",
+          "kind": "first_answer",
+          "occurred_at": "2026-12-28T12:08:00Z",
+          "time_zone": "UTC",
+          "drill_type": "EDGE_NOTATION_DRILL",
+          "attempt_id": "att_immat01"
+        },
+        {
+          "event_id": "immatured01_grade",
+          "kind": "graded_practice",
+          "occurred_at": "2026-12-28T12:10:00Z",
+          "time_zone": "UTC",
+          "drill_type": "EDGE_NOTATION_DRILL",
+          "outcome": "graded",
+          "activity_id": "immatured01_act",
+          "attempt_id": "att_immat01"
+        }
+      ]
+    }
+  ],
+  "expected": {
+    "funnel": {
+      "visit": 7,
+      "selection": 4,
+      "start": 6,
+      "firstAnswer": 5,
+      "completion": 5,
+      "directStart": 2,
+      "visitWithoutStart": 1,
+      "startWithoutAnswer": 1,
+      "answerWithoutCompletion": 0,
+      "attempts": 10,
+      "cancellations": 1,
+      "incompleteAttempts": 1
+    },
+    "timing": {
+      "firstAnswerMedianSeconds": 600,
+      "firstAnswerCount": 5,
+      "completionWithin24h": { "numerator": 4, "denominator": 6 },
+      "pending24h": 1
+    },
+    "weekly": {
+      "twoDayLearners": 2,
+      "weeklyCompleters": 4,
+      "share": 0.5
+    },
+    "drillReturn": {
+      "repeatLaterDay": { "numerator": 2, "denominator": 4, "pending": 1 },
+      "d1": { "numerator": 1, "denominator": 4, "pending": 1 },
+      "d7": { "numerator": 0, "denominator": 4, "pending": 1 }
+    },
+    "siteReturnD1": { "numerator": 1, "denominator": 6, "pending": 1 },
+    "splits": {
+      "guestVisit": 4,
+      "accountVisit": 3,
+      "entryHome": 3,
+      "entryLesson": 1,
+      "entryCatalog": 2,
+      "entryGuide": 1,
+      "acquisitionReddit": 1,
+      "homeVariantControl": 2,
+      "familyNotation": 3,
+      "familyMemorization": 1,
+      "familyTracing": 1
+    }
+  },
+  "payloadContract": {
+    "requiredKinds": ["visit", "drill_select", "drill_setup", "drill_start", "first_answer", "graded_practice", "drill_cancel", "home_exposure"],
+    "attemptKinds": ["drill_start", "first_answer", "graded_practice", "drill_cancel"],
+    "forbiddenFields": ["email", "firebase_uid", "href", "answer", "notes", "scramble", "utm_source", "user_id"]
+  }
+}

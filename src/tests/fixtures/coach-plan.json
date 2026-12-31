@@ -1,0 +1,22 @@
+{
+  "today": "2026-06-10",
+  "zone": "America/New_York",
+  "owner": "learner-a",
+  "letters": {
+    "neededAnswers": 48,
+    "accuracy": 95,
+    "distinctStickers": 20
+  },
+  "tracing": {
+    "neededCorrect": 3,
+    "window": 5
+  },
+  "memorization": {
+    "minPairs": 6
+  },
+  "weakSkill": {
+    "threshold": 85,
+    "minSets": 2,
+    "recentSets": 10
+  }
+}

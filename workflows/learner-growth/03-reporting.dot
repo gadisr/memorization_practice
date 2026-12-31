@@ -1,0 +1,15 @@
+digraph LearnerGrowth3 {
+  graph [goal="reporting | Section 3 of docs/learner-growth.md. Extend ordered funnel and repeat-day reporting.", default_max_retries=0]
+  start [shape=Mdiamond]
+  implement [type="codergen", prompt_file="implement.md", fidelity="full", max_retries=1, timeout="65m"]
+  verify [type="tool", command="node workflows/learner-growth/verify.mjs reporting", verifier="tool.command", timeout="50m", max_retries=0]
+  route [shape=diamond]
+  repair [type="codergen", prompt_file="repair.md", fidelity="full", max_visits=3, max_retries=0, timeout="30m"]
+  exit [shape=Msquare]
+  start -> implement
+  implement -> verify [condition="outcome!=fail"]
+  verify -> route
+  route -> exit [condition="outcome=success"]
+  route -> repair [condition="outcome!=success"]
+  repair -> verify [condition="outcome!=fail"]
+}

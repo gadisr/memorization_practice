@@ -5,7 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from contextlib import asynccontextmanager
 from .core.config import settings
 from .core.firebase import initialize_firebase
-from .api.routes import users, sessions, notation_sessions, stats, leads
+from .api.routes import users, sessions, notation_sessions, stats, leads, measurement, coaching, mail
 
 
 @asynccontextmanager
@@ -40,6 +40,9 @@ app.include_router(sessions.router, prefix=settings.API_V1_PREFIX)
 app.include_router(notation_sessions.router, prefix=settings.API_V1_PREFIX)
 app.include_router(stats.router, prefix=settings.API_V1_PREFIX)
 app.include_router(leads.router, prefix=settings.API_V1_PREFIX)
+app.include_router(measurement.router, prefix=settings.API_V1_PREFIX)
+app.include_router(coaching.router, prefix=settings.API_V1_PREFIX)
+app.include_router(mail.router, prefix=settings.API_V1_PREFIX)
 
 
 @app.get("/health")

@@ -1,0 +1,3 @@
+$goal
+
+Inspect the preceding verifier's stdout/stderr and actual failing case. Read the follow-up plan and README. Reproduce narrowly with the same environment and isolated browser helper. Fix the root cause, preserving previous implementation and user changes. Correct test assumptions only when the plan explicitly changes the UI contract, and retain equivalent behavioral assertions. Verify the narrow fix. Never broaden CORS, hide API/browser errors, change thresholds, fake success, skip tests or modify workflow/verification/requirements. Do not restart or kill unrelated processes, disable sandboxing, or use live credentials/data. Report environment blockers and the exact failure if unresolved. No commit, push, deploy, mail or external jobs.

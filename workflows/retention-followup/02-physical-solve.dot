@@ -1,0 +1,15 @@
+digraph RetentionFollowup {
+  graph [goal="physical-solve | Implement follow-up §2. Dedicated /drill?activity=blindfold-solve, remove homepage entry form, link from course and coach, retain history and recovery, extend optional timing/comment fields with migration and privacy; migrate existing journey tests to new route while preserving milestone and recovery assertions.", default_max_retries=0]
+  start [shape=Mdiamond]
+  implement [type="codergen", prompt_file="implement.md", fidelity="full", max_retries=1, timeout="50m"]
+  verify [type="tool", command="node workflows/retention-followup/verify.mjs physical-solve", verifier="tool.command", timeout="35m", max_retries=0]
+  route [shape=diamond]
+  repair [type="codergen", prompt_file="repair.md", fidelity="full", max_visits=3, max_retries=0, timeout="20m"]
+  exit [shape=Msquare]
+  start -> implement
+  implement -> verify [condition="outcome!=fail"]
+  verify -> route
+  route -> exit [condition="outcome=success"]
+  route -> repair [condition="outcome!=success"]
+  repair -> verify [condition="outcome!=fail"]
+}

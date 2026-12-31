@@ -1,5 +1,11 @@
 import { expect, test, type Page } from '@playwright/test';
 
+const ANALYTICS_HOST = /https?:\/\/([^/]*\.)?(googletagmanager\.com|google-analytics\.com|analytics\.google\.com)\//i;
+
+test.beforeEach(async ({ page }) => {
+  await page.route(ANALYTICS_HOST, route => route.abort());
+});
+
 async function dataLayer(page: Page): Promise<unknown[][]> {
   return page.evaluate(() => (window.dataLayer || []).map(item => Array.from(item as unknown[])));
 }

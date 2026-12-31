@@ -1,0 +1,25 @@
+version: 1
+name: retention-from-coach
+description: Recheck coaching after the offline repair and continue through acceptance.
+policy:
+  maxConcurrency: 1
+  maxMinutes: 720
+  maxStageAttempts: 135
+  onFailure: stop
+  onHumanBlocked: stop
+items:
+  - id: coach
+    workspace: ../..
+    workflow: recheck-coach.dot
+  - id: habits
+    workspace: ../..
+    workflow: 07-habits.dot
+    dependsOn: [coach]
+  - id: mail
+    workspace: ../..
+    workflow: 08-mail.dot
+    dependsOn: [habits]
+  - id: acceptance
+    workspace: ../..
+    workflow: 09-acceptance.dot
+    dependsOn: [mail]

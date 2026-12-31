@@ -180,11 +180,13 @@ export async function logOut(): Promise<void> {
   }
 }
 
-export async function getAuthToken(): Promise<string | null> {
-  if (auth.currentUser) {
-    return await auth.currentUser.getIdToken();
+/** With expectedUid, throws instead of returning a token that belongs to someone else. */
+export async function getAuthToken(expectedUid?: string): Promise<string | null> {
+  const user = auth.currentUser;
+  if (expectedUid !== undefined && user?.uid !== expectedUid) {
+    throw new Error('The signed-in account changed');
   }
-  return null;
+  return user ? await user.getIdToken() : null;
 }
 
 export function getCurrentUser(): FirebaseUser | null {
@@ -195,19 +197,50 @@ export function getAuthState(): AuthState {
   return authState;
 }
 
+const OFFLINE_AUTH_WAIT_MS = 400;
+
+function settleOfflineAuth(): void {
+  if (authInitialized) return;
+  const restored = auth.currentUser;
+  authState = restored
+    ? { user: restored, token: authState.token, isAuthenticated: true, isLoading: false }
+    : { user: null, token: null, isAuthenticated: false, isLoading: false };
+  authInitialized = true;
+  identityReady = true;
+  notifyAuthListeners();
+}
+
+function browserStorageBlocked(): boolean {
+  try {
+    localStorage.getItem('bld_storage_probe');
+    return false;
+  } catch {
+    return true;
+  }
+}
+
 export async function waitForAuthInit(): Promise<AuthState> {
+  if (authInitialized) return authState;
+
   return new Promise((resolve) => {
-    if (authInitialized) {
+    let settled = false;
+    let unsubscribe = (): void => undefined;
+    const finish = (): void => {
+      if (settled) return;
+      settled = true;
+      unsubscribe();
       resolve(authState);
-      return;
-    }
-    
-    const unsubscribe = subscribeToAuthState((state) => {
-      if (!state.isLoading) {
-        unsubscribe();
-        resolve(state);
-      }
+    };
+    unsubscribe = subscribeToAuthState((state) => {
+      if (!state.isLoading) finish();
     });
+    const shouldSettleEarly = (typeof navigator !== 'undefined' && navigator.onLine === false) || browserStorageBlocked();
+    if (shouldSettleEarly) {
+      window.setTimeout(() => {
+        if (!authInitialized) settleOfflineAuth();
+        finish();
+      }, OFFLINE_AUTH_WAIT_MS);
+    }
   });
 }
 

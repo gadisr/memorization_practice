@@ -7,8 +7,13 @@
  * Defaults to dark mode if no preference is saved
  */
 export function initializeDarkMode(): void {
-  const savedTheme = localStorage.getItem('theme');
-  
+  let savedTheme: string | null = null;
+  try {
+    savedTheme = localStorage.getItem('theme');
+  } catch {
+    savedTheme = null;
+  }
+
   // Default to dark mode if no preference is saved
   if (savedTheme === 'light') {
     document.documentElement.classList.remove('dark');
@@ -17,7 +22,11 @@ export function initializeDarkMode(): void {
     document.documentElement.classList.add('dark');
     // If no theme saved, save dark as default
     if (!savedTheme) {
-      localStorage.setItem('theme', 'dark');
+      try {
+        localStorage.setItem('theme', 'dark');
+      } catch {
+        // The course home still works when storage is blocked.
+      }
     }
   }
 }

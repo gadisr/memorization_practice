@@ -1,0 +1,33 @@
+version: 1
+name: growth-fixes
+description: Fix growth reporting, onboarding and summaries and verify migration 018.
+policy:
+  maxConcurrency: 1
+  maxMinutes: 720
+  maxStageAttempts: 108
+  onFailure: stop
+  onHumanBlocked: stop
+items:
+  - id: order
+    workspace: ../..
+    workflow: 01-order.dot
+  - id: variants
+    workspace: ../..
+    workflow: 02-variants.dot
+    dependsOn: [order]
+  - id: summaries
+    workspace: ../..
+    workflow: 03-summaries.dot
+    dependsOn: [variants]
+  - id: intro
+    workspace: ../..
+    workflow: 04-intro.dot
+    dependsOn: [summaries]
+  - id: migration
+    workspace: ../..
+    workflow: 05-migration.dot
+    dependsOn: [intro]
+  - id: acceptance
+    workspace: ../..
+    workflow: 06-acceptance.dot
+    dependsOn: [migration]

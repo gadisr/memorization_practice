@@ -43,6 +43,7 @@ EXPOSE 3000
 
 # Set environment variable for API base URL (can be overridden by docker-compose)
 ENV API_BASE_URL=https://blindfoldcubing.com/api/v1
+ENV TALLY_FORM_ID=
 
 # Force unbuffered Python output for Docker logs
 ENV PYTHONUNBUFFERED=1

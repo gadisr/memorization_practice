@@ -49,10 +49,27 @@ test.describe('Onboarding polish', () => {
       window.localStorage.setItem(`bld_notation_session_${session.id}`, JSON.stringify(session));
     }, notationSession);
 
+    await page.addInitScript(() => {
+      const day = (offset: number) => {
+        const date = new Date();
+        date.setDate(date.getDate() - offset);
+        return date.toISOString();
+      };
+      window.localStorage.setItem('bld_notation_session_second', JSON.stringify({
+        id: 'seeded-notation-2',
+        date: day(1),
+        drillType: 'EDGE_NOTATION_DRILL',
+        attempts: [],
+        totalPieces: 24,
+        correctCount: 12,
+        accuracy: 50,
+        averageTime: 0.8
+      }));
+    });
     await page.goto('/stats');
     const banner = page.locator('#stats-registration-prompt-container');
     await expect(banner).toBeVisible();
-    await expect(banner).toContainText('Sign in to sync across devices');
+    await expect(banner).toContainText(/Sign in to back up your progress|two days|three practice sets/i);
     await banner.locator('.registration-close-btn').click();
     await expect(banner).toBeHidden();
 

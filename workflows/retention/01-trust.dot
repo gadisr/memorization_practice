@@ -1,0 +1,16 @@
+digraph Retention1 {
+  graph [goal="trust | Correct streaks, rankings and population claims. §2. Trace the two stats calculators, stats route and schemas, population-stats-service, renderer, session-ranker and home social proof. Stop presenting stale streaks and fabricated comparisons in every consumer. Keep truthful completed_session_count independent. Use shared local-date fixtures and distinguish full, short, untimed and retry modes. Test a week-old streak, midnight/DST, equal scores, mixed sizes, low membership, one prolific account and fast versus slow quantiles. Retain legacy response compatibility. Do not build public comparisons.", default_max_retries=0]
+  start [shape=Mdiamond]
+  implement [type="codergen", prompt_file="implement.md", fidelity="full", max_retries=1, timeout="55m"]
+  verify [type="tool", command="node workflows/retention/verify.mjs trust", verifier="tool.command", timeout="25m", max_retries=0]
+  route [shape=diamond]
+  repair [type="codergen", prompt_file="repair.md", fidelity="full", max_visits=2, max_retries=0, timeout="20m"]
+  exit [shape=Msquare]
+
+  start -> implement
+  implement -> verify [condition="outcome!=fail"]
+  verify -> route
+  route -> exit [condition="outcome=success"]
+  route -> repair [condition="outcome!=success"]
+  repair -> verify [condition="outcome!=fail"]
+}
