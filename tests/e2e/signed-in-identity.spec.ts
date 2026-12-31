@@ -108,7 +108,7 @@ test.describe('Signed-in identity and course progress', () => {
     await pageB.goto('/');
     await signOut(pageB);
     await signIn(pageB, learnerB);
-    await expect(pageB.locator('#home-start-cta-label')).toHaveText('Start learning');
+    await expect(pageB.locator('#home-start-cta-label')).toHaveText('Start the course');
 
     await first.close();
     await second.close();
@@ -145,7 +145,7 @@ test.describe('Signed-in identity and course progress', () => {
     await signIn(page, learnerB);
     await expect(page.locator('#guest-progress-offer')).toBeVisible();
     await page.locator('#keep-guest-progress').click();
-    await expect(page.locator('#home-start-cta-label')).toHaveText('Start learning');
+    await expect(page.locator('#home-start-cta-label')).toHaveText('Start the course');
     const guestLesson = await page.evaluate(() => JSON.parse(localStorage.getItem('bld_course_progress_v3') || '{}').lastVisitedLesson);
     expect(guestLesson).toBe(2);
   });

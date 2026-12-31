@@ -12,7 +12,7 @@ test.describe('Course onboarding', () => {
 
   test('new user reads lesson 1 and reaches the letter drill', async ({ page }) => {
     await page.goto('/');
-    await expect(page.locator('#home-start-cta-label')).toHaveText('Start learning');
+    await expect(page.locator('#home-start-cta-label')).toHaveText('Start the course');
     await expect(page.locator('#home-drills-link')).toHaveText('I already solve blind: go to drills');
     await expect(page.getByRole('heading', { name: 'Where are you with blind solving?' })).toHaveCount(0);
     await page.locator('#home-start-cta').click();
@@ -24,7 +24,7 @@ test.describe('Course onboarding', () => {
     await expect(page.locator('.lesson-top span')).toHaveText('Letters: Lesson 2 of 10');
     await expect(page.locator('figure[data-cube] svg').first()).toBeVisible();
     await expect(page.getByRole('heading', { name: 'One edge, two letters' })).toBeVisible();
-    await page.getByRole('link', { name: 'Five edge letters' }).click();
+    await page.getByRole('link', { name: 'Try five stickers' }).click();
 
     await expect(page.locator('#setup-screen')).not.toHaveClass(/hidden/);
     await expect(page.locator('#lesson-practice-bar')).toBeVisible();
@@ -36,6 +36,8 @@ test.describe('Course onboarding', () => {
     await expect(page).toHaveURL(/tracing-edges\.html/);
     await page.goto('/');
     await expect(page.locator('#home-start-cta-label')).toHaveText('Continue: 3. Tracing edges');
+    await expect(page.locator('#home-introduction')).toBeHidden();
+    await expect(page.locator('#home-start-cta')).toHaveAttribute('href', '/guides/tracing-edges.html');
     const completed = await page.evaluate(() => JSON.parse(localStorage.getItem('bld_course_progress_v3') ?? '{}').completedLessons);
     expect(completed).toContain(1);
     expect(completed).not.toContain(2);
@@ -135,7 +137,7 @@ test.describe('Course onboarding', () => {
     const banner = page.locator('#notation-registration-prompt-container');
 
     await page.goto('/lettering-system.html');
-    await page.getByRole('link', { name: 'Five edge letters' }).click();
+    await page.getByRole('link', { name: 'Try five stickers' }).click();
     await page.locator('#start-btn').click();
     await expect(page.locator('#notation-timer')).toBeHidden();
     await answerPieces(5);
@@ -249,7 +251,7 @@ test.describe('Course onboarding', () => {
     }
 
     await page.goto('/lettering-system.html');
-    await expect(page.getByRole('link', { name: 'Five edge letters' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Try five stickers' })).toBeVisible();
     await expect(page.locator('[data-toggle-letters]').first()).toHaveClass(/button/);
     await expect(page.locator('a.button[href*="/drill"]')).toHaveCount(0);
   });
