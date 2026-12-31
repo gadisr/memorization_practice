@@ -77,6 +77,25 @@ function checkLink(from: string, link: string): void {
   assert(existsSync(relative) || existsSync(join('public', relative)), `${from}: missing ${link}`);
 }
 
+// Both intro paths use the same scramble for the printed moves, cube and sticker pairs.
+const intro = readFileSync('public/intro.html', 'utf8');
+const paths = intro.split('<section>').filter(section => section.includes('data-cube3d'));
+assert(paths.length === 2, 'Lesson 1 needs both edge examples');
+const palette: Record<string, string> = { U: '#FFFFFF', F: '#43A047', R: '#E53935', D: '#FFD700' };
+function checkIntroPath(section: string, targets: string, indices: number[]): void {
+  const scramble = section.match(/<code>([^<]+)<\/code>/)?.[1];
+  const view = section.match(/data-cube3d data-cube="([^"]+)"/)?.[1];
+  assert(view && view === scramble, 'Lesson 1 cube must match the scramble');
+  const start = applyMovesToFacelets(SOLVED_FACELETS, words(scramble));
+  assertLeft(start, targets.length + 1, 0, 'Lesson 1 scramble');
+  const stickers = [...section.matchAll(/class="color-square [^"]+" style="background-color: (#[0-9A-F]+)"/g)];
+  assert(stickers.map(match => match[1]).join() === indices.map(i => palette[start[i]]).join(),
+    'Lesson 1 color pairs must follow the scrambled edges');
+  assert(applyLetters(start, [...targets]) === SOLVED_FACELETS, 'Lesson 1 swaps must solve the whole cube');
+}
+checkIntroPath(paths[0], 'cj', [5, 10, 7, 19, 23, 12]);
+checkIntroPath(paths[1], 'jvkc', [5, 10, 23, 12, 32, 16, 25, 28, 7, 19]);
+
 const examples: string[] = [];
 const setupLetters = new Map<string, string[]>();
 
