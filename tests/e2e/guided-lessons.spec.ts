@@ -81,3 +81,12 @@ test('first solve guides all reference stages without revealing memos while blin
   await w.getByLabel('Challenge').selectOption('random');
   await expect(w.locator('[data-scramble]')).toContainText('Scramble from solved');
 });
+test('guided drafts are cleared on identity change',async({page})=>{
+  await page.goto('/guides/improve-visualization-memory.html');
+  const w=page.locator('[data-recall]');
+  await w.getByLabel('Your image or story (optional)').fill('private draft');
+  await w.getByLabel('Recall').fill('c j');
+  await page.evaluate(()=>{localStorage.setItem('bld_active_account','synthetic-other-user');window.dispatchEvent(new Event('identity-changed'));});
+  await expect(w.getByLabel('Your image or story (optional)')).toHaveValue('');
+  await expect(w.getByLabel('Recall')).toHaveValue('');
+});

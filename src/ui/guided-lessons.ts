@@ -104,11 +104,12 @@ function parityWidget(host:HTMLElement) {
 function recallWidget(host:HTMLElement) {
   const lists=['vhxpcnc','KNCSDOD','cjvknx','BQMD'];let i=0,hidden=false,timer:number|undefined;
   host.innerHTML='<p data-list></p><label>Your image or story (optional)<textarea rows="2"></textarea></label><div class="guided-actions"><button data-hide>Hide letters</button><button data-timer>Hide after 15 seconds</button><button data-new>Another list</button></div><form><label>Recall <input autocomplete="off" spellcheck="false"></label> <button>Check recall</button></form><p role="status"></p>';
+  const listElement=by(host,'[data-list]');
   const draw=()=>{by(host,'[data-list]').textContent=hidden?'Letters hidden':(lists[i].match(/.{1,2}/g)??[]).join(' · ');by(host,'[data-hide]').textContent=hidden?'Reveal letters':'Hide letters';};
   const setHidden=(value:boolean)=>{hidden=value;by<HTMLTextAreaElement>(host,'textarea').hidden=value;draw();};
   const clear=()=>{window.clearTimeout(timer);timer=undefined;};
   by(host,'[data-hide]').onclick=()=>{clear();setHidden(!hidden);status(host,'');};
-  by(host,'[data-timer]').onclick=()=>{clear();setHidden(false);status(host,'Letters will hide after 15 seconds.');timer=window.setTimeout(()=>{setHidden(true);status(host,'Recall the list now.');},15000);};
+  by(host,'[data-timer]').onclick=()=>{clear();setHidden(false);status(host,'Letters will hide after 15 seconds.');timer=window.setTimeout(()=>{if(host.querySelector('[data-list]')!==listElement)return;setHidden(true);status(host,'Recall the list now.');},15000);};
   by(host,'[data-new]').onclick=()=>{clear();i=(i+1)%lists.length;setHidden(false);by<HTMLInputElement>(host,'input').value='';by<HTMLTextAreaElement>(host,'textarea').value='';status(host,'');event('start','recall','short-list');};
   by(host,'form').onsubmit=ev=>{ev.preventDefault();if(!hidden){status(host,'Hide the letters before checking your recall.');return;}const diff=recallDifference(lists[i],by<HTMLInputElement>(host,'input').value);status(host,diff===-1?'Correct, including the order!':'Check letter '+(diff+1)+', in pair '+(Math.floor(diff/2)+1)+'. Reveal the list and try again.');if(diff===-1)event('complete','recall','short-list');};draw();
 }
@@ -195,5 +196,5 @@ export function mountGuidedLessons(sync:()=>Promise<boolean>) {
   for(const [selector,fn] of widgets)document.querySelectorAll<HTMLElement>(selector).forEach(host=>{if(!host.dataset.guidedMounted)mount(host,fn);});
   let identity=readActiveAccountId();
   const resetOnIdentity=()=>{const next=readActiveAccountId();if(next===identity)return;identity=next;for(const [selector,fn] of widgets)document.querySelectorAll<HTMLElement>(selector).forEach(host=>{if(host.hasAttribute('data-guided-solve'))host.dispatchEvent(new Event('guided-reset'));else mount(host,fn);});};
-  window.addEventListener('storage',resetOnIdentity);window.addEventListener('pageshow',resetOnIdentity);window.addEventListener('focus',resetOnIdentity);
+  window.addEventListener('storage',resetOnIdentity);window.addEventListener('pageshow',resetOnIdentity);window.addEventListener('focus',resetOnIdentity);window.addEventListener('identity-changed',resetOnIdentity);
 }
