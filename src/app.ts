@@ -817,8 +817,12 @@ function updateHomeStartCta(
     readActiveCourseProgress(),
     getAuthState().isAuthenticated
   );
+  const introduction = document.getElementById('home-introduction');
+  if (introduction) introduction.hidden = homeStartCta.kind !== 'learn';
+  const start = document.getElementById('home-start-cta') as HTMLAnchorElement | null;
+  if (start) start.href = homeStartCta.href ?? '/drill';
   const label = document.getElementById('home-start-cta-label');
-  if (label) label.textContent = homeStartCta.label;
+  if (label) label.textContent = homeStartCta.kind === 'learn' ? 'Start the course' : homeStartCta.label;
 
   const drillsLink = document.getElementById('home-drills-link');
   if (drillsLink) {

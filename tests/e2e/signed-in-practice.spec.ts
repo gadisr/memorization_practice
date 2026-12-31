@@ -189,7 +189,7 @@ test.describe('Recommendations, settings and history', () => {
     const fake = await installFakeAccounts(page, [learner]);
     await page.goto('/');
     await signIn(page, learner);
-    await expect(page.locator('#home-start-cta-label')).toHaveText('Start learning');
+    await expect(page.locator('#home-start-cta-label')).toHaveText('Start the course');
     fake.delayNotation('learner-a', 2500);
     await page.locator('#home-start-cta').click();
     await expect(page).toHaveURL(/intro\.html/, { timeout: 1500 });

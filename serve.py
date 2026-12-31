@@ -22,18 +22,22 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 SPA_ROUTES = frozenset({'/', '/drill', '/stats', '/playground', '/settings'})
 SPA_PAGE_META = {
     '/drill': {
+        'description': 'Practice Speffz letters, tracing and memorization with interactive blindfold cubing drills.',
         'title': 'Drills — Blindfold Cubing Training',
         'robots': 'noindex, follow',
     },
     '/stats': {
+        'description': 'Review your saved practice sessions, drill accuracy and progress over time.',
         'title': 'History — Blindfold Cubing Training',
         'robots': 'noindex, follow',
     },
     '/playground': {
+        'description': 'Explore cube moves and practice blindfold cubing techniques.',
         'title': 'Playground — Blindfold Cubing Training',
         'robots': 'noindex, follow',
     },
     '/settings': {
+        'description': 'Manage your training and account preferences.',
         'title': 'Settings — Blindfold Cubing Training',
         'robots': 'noindex, follow',
     },
@@ -114,6 +118,12 @@ def apply_spa_seo(content, page_path):
         count=1,
         flags=re.I,
     )
+    # The shared shell contains the homepage's site and app metadata.
+    content = re.sub(r'<!-- home-schema -->.*?<!-- /home-schema -->', '', content, flags=re.S)
+    for field in ('title', 'description'):
+        pattern = rf'(<meta (?:name|property)="(?:og:|twitter:)?{field}" content=")[^"]*"'
+        content = re.sub(pattern, lambda match: match[1] + meta[field] + '"', content)
+    content = re.sub(r'<meta name="twitter:url" content="[^"]*"', f'<meta name="twitter:url" content="{canonical}"', content)
     return content
 
 
