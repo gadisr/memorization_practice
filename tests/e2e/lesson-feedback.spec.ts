@@ -60,6 +60,37 @@ test('comment-only, length validation, and mobile layout', async({page})=>{
   expect(await widget.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBeTruthy();
 });
 
+test('all lessons share compact feedback controls on desktop and mobile', async({page})=>{
+  for(const width of [1000, 390, 320]){
+    await page.unrouteAll({behavior:'wait'});
+    await mockFeedback(page);
+    await page.setViewportSize({width,height:850});
+    await page.goto('/intro.html');
+    const widget=page.locator('#lesson-feedback');
+    const rating=widget.getByRole('radio',{name:/2 stars/});
+    await expect(rating).toBeEnabled();
+    const collapsed=await widget.boundingBox();
+    expect(collapsed!.height).toBeLessThan(180);
+    const star=widget.locator('.feedback-stars span').first();
+    expect(parseFloat(await star.evaluate(el=>getComputedStyle(el).fontSize))).toBeLessThanOrEqual(24);
+    const hitArea=await rating.boundingBox();
+    expect(hitArea!.width).toBeGreaterThanOrEqual(24);
+    expect(hitArea!.height).toBeGreaterThanOrEqual(24);
+    await rating.check();
+    await expect(widget.getByText('Rating saved.',{exact:true})).toBeVisible();
+    const checkbox=widget.getByRole('checkbox',{name:'Confusing illustrations'});
+    const checkSize=await checkbox.boundingBox();
+    expect(checkSize!.width).toBeLessThanOrEqual(18);
+    expect(checkSize!.height).toBeLessThanOrEqual(18);
+    const labelSize=await checkbox.locator('..').boundingBox();
+    expect(labelSize!.height).toBeGreaterThanOrEqual(24);
+    expect(labelSize!.height).toBeLessThanOrEqual(40);
+    expect(await widget.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBeTruthy();
+    await checkbox.check();
+    await expect(checkbox).toBeChecked();
+  }
+});
+
 test('a failed comment keeps its draft and retry checks the saved row', async({page})=>{
   let saved: any=null, fail=true;
   await page.route('**/lessons/**/feedback/me?*', route=>route.fulfill({json:{response:saved}}));
