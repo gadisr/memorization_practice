@@ -26,6 +26,7 @@ import { mountSkillEvidence } from './skill-evidence.js';
 import { mountLeadCapture } from './lead-capture.js';
 import { bindAffiliateClicks, renderAffiliateSlots } from '../services/affiliate.js';
 import { mountProductFeedback } from './product-feedback.js';
+import { mountGuidedLessons } from './guided-lessons.js';
 import { mountLessonFeedback } from './lesson-feedback.js';
 import { bindLandingPracticeClicks } from '../services/landing-practice.js';
 
@@ -251,6 +252,7 @@ function trackLessonPage(): void {
 showLessonPlace();
 drawDiagrams();
 trackLessonPage();
+mountGuidedLessons(syncLessonAccount);
 
 if (document.querySelector('.cube-anim, [data-cube3d]')) {
   prepareAnimCubeHooks();

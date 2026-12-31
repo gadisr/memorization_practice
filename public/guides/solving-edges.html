@@ -143,7 +143,7 @@
   <h2>The swap, with real turns</h2>
   <p>This is the lesson 1 swap. One algorithm does it, always between the buffer <code>b</code> and the spot <code>d</code>, the top-left edge.</p>
   <p><code>R U R' U' R' F R2 U' R' U' R U R' F'</code></p>
-  <p>Moves: a letter turns that face clockwise. A prime turns it the other way. A 2 turns it halfway. <code>Lw</code> and <code>Dw</code> turn the left or bottom face together with the middle slice beside it. Hold the cube still; only the named layer turns.</p>
+  <p>Moves: a letter turns that face clockwise as viewed directly facing that face. A prime turns it the other way. A 2 turns it halfway. <code>Lw</code> and <code>Dw</code> turn the left or bottom face together with the middle slice beside it. Hold the cube still; only the named layer turns.</p>
   <div class="anim-row">
     <figure data-cube="" data-highlight="b m d e"><figcaption>Before. Both stickers of the buffer edge (<code>b</code> and <code>m</code>) and the target edge (<code>d</code> and <code>e</code>) are outlined.</figcaption></figure>
     <figure data-cube="" data-edges="d" data-highlight="b m d e"><figcaption>After one swap. The pieces that sat at <code>b</code>/<code>m</code> and <code>d</code>/<code>e</code> have traded places.</figcaption></figure>
@@ -187,9 +187,13 @@
   <p>The setup and its undo cancel for every piece the swap left alone. That is why undo restores everything else.</p>
 </section>
 <section>
+  <h2>Practice one swap at a time</h2>
+  <p>Start with d, then x (L2), l (L' and undo L), and v (D2 L2 and undo L2 D2). Do each twice from solved. Then select a familiar scramble. Use the next and previous controls for setup, swap and undo.</p><div class="guided-widget" data-execution="edges" data-examples="edge-3 edge-5 full-even"><p>Use the worked example below as a reference.</p></div>
+</section>
+<section>
   <h2>All edge setups</h2>
   <p>Learn them in this order: no setup (<code>d</code>), one move (<code>l</code>, <code>r</code>, <code>x</code>), two moves, then the rest. <code>b</code> and <code>m</code> are the buffer and are never executed.</p>
-  <div class="table-scroll"><table><tr><th>Letter</th><th>Setup</th><th>Undo</th></tr>
+  <details><summary>Show all setups</summary><div class="table-scroll"><table><tr><th>Letter</th><th>Setup</th><th>Undo</th></tr>
 <tr data-letter="a"><td><strong>a</strong></td><td class="setup"><code>Lw2 D' L2</code></td><td class="undo"><code>L2 D Lw2</code></td></tr>
 <tr data-letter="c"><td><strong>c</strong></td><td class="setup"><code>Lw2 D L2</code></td><td class="undo"><code>L2 D' Lw2</code></td></tr>
 <tr data-letter="d"><td><strong>d</strong></td><td class="setup">none</td><td class="undo">none</td></tr>
@@ -212,7 +216,7 @@
 <tr data-letter="v"><td><strong>v</strong></td><td class="setup"><code>D2 L2</code></td><td class="undo"><code>L2 D2</code></td></tr>
 <tr data-letter="w"><td><strong>w</strong></td><td class="setup"><code>D L2</code></td><td class="undo"><code>L2 D'</code></td></tr>
 <tr data-letter="x"><td><strong>x</strong></td><td class="setup"><code>L2</code></td><td class="undo"><code>L2</code></td></tr>
-</table></div>
+</table></div></details>
 </section>
 <section data-example-scramble="F R2 B' D2 F' B">
   <h2>Worked example: the edges of a whole scramble</h2>
@@ -252,6 +256,8 @@
   <details><summary>What happens if you forget to undo the setup?</summary><p>The pieces moved by the setup stay displaced. Always say the setup to yourself so you can reverse it.</p></details>
   <details><summary>Why can a setup not use <code>R</code>?</summary><p><code>R</code> moves the buffer and both corners the swap trades. The swap would start from the wrong piece, and those corners would not trade back on the next letter.</p></details>
   <details><summary><code>F</code> does not move the buffer. Why is it still not allowed?</summary><p><code>F</code> moves the top front-right corner. The swap would then trade a different pair of corners, so they would not come back on the next letter.</p></details>
+  <details><summary>For a setup D2 L2, why is the undo L2 D2?</summary><p>Undo reverses both the order and direction of each move.</p></details>
+  <p class="goal"><strong>Ready to continue:</strong> You can execute a short edge memo with a normal cube.</p>
 </section>
 <div data-lead-capture data-placement="lesson_end"></div>
 <nav class="lesson-nav"><a rel="prev" href="/guides/improve-visualization-memory.html">← 5. Memorization</a><a rel="next" href="/guides/solving-corners.html">7. Executing corners →</a></nav>

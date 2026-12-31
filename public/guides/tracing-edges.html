@@ -139,6 +139,10 @@
     <li>Stop when you find the buffer piece (its sticker belongs at <code>b</code> or <code>m</code>). Do not write that last letter.</li>
   </ol>
 </section>
+<section>
+  <h2>Trace one step at a time</h2>
+  <p>Start with the three-edge path from Lesson 1. Follow the exact sticker, record its destination and stop at the buffer. The last swap brings the buffer piece home. Then try five edges and a separate cycle. Mark the physical edge once even if you use both of its letters, such as c/i.</p><div class="guided-widget" data-guided-trace="edge-3 edge-5 break-only break-other full-odd flipped" data-type="edge"><p>Use the worked example below as a reference.</p></div>
+</section>
 <section data-example-scramble="F R2 B D' F' B'">
   <h2>Worked example</h2>
   <p>Start with a solved cube, white up and green front, and scramble it: <code>F R2 B D' F' B'</code></p>
@@ -154,7 +158,7 @@
   <div class="table-scroll"><table><tr><th>Look at</th><th>Colors there (that sticker first)</th><th>Result</th></tr><tr><td><code>c</code></td><td>red / blue</td><td>write <code>n</code></td></tr><tr><td><code>n</code></td><td>white / green</td><td>write <code>c</code></td></tr></table></div>
   <p>You are back on the piece you started from, so the cycle is closed: <code>c n c</code>. All other edges are already home.</p>
   <p><strong>Edge memo:</strong> <code class="memo-edges">v h x p c n c</code> (7 letters)</p>
-  <p>A cycle can also come back to the piece by its <em>other</em> sticker. Then you finish with that sticker's letter, for example <code>c ... i</code>.</p>
+  <p>The separate cycle starts by writing an unsolved target to bring a piece into the buffer. Its final swap restores the starting piece. A cycle can also come back to the piece by its <em>other</em> sticker. Then you finish with that sticker's letter, for example <code>c ... i</code>.</p>
   <a class="drill-link" data-landing-start="/drill?drill=EDGE_TRACING_DRILL&amp;count=1" href="/drill?drill=EDGE_TRACING_DRILL&amp;count=1">
     <span class="drill-link-tag">Practice</span>
     <strong>Trace one guided scramble</strong>
@@ -179,6 +183,12 @@
     <span class="drill-link-detail">Opens the Edge Tracing drill</span>
   </a>
   <p>Or open the <a href="/practice/edge-tracing.html">edge tracing practice</a> page.</p>
+  <details><summary>The buffer is home, but other pieces are misplaced. What next?</summary><p>Start a new cycle at an unvisited unsolved piece. Write the opening and finally the closing target.</p></details>
+  <p class="goal"><strong>Ready to continue:</strong> You can complete two independent edge traces correctly.</p>
+</section>
+<section>
+  <h2>Try a fresh trace</h2>
+  <div class="guided-widget" data-independent-trace data-type="edge"><p>Use the tracing drill above for a fresh scramble.</p></div>
 </section>
 <div data-lead-capture data-placement="lesson_end"></div>
 <nav class="lesson-nav"><a rel="prev" href="/lettering-system.html">← 2. Letters</a><a rel="next" href="/guides/tracing-corners.html">4. Tracing corners →</a></nav>

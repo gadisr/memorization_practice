@@ -57,6 +57,7 @@
 <header>
   <h1>How a blind solve works</h1>
   <p class="goal">With your eyes open, trace where each piece belongs and memorize the path. With your eyes closed, follow that path to solve the cube.</p>
+  <p>You should already solve the cube with your eyes open, using any method. Speed does not matter.</p>
 </header>
 <section>
   <div class="intro-scramble">
@@ -65,7 +66,7 @@
       <p>Only three edges will be out of place. Can you find them?</p>
       <p>Start with a solved cube. Keep <strong>white on top</strong> and <strong>green in front</strong> as you make these turns.</p>
       <p><code>F D B U R U' B' D' F' R'</code></p>
-      <p>New to <a href="/guides/solving-edges.html#move-notation">move notation</a>? Follow along on the 3D cube. Drag it to look around.</p>
+      <p>New to <a href="/guides/solving-edges.html#move-notation">move notation</a>? Use the displayed position, or play the scramble below. Drag the final cube to look around.</p>
     </div>
     <div class="cube-3d" data-cube3d data-cube="F D B U R U' B' D' F' R'" data-letters="off" role="img" aria-label="Scrambled cube with three misplaced edges at top-right, top-front and front-right"></div>
   </div>
@@ -173,6 +174,10 @@
   </details>
 </section>
 <section>
+  <h2>See the swaps happen</h2>
+  <div class="guided-widget" data-intro-swaps><p>First swap top-right with top-front, then top-right with front-right.</p></div><details><summary>Play either scramble</summary><div class="anim-row"><figure><div class="cube-anim" data-moves="F D B U R U' B' D' F' R'"></div><figcaption>Three-edge scramble</figcaption></figure><figure><div class="cube-anim" data-moves="R F D R D' U F' U' F' R'"></div><figcaption>Five-edge scramble</figcaption></figure></div></details>
+</section>
+<section>
   <h2>From a path to a list of swaps</h2>
   <p>Each time you find a new destination, add it to your list. When the path leads back to the buffer, that path is complete. If other edges still need to move, <a href="/guides/tracing-edges.html">Lesson 3</a> shows how to start another path.</p>
   <h3>Corners work the same way</h3>
@@ -189,7 +194,7 @@
 </section>
 <section>
   <h2>Before you start</h2>
-  <p>You should already solve the cube with your eyes open, using any method. Speed does not matter.</p>
+
   <details class="start-links">
     <summary>Already know some of this?</summary>
     <ul>
@@ -213,6 +218,8 @@
   <details><summary>How can you find the next piece without turning the cube?</summary><p>Look at the spot where the current piece belongs. The piece sitting there is the one that will come to the buffer when you make the swap.</p></details>
   <details><summary>If your path leads back to the buffer, is the whole cube solved?</summary><p>You’ve finished tracing one path. Other pieces may still need to move. Check for another path and remember to trace corners separately.</p></details>
   <details><summary>How does tracing help you solve with your eyes closed?</summary><p>Each destination tells you where to swap next. Once you know the swaps and remember the destinations in order, you can follow the path without looking.</p></details>
+  <details><summary>If another edge is misplaced after a path closes, are you finished?</summary><p>No. Trace another path, and trace corners separately.</p></details>
+  <p class="goal"><strong>Ready to continue:</strong> You can follow a path and explain why its last piece comes home.</p>
 </section>
 <div data-lead-capture data-placement="lesson_end"></div>
 <nav class="lesson-nav"><span></span><a rel="next" href="/lettering-system.html">2. Letters →</a></nav>

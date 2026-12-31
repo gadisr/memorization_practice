@@ -66,6 +66,7 @@ export function mountFirstSolveReport(lessonNumber: number | null, sync: () => P
 
   wrap.append(button, status);
   (document.querySelector('main.lesson') || document.body).append(wrap);
+  document.addEventListener('guided-attempt-saved', render);
   render();
   syncAccount();
 }

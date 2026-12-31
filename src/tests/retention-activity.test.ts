@@ -584,12 +584,12 @@ class FakeElement {
 function openLesson(lesson: number, sync: () => Promise<boolean> = async () => true): { button?: FakeElement; status?: FakeElement } {
   const main = new FakeElement();
   Object.assign(globalThis, {
-    document: {
+    document: Object.assign(new EventTarget(), {
       body: main,
       querySelector: () => main,
       getElementById: () => null,
       createElement: () => new FakeElement()
-    }
+    })
   });
   app.mountFirstSolveReport(lesson, sync);
   const [button, status] = main.children[0]?.children ?? [];

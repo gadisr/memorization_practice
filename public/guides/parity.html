@@ -134,6 +134,16 @@
   <h2>The question lessons 6 and 7 left open</h2>
   <p>The scramble there had even lists, so the extra pieces came back on their own. What if the edge list has an odd number of letters?</p>
 </section>
+<section>
+  <h2>Decide before you execute</h2>
+  <p><a class="drill-link-inline" data-landing-start="/guides/parity.html#parity-decision" href="#parity-decision">Try the parity decision exercise</a></p>
+  <table><tr><th>Edge target count</th><th>Order</th></tr><tr><td>Even</td><td>Edges → Corners</td></tr><tr><td>Odd</td><td>Edges → Fix → Corners</td></tr></table><p>Count repeated cycle-break letters too. If the corner count has a different parity, recheck both traces before blindfolding.</p><p>For a short example: from solved execute P, the parity fix, then d. Solve with d, the fix, P.</p>
+</section>
+<section id="parity-decision">
+  <h2>When to decide</h2>
+  <p>Count the edge letters after tracing, before the blindfold. If the count is odd, add a marker to the last scene of the edge story, for example the cow under a red sunset.</p>
+  <div class="guided-widget" data-parity-quiz><p>Try deciding for 2, 3, 6 and 7 targets. If edge and corner totals disagree, recheck both traces.</p></div>
+</section>
 <section data-example-scramble="F R2 B D' F' B'">
   <h2>Worked example: a scramble that needs it</h2>
   <p>You already traced this scramble in lessons 3 and 4: <code>F R2 B D' F' B'</code>.</p>
@@ -183,15 +193,7 @@
   </table></div>
   <figure data-cube="F R2 B D' F' B'" data-edges="v h x p c n c" data-parity data-corners="K N C S D O D"><figcaption>Solved.</figcaption></figure>
 </section>
-<section id="parity-decision">
-  <h2>When to decide</h2>
-  <p>Count the edge letters after tracing, before the blindfold. If the count is odd, add a marker to the last scene of the edge story, for example the cow under a red sunset.</p>
-  <a class="drill-link" data-landing-start="/guides/parity.html#parity-decision" href="#parity-decision">
-    <span class="drill-link-tag">Lesson</span>
-    <strong>Decide parity on this lesson</strong>
-    <span class="drill-link-detail">Use the odd-or-even letter count. A normal cube is enough.</span>
-  </a>
-</section>
+
 <section>
   <h2>Order of a full solve</h2>
   <div class="order-strip"><span>Edges</span><span>Odd?</span><span>Fix</span><span>Corners</span></div>
@@ -210,6 +212,8 @@
   <details><summary>Your edge memo has 7 letters. What do you do between edges and corners?</summary><p>Run the fix once.</p></details>
   <details><summary>Your edge memo has 6 letters and your corner memo has 8. Do you run the fix?</summary><p>No. Both counts are even. Counting the edges is enough, and an even edge count means no fix.</p></details>
   <details><summary>Why does counting edges alone suffice?</summary><p>The edge count and the corner count are always both odd or both even.</p></details>
+  <details><summary>Your edge memo has five letters and your corner memo has six. What should you do?</summary><p>Recheck both traces. A complete legal trace has matching odd/even counts.</p></details>
+  <p class="goal"><strong>Ready to continue:</strong> You can make five correct parity decisions.</p>
 </section>
 <div data-lead-capture data-placement="lesson_end"></div>
 <nav class="lesson-nav"><a rel="prev" href="/guides/solving-corners.html">← 7. Executing corners</a><a rel="next" href="/guides/first-blind-solve.html">9. Your first blind solve →</a></nav>

@@ -373,3 +373,20 @@ html.dark .lesson {
 .review-table table { border-collapse: collapse; width: 100%; text-align: left; }
 .review-table td, .review-table th { padding: 9px; border-bottom: 1px solid var(--border-color,#64748b55); vertical-align: top; }
 .review-table td { white-space: pre-wrap; overflow-wrap: anywhere; min-width: 90px; }
+
+/* Guided lesson controls remain in the lesson flow and work without Bluetooth. */
+.lesson .guided-widget { margin: 12px 0; padding: 12px; border: 1px solid var(--border-color, #64748b55); border-radius: 8px; min-width: 0; }
+.lesson .guided-widget [hidden] { display: none !important; }
+.lesson .guided-widget [data-diagram] { max-width: 520px; margin: 8px auto; }
+.lesson .guided-widget [data-diagram] svg { display: block; width: 100%; height: auto; }
+.lesson .guided-widget label { display: block; margin: 6px 0; font-weight: 500; }
+.lesson .guided-widget :is(input, select, textarea) { max-width: 100%; padding: 6px 8px; border: 1px solid var(--border-color, #64748b); color: var(--text-primary); background: var(--bg-secondary); border-radius: 5px; }
+.lesson .guided-widget input, .lesson .guided-widget textarea { width: min(100%, 24rem); display: block; }
+.lesson .guided-actions { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.lesson .guided-widget button { min-height: 34px; color: #fff; background: var(--color-primary); border-radius: 6px; padding: 5px 10px; font-size: .875rem; }
+.lesson .guided-widget button:disabled { opacity: .5; cursor: default; }
+.lesson .guided-widget :is(button, input, select, textarea):focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+.lesson .guided-widget p { overflow-wrap: anywhere; margin: 6px 0; }
+.lesson .guided-widget [role=status] { color: var(--text-primary); font-weight: 500; }
+@media print { .lesson .guided-widget { display: none; } details { display: block; } }
+.lesson.guided-blind > [hidden] { display: none !important; }

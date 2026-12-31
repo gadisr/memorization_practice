@@ -6,7 +6,7 @@ export const LESSON_SLUGS = [
   'executing-edges', 'executing-corners', 'parity', 'first-blind-solve', 'practice-troubleshooting'
 ] as const;
 export const FEEDBACK_LESSONS = COURSE_LESSONS.map((lesson, index) => ({
-  ...lesson, slug: LESSON_SLUGS[index], version: 1
+  ...lesson, slug: LESSON_SLUGS[index], version: 2
 }));
 export const REASONS = {
   confusing: 'Too complicated', examples: 'Missing examples', explanation: 'Unclear explanation',

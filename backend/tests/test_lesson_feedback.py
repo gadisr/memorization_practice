@@ -42,15 +42,15 @@ def test_validation():
     assert FeedbackWrite(version=1, expected_revision=0, comment=" 🙂 ").comment == "🙂"
 
 def body(rev=0, rating=2, comment=None, reasons=()):
-    return FeedbackWrite(version=1, expected_revision=rev, rating=rating, comment=comment, reasons=list(reasons))
+    return FeedbackWrite(version=2, expected_revision=rev, rating=rating, comment=comment, reasons=list(reasons))
 
 def test_idempotency_isolation_edit_and_conflict(database):
     db = database
     a = repo.save(db, "how-it-works", body(), None, "a")
     assert a["response"]["revision"] == 1
     assert not repo.save(db, "how-it-works", body(), None, "a")["changed"]
-    assert repo.owned(db, "how-it-works", 1, None, "b") is None
-    assert repo.owned(db, "letters", 1, None, "a") is None
+    assert repo.owned(db, "how-it-works", 2, None, "b") is None
+    assert repo.owned(db, "letters", 2, None, "a") is None
     with pytest.raises(HTTPException) as exc:
         repo.save(db, "how-it-works", body(rating=4), None, "a")
     assert exc.value.status_code == 409
@@ -58,7 +58,7 @@ def test_idempotency_isolation_edit_and_conflict(database):
     assert edited["response"]["revision"] == 2
     assert edited["response"]["comment"] == "help"
     repo.save(db, "how-it-works", body(2, 5), None, "a")
-    assert repo.owned(db, "how-it-works", 1, None, "a").reasons == []
+    assert repo.owned(db, "how-it-works", 2, None, "a").reasons == []
 
 
 def test_review_summary_export_and_auth(database, monkeypatch):
@@ -96,11 +96,11 @@ def test_guest_and_account_routes(database, monkeypatch):
             assert (await a.put(path, json=payload)).status_code == 428
             assert (await a.post("/api/v1/lessons/feedback/guest-session")).status_code == 200
             assert (await a.put(path, json=payload)).status_code == 200
-            assert (await a.get(path+"/me?version=1")).json()["response"]["rating"] == 2
-            assert (await b.get(path+"/me?version=1")).json()["response"] is None
+            assert (await a.get(path+"/me?version=2")).json()["response"]["rating"] == 2
+            assert (await b.get(path+"/me?version=2")).json()["response"] is None
             assert (await a.get("/api/v1/admin/lesson-feedback")).status_code == 401
-            assert (await a.delete(path+"?version=1",headers={"If-Match":"1"})).status_code == 204
-            assert (await a.get(path+"/me?version=1")).json()["response"] is None
+            assert (await a.delete(path+"?version=2",headers={"If-Match":"1"})).status_code == 204
+            assert (await a.get(path+"/me?version=2")).json()["response"] is None
     asyncio.run(exercise())
 
 
@@ -128,3 +128,17 @@ def test_reviewer_http_and_csv(database, monkeypatch):
             assert result[0]["reasons"] == "visuals"
             assert "guest_digest" not in result[0] and "user_id" not in result[0]
     asyncio.run(exercise())
+
+def test_historical_feedback_version(database):
+    old = body().model_copy(update={"version": 1})
+    repo.save(database, "how-it-works", old, None, "a")
+    repo.save(database, "how-it-works", body(rating=5), None, "a")
+    assert repo.owned(database, "how-it-works", 1, None, "a").rating == 2
+    assert repo.owned(database, "how-it-works", 2, None, "a").rating == 5
+    with pytest.raises(HTTPException) as exc:
+        routes.validate_lesson("how-it-works", 1)
+    assert exc.value.status_code == 409
+    from starlette.responses import Response
+    current = routes.summary(Response(), routes.Filters(lesson="how-it-works"), database)["lessons"][0]
+    all_rows = routes.summary(Response(), routes.Filters(lesson="how-it-works", version="all"), database)["lessons"][0]
+    assert current["total"] == 1 and all_rows["total"] == 2
