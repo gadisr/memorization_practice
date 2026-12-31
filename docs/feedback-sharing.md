@@ -1,5 +1,7 @@
 # Product feedback and native sharing
 
+> Lesson-specific ratings and comments now use the first-party lesson feedback form. The earlier Yes/No lesson flow below is historical. General footer, settings and drill product feedback still use Tally. See [review instructions](lesson-feedback-review.md).
+
 This is the implementation plan for blindfoldcubing.com. It replaces the proposed eleven-stage product feedback and social sharing project. Existing private training notes and the retention campaigns stay intact.
 
 ## Decisions

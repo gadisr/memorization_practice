@@ -99,7 +99,7 @@ def versioned_asset_path(page_path, reference):
 
 def with_site_navigation(content, file_path):
     """Use the offline app's native links on standalone pages without loading the app."""
-    if file_path == 'public/index.html' or 'http-equiv="refresh"' in content.lower():
+    if file_path.startswith('public/admin/') or file_path == 'public/index.html' or 'http-equiv="refresh"' in content.lower():
         return content
     with open(os.path.join(ROOT, 'public/index.html'), encoding='utf-8') as source:
         shell = source.read()
@@ -248,6 +248,8 @@ class MyHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
         elif path_lower.endswith(('.png', '.jpg', '.jpeg', '.svg', '.woff', '.woff2', '.ico')):
             # Cache static assets for 1 year
             self.send_header('Cache-Control', 'public, max-age=31536000, immutable')
+        elif path_lower.startswith('/admin/') or path_lower.startswith('/public/admin/'):
+            self.send_header('Cache-Control', 'no-store')
         elif path_lower.endswith('.html'):
             # Cache HTML for shorter period, allow revalidation
             self.send_header('Cache-Control', 'public, max-age=3600, must-revalidate')

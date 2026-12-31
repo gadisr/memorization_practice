@@ -16,6 +16,7 @@ from .personal_challenge import PersonalChallenge
 from .mail_subscription import MailSubscription
 from .mail_delivery import MailDelivery
 from .drill_feedback import DrillFeedback
+from .lesson_feedback import LessonFeedback
 
 __all__ = [
     "User",
@@ -37,5 +38,6 @@ __all__ = [
     "MailSubscription",
     "MailDelivery",
     "DrillFeedback",
+    "LessonFeedback",
 ]
 

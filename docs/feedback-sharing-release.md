@@ -1,5 +1,7 @@
 # Product feedback and sharing release
 
+> Lesson-specific ratings and comments now use the first-party lesson feedback form. The earlier Yes/No lesson flow below is historical. General footer, settings and drill product feedback still use Tally. See [review instructions](lesson-feedback-review.md).
+
 This note is the owner checklist for Tally product feedback. A coding campaign does not publish a form, deploy, commit or push. An empty `TALLY_FORM_ID` is the normal prelaunch state.
 
 ## Owner setup

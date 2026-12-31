@@ -9,9 +9,7 @@ import {
   buildTallyPublicUrl,
   currentFeedbackContext,
   isExcludedFeedbackUrl,
-  lessonNumberFromHref,
   readConfiguredTallyFormId,
-  type FeedbackHelpful,
   type FeedbackPlacement,
   type HiddenFields
 } from '../services/product-feedback.js';
@@ -145,31 +143,6 @@ function mountSettings(): void {
   });
 }
 
-export function mountLessonHelpful(): void {
-  const lesson = lessonNumberFromHref(window.location.pathname);
-  if (!lesson || document.getElementById('lesson-helpful')) return;
-  if (!pageAllowsFeedback()) return;
-  const nav = document.querySelector('.lesson-nav');
-  const group = document.createElement('div');
-  group.id = 'lesson-helpful';
-  group.className = 'lesson-helpful no-print';
-  group.setAttribute('role', 'group');
-  group.setAttribute('aria-labelledby', 'lesson-helpful-label');
-  group.innerHTML = `
-    <p id="lesson-helpful-label">Was this lesson helpful?</p>
-    <button type="button" data-helpful="yes">Yes</button>
-    <button type="button" data-helpful="no">No</button>
-    <p>Send submits the answer. Closing this form does not record a vote.</p>
-  `;
-  group.querySelectorAll<HTMLButtonElement>('button[data-helpful]').forEach(button => {
-    button.addEventListener('click', () => {
-      openProductFeedback('lesson', { lesson, helpful: button.dataset.helpful as FeedbackHelpful }, button);
-    });
-  });
-  if (nav?.parentElement) nav.insertAdjacentElement('afterend', group);
-  else (document.querySelector('main.lesson') || document.body).append(group);
-}
-
 export function mountResultProductFeedback(host: HTMLElement | null, drillType: DrillType | string): void {
   if (!host) return;
   host.replaceChildren();
@@ -198,14 +171,12 @@ export function mountProductFeedback(): void {
   mounted = true;
   if (!pageAllowsFeedback()) {
     document.querySelectorAll('[data-product-feedback]').forEach(node => node.remove());
-    document.getElementById('lesson-helpful')?.remove();
     closeProductFeedback();
     return;
   }
   ensureDialog();
   mountFooter();
   mountSettings();
-  mountLessonHelpful();
   window.addEventListener('popstate', () => closeProductFeedback());
   window.addEventListener('offline', () => {
     if (dialog()?.open) loadFrame();

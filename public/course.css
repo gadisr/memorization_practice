@@ -321,3 +321,34 @@ html.dark .lesson {
   .edge-path figcaption { text-align: left; margin: 0; }
   .edge-path > span { margin: 6px 0; transform: rotate(90deg); line-height: 1; }
 }
+
+/* One optional feedback form per lesson. */
+.lesson .lesson-feedback { border: 1px solid var(--border-color, #64748b55); }
+.lesson-feedback fieldset { margin: 0 0 12px; padding: 0; border: 0; min-width: 0; }
+.lesson-feedback .feedback-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.feedback-stars { display: flex; gap: 8px; max-width: 300px; }
+.feedback-stars label { position: relative; display: grid; place-items: center; flex: 1; min-width: 44px; min-height: 44px; cursor: pointer; }
+.feedback-stars input { position: absolute; width: 100%; height: 100%; opacity: 0; cursor: pointer; margin: 0; }
+.feedback-stars span { font-size: 2rem; color: #c18a16; line-height: 1; }
+.feedback-stars input:focus-visible + span { outline: 2px solid var(--color-primary); outline-offset: 5px; border-radius: 3px; }
+.feedback-stars input:disabled + span { opacity: .6; }
+.feedback-scale { display: flex; gap: 8px; justify-content: space-between; max-width: 450px; font-size: .85rem; color: var(--text-secondary); }
+.feedback-privacy { font-size: .9rem; color: var(--text-secondary); }
+.feedback-quiet { color: var(--color-primary); background: none; border: 0; padding: 8px 0; text-decoration: underline; cursor: pointer; margin-right: 16px; }
+.feedback-reasons { display: flex; flex-wrap: wrap; gap: 8px; }
+.feedback-reasons label { border: 1px solid var(--border-color, #64748b55); border-radius: 6px; padding: 8px; min-height: 44px; cursor: pointer; }
+.lesson-feedback textarea { display: block; width: 100%; resize: vertical; border: 1px solid var(--border-color, #64748b); border-radius: 8px; padding: 10px; background: var(--bg-muted); color: var(--text-primary); margin: 6px 0; font: inherit; }
+.lesson-feedback textarea[aria-invalid=true] { border-color: #dc2626; }
+.lesson-feedback [data-action=send] { margin-top: 12px; }
+.lesson-feedback [data-status]:empty { display: none; }
+.lesson-feedback [hidden] { display: none !important; }
+@media print { .lesson .lesson-feedback { display: none !important; } }
+.feedback-review { max-width: 1180px; }
+.feedback-review [hidden] { display: none !important; }
+#review-filters { display: grid; grid-template-columns: repeat(auto-fit,minmax(155px,1fr)); gap: 12px; margin: 16px 0; }
+#review-filters label { display: flex; flex-direction: column; gap: 4px; }
+#review-filters input, #review-filters select { padding: 8px; border-radius: 6px; background: var(--bg-muted); color: var(--text-primary); border: 1px solid var(--border-color,#64748b); min-width: 0; }
+.review-table { overflow-x: auto; margin: 12px 0 24px; }
+.review-table table { border-collapse: collapse; width: 100%; text-align: left; }
+.review-table td, .review-table th { padding: 9px; border-bottom: 1px solid var(--border-color,#64748b55); vertical-align: top; }
+.review-table td { white-space: pre-wrap; overflow-wrap: anywhere; min-width: 90px; }

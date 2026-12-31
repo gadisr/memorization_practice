@@ -139,28 +139,18 @@ test('production CSP allows the mocked Tally frame on standalone and SPA documen
   await expect(page.locator('[role="dialog"] iframe')).toBeVisible();
 });
 
-test('lesson Yes and No preselect helpful and closing never counts as a vote', async ({ page, baseURL }) => {
+test('lesson ratings are first-party and do not open Tally', async ({ page, baseURL }) => {
   await stubLocalPublicApi(page, baseURL);
   const requested = await interceptTally(page, { formId: SYNTHETIC_ID });
+  await page.route('**/lessons/**/feedback/me?*', route => route.fulfill({json:{response:null}}));
+  await page.route('**/lessons/feedback/guest-session', route => route.fulfill({json:{ok:true}}));
+  await page.route('**/lessons/**/feedback', route => route.fulfill({json:{response:{rating:3,version:1,revision:1,comment:null,reasons:[]},changed:true}}));
   await page.goto('/guides/tracing-edges.html');
+  await expect(page.locator('#lesson-feedback')).toBeVisible();
+  await page.getByRole('radio', {name: /3 stars/}).check();
+  await expect(page.locator('#lesson-feedback [data-status]')).toHaveText('Rating saved.');
+  expect(requested).toEqual([]);
   await expect(page.locator('.lesson-nav a[rel="next"]')).toBeVisible();
-  const group = page.getByRole('group', { name: /Was this lesson helpful/i });
-  await expect(group).toBeVisible();
-  await expect(group.getByText(/Send submits the answer/i)).toBeVisible();
-  await group.getByRole('button', { name: 'Yes' }).click();
-  const src = await page.locator('[role="dialog"] iframe').getAttribute('src');
-  const url = new URL(src!);
-  expect(url.searchParams.get('placement')).toBe('lesson');
-  expect(url.searchParams.get('page')).toBe('lesson');
-  expect(url.searchParams.get('lesson')).toBe('3');
-  expect(url.searchParams.get('helpful')).toBe('yes');
-  await page.keyboard.press('Escape');
-  expect(requested.filter(item => item.includes('helpful=no'))).toEqual([]);
-  await page.reload();
-  await page.getByRole('button', { name: 'No' }).click();
-  const again = new URL((await page.locator('[role="dialog"] iframe').getAttribute('src'))!);
-  expect(again.searchParams.get('helpful')).toBe('no');
-  expect(again.searchParams.get('lesson')).toBe('3');
 });
 
 test('settings, graded results and private notes stay separate', async ({ page, baseURL }) => {

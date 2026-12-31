@@ -15,10 +15,11 @@ def check_rate_limit(
     key_prefix: str,
     max_hits: int = 10,
     window_seconds: int = 3600,
+    actor: str | None = None,
 ) -> None:
     """Reject when this client exceeds max_hits in the window."""
     client = request.client.host if request.client else "unknown"
-    key = f"{key_prefix}:{client}"
+    key = f"{key_prefix}:{actor if actor is not None else client}"
     now = time.monotonic()
     bucket = _hits[key]
     cutoff = now - window_seconds

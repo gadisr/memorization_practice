@@ -43,4 +43,5 @@ run bld_staging migrate
 [[ $(sql -c 'SELECT version_num FROM public.alembic_version') == production_sentinel ]]
 [[ $(sql -c 'SELECT count(*) FROM bld_staging.alembic_version') == 1 ]]
 [[ $(sql -c 'SELECT count(*) FROM bld_staging.users') == 0 ]]
+[[ $(sql -c 'SELECT count(*) FROM bld_staging.lesson_feedback') == 0 ]]
 echo 'Staging isolation smoke test passed'

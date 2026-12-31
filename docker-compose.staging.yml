@@ -18,6 +18,7 @@ services:
       RESEND_API_KEY: ""
       BREVO_API_KEY: ""
       LEADS_EXPORT_TOKEN: ""
+      LESSON_FEEDBACK_REVIEWER_UIDS: ${STAGE_LESSON_FEEDBACK_REVIEWER_UIDS:-}
     volumes:
       - /etc/bld-staging/firebase.json:/run/secrets/firebase.json:ro
     networks: [edge, database]

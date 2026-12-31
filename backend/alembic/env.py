@@ -20,7 +20,7 @@ from src.models import (
     User, Session, NotationSession, CourseProgress, Lead, PracticeActivity,
     MeasurementEvent, MeasurementGuestBinding, MeasurementOptOut, StickerReviewEvent,
     SolveAttempt, SkillEvidence, DailyPlan, TracingResult,
-    WeeklyPractice, PersonalChallenge, MailSubscription, MailDelivery, DrillFeedback,
+    WeeklyPractice, PersonalChallenge, MailSubscription, MailDelivery, DrillFeedback, LessonFeedback,
 )
 
 # this is the Alembic Config object

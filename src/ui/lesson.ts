@@ -15,7 +15,7 @@ import {
   trackEvent,
   trackPageView
 } from '../services/analytics.js';
-import { captureFromWindow, ensureActivation, sanitizePath } from '../services/attribution.js';
+import { captureFromWindow, ensureActivation } from '../services/attribution.js';
 import { observeShareReferralFromWindow } from '../services/share-referral.js';
 import { flushMeasurementQueue } from '../services/measurement.js';
 import { COURSE_LESSONS, LESSON_SKILL_LABEL } from '../services/learning-path.js';
@@ -25,7 +25,8 @@ import { BLINDFOLD_SOLVE_HREF } from '../services/attempt-journal.js';
 import { mountSkillEvidence } from './skill-evidence.js';
 import { mountLeadCapture } from './lead-capture.js';
 import { bindAffiliateClicks, renderAffiliateSlots } from '../services/affiliate.js';
-import { mountLessonHelpful, mountProductFeedback } from './product-feedback.js';
+import { mountProductFeedback } from './product-feedback.js';
+import { mountLessonFeedback } from './lesson-feedback.js';
 import { bindLandingPracticeClicks } from '../services/landing-practice.js';
 
 // Guests do not load Firebase. Signed-in lesson sync imports it only when an account was last active.
@@ -185,25 +186,6 @@ function bindCourseSkip(fromLesson: number): void {
   });
 }
 
-function addLessonFeedback(lessonNumber: number | null): void {
-  const nav = document.querySelector('.lesson-nav');
-  if (!nav || document.getElementById('lesson-confusing')) return;
-  const button = document.createElement('button');
-  button.type = 'button';
-  button.id = 'lesson-confusing';
-  button.className = 'button';
-  button.textContent = 'This lesson is confusing';
-  button.addEventListener('click', () => {
-    trackEvent('lesson_confusing', {
-      lesson: lessonNumber,
-      page_path: sanitizePath(window.location.pathname)
-    });
-    button.disabled = true;
-    button.textContent = 'Thanks — we recorded that';
-  });
-  nav.appendChild(button);
-}
-
 async function syncLessonAccount(): Promise<boolean> {
   // Loaded late so that guests never download Firebase
   const { syncLessonAccount: sync } = await import('./lesson-progress-sync.js');
@@ -239,9 +221,8 @@ function trackLessonPage(): void {
   bindAffiliateClicks();
   renderAffiliateSlots();
   if (lessonNumber) bindCourseSkip(lessonNumber);
-  addLessonFeedback(lessonNumber);
   mountProductFeedback();
-  mountLessonHelpful();
+  mountLessonFeedback();
   mountFirstSolveReport(lessonNumber, syncLessonAccount);
   mountSkillEvidence(lessonNumber, syncLessonAccount);
   if ((lessonNumber === 9 || lessonNumber === 10) && !document.getElementById('lesson-blindfold-solve-link')) {

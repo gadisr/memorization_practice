@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Private lesson feedback</title>
+<link rel="stylesheet" href="/styles.css">
+<link rel="stylesheet" href="/course.css">
+<script type="importmap">{"imports":{"firebase/app":"https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js","firebase/auth":"https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js"}}</script>
+<script type="module" src="/dist/ui/lesson-feedback-review.js"></script>
+</head>
+<body>
+<main class="lesson feedback-review">
+<h1>Lesson feedback</h1>
+<p>Private responses from learners.</p>
+<p role="status" id="review-status">Checking reviewer access…</p>
+<a id="review-login" href="/login.html?return=%2Fadmin%2Flesson-feedback.html" hidden>Sign in</a>
+<div id="review-content" hidden>
+<form id="review-filters">
+<label>Lesson<select name="lesson"><option value="">All lessons</option></select></label>
+<label>Version<select name="version"><option value="current">Current</option><option value="all">All versions</option></select></label>
+<label>Specific version<input name="specific_version" type="number" min="1" max="999999" placeholder="Any"></label>
+<label>Rating<select name="rating"><option value="">All ratings</option><option value="1">1 star</option><option value="2">2 stars</option><option value="3">3 stars</option><option value="4">4 stars</option><option value="5">5 stars</option><option value="unrated">Comment only</option></select></label>
+<label>Comment<select name="comment_present"><option value="">Any</option><option value="true">Present</option><option value="false">Absent</option></select></label>
+<label>Reason<select name="reason"><option value="">Any reason</option></select></label>
+<label>From (UTC)<input name="from_date" type="date"></label>
+<label>Before (UTC)<input name="to_date" type="date"></label>
+<div><button type="submit" class="button">Apply filters</button> <button type="reset" class="feedback-quiet">Clear filters</button></div>
+</form>
+<button id="review-export" class="button" type="button">Export filtered CSV</button>
+<h2>Summary</h2>
+<div class="review-table"><table><thead><tr><th>Lesson</th><th>Responses</th><th>Rated</th><th>Average</th><th>1–3 stars</th><th>Comments</th><th>Distribution (1–5)</th><th>Reasons</th></tr></thead><tbody id="review-summary"></tbody></table></div>
+<h2>Responses</h2>
+<div class="review-table"><table><thead><tr><th>Lesson / version</th><th>Rating</th><th>Comment</th><th>Reasons</th><th>Created (UTC)</th><th>Updated (UTC)</th></tr></thead><tbody id="review-rows"></tbody></table></div>
+<button id="review-more" class="button" type="button" hidden>Load more</button>
+</div>
+</main>
+</body>
+</html>

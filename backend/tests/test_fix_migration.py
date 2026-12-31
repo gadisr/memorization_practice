@@ -105,10 +105,11 @@ def _assert_journey_contract(columns) -> None:
         assert getattr(column["type"], "length", None) == length
 
 
-def test_revision_018_is_the_single_head_after_017():
+def test_revision_018_remains_in_linear_chain_after_017():
     script = ScriptDirectory.from_config(_alembic_config("sqlite://"))
-    assert script.get_current_head() == HEAD
-    assert list(script.get_heads()) == [HEAD]
+    assert script.get_current_head() == "019"
+    assert list(script.get_heads()) == ["019"]
+    assert script.get_revision("019").down_revision == HEAD
     revision = script.get_revision(HEAD)
     assert revision.down_revision == PARENT
     assert script.get_revision(PARENT).down_revision == "016"
