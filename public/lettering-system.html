@@ -62,16 +62,12 @@
 <section>
   <h2>Hold it the same way</h2>
   <p><strong>White on top, green in front.</strong> Letters belong to places, not to colors, so the cube must always be held this way. Do not rotate it during a solve.</p>
-  <figure data-cube=""><figcaption>Speffz edge and corner map. Edges are lowercase; corners are uppercase. Buffers: edge <code>b</code>, corner <code>A</code>.</figcaption></figure>
+  <p>Start on white: top-back a, top-right b, top-front c, top-left d. Read clockwise looking at the face.</p><div class="guided-widget" data-letter-reveal="edges"><p>The top stickers are a, b, c, d.</p></div>
 </section>
 <section>
   <h2>The scheme</h2>
   <p>Edge stickers get lowercase <code>a</code> to <code>x</code>. Corner stickers get uppercase <code>A</code> to <code>X</code>. On each face the letters run clockwise. Faces go in the order top, left, front, right, back, bottom.</p>
-  <a class="drill-link" data-landing-start="/drill?drill=EDGE_NOTATION_DRILL&amp;count=5" href="/drill?drill=EDGE_NOTATION_DRILL&amp;count=5">
-    <span class="drill-link-tag">Practice</span>
-    <strong>Try five stickers</strong>
-    <span class="drill-link-detail">Opens a five-sticker edge quiz. No account or smart cube required.</span>
-  </a>
+
 </section>
 <section>
   <h2>The edge map</h2>
@@ -87,7 +83,7 @@
   <h3>One edge, two letters</h3>
   <p>The white and green edge is <code>c</code> on the white sticker and <code>i</code> on the green sticker.</p>
   <figure data-cube="" data-highlight="c i"><figcaption>The same edge: <code>c</code> is the white sticker, <code>i</code> is the green sticker.</figcaption></figure>
-  <h3>The edge buffer</h3>
+  <p>If the white-green edge flips, the letters c and i remain at their positions. The colors exchange.</p><figure data-cube="" data-edges="i c" data-highlight="c i"><figcaption>Same positions, opposite sticker colors.</figcaption></figure><h3>The edge buffer</h3>
   <p>The edge buffer is <code>b</code>, the top-right edge. Its other sticker is <code>m</code>.</p>
   <a class="drill-link" href="/drill?drill=EDGE_NOTATION_DRILL&lesson=2&count=5">
     <span class="drill-link-tag">Drill</span>
@@ -96,7 +92,7 @@
   </a>
 </section>
 <section>
-  <h2>The corner map</h2>
+  <h2>The corner map</h2><div class="guided-widget" data-letter-reveal="corners"><p>Start at top back-left A and go clockwise.</p></div>
   <p>There are 24 corner stickers, <code>A</code> to <code>X</code>. Edge stickers are faded and unlettered.</p>
   <div class="anim-row">
     <figure data-cube="" data-letters="corners"><figcaption>Flat corner map. Only the corner letters are shown.</figcaption></figure>
@@ -120,7 +116,7 @@
 </section>
 <section>
   <h2>The lesson 1 list, in letters</h2>
-  <p>"Top-front, front-right" is <code>c j</code>.</p>
+  <p>"Top-front, front-right" is <code>c j</code>. At b the white-green sticker belongs at c; at c the green-red sticker belongs at j; at j the white-red sticker belongs back at b. Rotating the diagram is fine for inspection; keep the physical cube orientation fixed during execution.</p>
   <figure data-facelets="UUUUUUUFURFRRRRRRRFRFFFUFFFDDDDDDDDDLLLLLLLLLBBBBBBBBB" data-highlight="b c j" data-arrows="b>c c>j j>b"><figcaption>The lesson 1 chain, now with letters. The buffer <code>b</code> and the stops <code>c</code> and <code>j</code> are outlined.</figcaption></figure>
 </section>
 <section>
@@ -145,6 +141,8 @@
   <details><summary>Which letter is the white sticker of the white and green edge?</summary><p><code>c</code>.</p></details>
   <details><summary>Which three letters make up the corner buffer?</summary><p><code>A</code>, <code>E</code> and <code>R</code>.</p></details>
   <details><summary>The lesson 1 list, in letters?</summary><p><code>c j</code>.</p></details>
+  <details><summary>If an edge flips, do its position letters change?</summary><p>No. The colors occupying the fixed positions change.</p></details>
+  <p class="goal"><strong>Ready to continue:</strong> You can identify about 90% of sampled edge and corner stickers.</p>
 </section>
 <div data-lead-capture data-placement="lesson_end"></div>
 <nav class="lesson-nav"><a rel="prev" href="/intro.html">← 1. How a blind solve works</a><a rel="next" href="/guides/tracing-edges.html">3. Tracing edges →</a></nav>
