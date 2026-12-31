@@ -1,0 +1,62 @@
+name: Deploy staging
+on:
+  push:
+    branches: [develop]
+  pull_request:
+    branches: [develop]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: deploy-staging-${{ github.event.pull_request.number || 'release' }}
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/develop'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check the staging configuration and database isolation
+        env:
+          STAGE_REV: ${{ github.sha }}
+        run: |
+          set -eu
+          docker compose --env-file ops/staging/staging.env.example -f docker-compose.staging.yml config --quiet
+          bash ops/staging/test-isolation.sh
+  deploy:
+    needs: verify
+    if: github.ref == 'refs/heads/develop'
+    environment:
+      name: staging
+      url: https://staging.blindfoldcubing.com
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Require the verified host fingerprint
+        env:
+          HOST_FINGERPRINT: ${{ secrets.STAGING_HOST_FINGERPRINT }}
+        run: test -n "$HOST_FINGERPRINT"
+      - name: Deploy the staging commit on the existing droplet
+        uses: appleboy/ssh-action@v1.2.0
+        env:
+          REV: ${{ github.sha }}
+        with:
+          host: ${{ secrets.DEPLOY_HOST }}
+          username: ${{ secrets.DEPLOY_USER }}
+          key: ${{ secrets.DEPLOY_SSH_PRIVATE_KEY }}
+          fingerprint: ${{ secrets.STAGING_HOST_FINGERPRINT }}
+          envs: REV
+          command_timeout: 30m
+          script: |
+            set -eu
+            cd /opt/bld-staging
+            git fetch --no-tags origin refs/heads/develop:refs/remotes/origin/develop
+            if [ "$(git rev-parse origin/develop)" != "$REV" ]; then
+              echo "Refusing a superseded develop revision"
+              exit 1
+            fi
+            git show "$REV:ops/staging/deploy.sh" > /etc/bld-staging/run-"$REV".sh
+            bash /etc/bld-staging/run-"$REV".sh "$REV"

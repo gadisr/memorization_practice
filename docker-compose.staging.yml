@@ -1,0 +1,50 @@
+# Standalone project. Do not merge with docker-compose.yml.
+name: bld-staging
+services:
+  bld-stage-api:
+    image: bld-stage-api:${STAGE_REV:?commit required}
+    build:
+      context: .
+      dockerfile: ops/staging/api.Dockerfile
+    restart: unless-stopped
+    command: ["python", "staging.py", "serve"]
+    environment:
+      DATABASE_URL: ${STAGE_DATABASE_URL:?staging credentials required}
+      PGOPTIONS: "-c search_path=bld_staging -c lock_timeout=5000"
+      FIREBASE_PROJECT_ID: ${STAGE_FIREBASE_PROJECT:?staging project required}
+      FIREBASE_CREDENTIALS_PATH: /run/secrets/firebase.json
+      ALLOWED_ORIGINS: https://staging.blindfoldcubing.com
+      MAIL_SEQUENCE_ENABLED: "false"
+      RESEND_API_KEY: ""
+      BREVO_API_KEY: ""
+      LEADS_EXPORT_TOKEN: ""
+    volumes:
+      - /etc/bld-staging/firebase.json:/run/secrets/firebase.json:ro
+    networks: [edge, database]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+  bld-stage-web:
+    image: bld-stage-web:${STAGE_REV:?commit required}
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    restart: unless-stopped
+    networks: [edge]
+    environment:
+      API_BASE_URL: /api/v1
+      TALLY_FORM_ID: ""
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; assert b'window.API_BASE_URL = \"/api/v1\"' in u.urlopen('http://127.0.0.1:3000/', timeout=3).read()"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+networks:
+  edge:
+    external: true
+    name: edge
+  database:
+    external: true
+    name: ${STAGE_DB_NETWORK:?existing network reaching PostgreSQL required}
