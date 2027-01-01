@@ -43,7 +43,7 @@ assert.equal(getHomeStartCta(0, 1, parseCourseProgress(null), true).kind, 'find-
 
 const store = memoryStore();
 startCourse(store);
-assert.equal(getHomeStartCta(0, 0, readCourseProgress(store)).label, 'Continue: 1. How a blind solve works');
+assert.equal(getHomeStartCta(0, 0, readCourseProgress(store)).label, 'Continue: 1. Solving the cube piece by piece');
 assert.equal(store.getItem(LEGACY_COURSE_PROGRESS_KEY), null);
 
 markLessonComplete(store, 1);

@@ -24,7 +24,7 @@ test.describe('Onboarding polish', () => {
   test('direct /drill shows a first-drill hint only for new visitors', async ({ page }) => {
     await page.goto('/drill');
     await expect(page.locator('#first-drill-hint')).toBeVisible();
-    await expect(page.locator('#first-drill-hint')).toContainText('lesson 1: How a blind solve works');
+    await expect(page.locator('#first-drill-hint')).toContainText('lesson 1: Solving the cube piece by piece');
     await expect(page.locator('#first-drill-hint a').nth(1)).toHaveAttribute(
       'href',
       '/drill?drill=EDGE_NOTATION_DRILL&lesson=2&count=5'
@@ -79,9 +79,9 @@ test.describe('Onboarding polish', () => {
     await expect(page.locator('#registration-prompt-container')).toBeHidden();
   });
 
-  test('app footer labels the intro page How a blind solve works', async ({ page }) => {
+  test('app footer labels the intro page Solving the cube piece by piece', async ({ page }) => {
     await page.goto('/');
-    await expect(page.locator('#main-footer a[href="/intro.html"]')).toHaveText('How a blind solve works');
+    await expect(page.locator('#main-footer a[href="/intro.html"]')).toHaveText('Solving the cube piece by piece');
   });
 
   test('lesson 1 keeps the beginner anchor and lesson 7 links to the move reminder', async ({ page }) => {

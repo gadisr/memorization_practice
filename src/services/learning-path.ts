@@ -45,7 +45,7 @@ export const FIRST_SOLVE_LESSON = 9;
 export const PRACTICE_LESSON = 10;
 
 export const COURSE_LESSONS: CourseLesson[] = [
-  { number: 1, title: 'How a blind solve works', href: '/intro.html' },
+  { number: 1, title: 'Solving the cube piece by piece', href: '/intro.html' },
   { number: 2, title: 'Letters', href: '/lettering-system.html' },
   { number: 3, title: 'Tracing edges', href: '/guides/tracing-edges.html' },
   { number: 4, title: 'Tracing corners', href: '/guides/tracing-corners.html' },
@@ -58,7 +58,7 @@ export const COURSE_LESSONS: CourseLesson[] = [
 ];
 
 export const COURSE_LESSON_SUMMARY: Record<number, string> = {
-  1: 'How a list of stickers becomes a full blind solve.',
+  1: 'Find each piece’s home and plan the swaps, edges first and corners second.',
   2: 'Name every sticker with the Speffz lettering scheme.',
   3: 'Follow edge cycles from a scramble into letters.',
   4: 'Trace corner cycles, including twists.',

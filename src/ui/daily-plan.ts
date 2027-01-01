@@ -231,7 +231,7 @@ function drawCatalogRecommendation(root: HTMLElement, plan: DailyPlan): void {
     root.append(eyebrow, heading, description, planLink);
     return;
   }
-  heading.textContent = next.href === '/intro.html' ? 'How a blind solve works' : next.label;
+  heading.textContent = next.href === '/intro.html' ? 'Solving the cube piece by piece' : next.label;
   description.textContent = next.reason ? `${next.reason} · ${next.minutes} min` : `About ${next.minutes} min`;
   const start = button('daily-plan-start', planActionLabel(next));
   start.className = 'mt-4 flex min-h-12 w-full items-center justify-center rounded-lg bg-primary px-4 text-base font-bold text-white hover:bg-blue-600';
