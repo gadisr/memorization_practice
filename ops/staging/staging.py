@@ -4,8 +4,12 @@ import os
 import sys
 from pathlib import Path
 
+import uvicorn
 from sqlalchemy import create_engine, text
 from sqlalchemy.engine import make_url
+
+from site_gate import gate_enabled, install_api_gate
+from src.main import app
 
 ROLE = "bld_staging"
 CHECK = """
@@ -58,7 +62,11 @@ def main(action):
     if action == 'migrate':
         os.execvp('alembic', ['alembic', 'upgrade', 'head'])
     elif action == 'serve':
-        os.execvp('uvicorn', ['uvicorn', 'src.main:app', '--host', '0.0.0.0', '--port', '8000'])
+        password = os.environ.get('STAGE_SITE_PASSWORD', '').strip()
+        if not gate_enabled() or password == 'CHANGE_ME':
+            raise SystemExit('STAGE_SITE_PASSWORD is required to serve staging')
+        install_api_gate(app)
+        uvicorn.run(app, host='0.0.0.0', port=8000)
     elif action != 'check':
         raise SystemExit('Expected check, migrate or serve')
     print('Staging database isolation checks passed')

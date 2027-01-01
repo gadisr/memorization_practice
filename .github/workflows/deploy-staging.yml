@@ -25,6 +25,8 @@ jobs:
         run: |
           set -eu
           docker compose --env-file ops/staging/staging.env.example -f docker-compose.staging.yml config --quiet
+          python3 -m pip install --quiet fastapi httpx
+          python3 ops/staging/test_site_gate.py
           bash ops/staging/test-isolation.sh
   deploy:
     needs: verify

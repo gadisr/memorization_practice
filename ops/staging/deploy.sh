@@ -15,6 +15,8 @@ cd "$archive"
 touch .stage-archive
 project=$(sed -n 's/^STAGE_FIREBASE_PROJECT=//p' "$config/staging.env")
 [[ "$project" =~ ^[a-z][a-z0-9-]+$ ]] || exit 4
+site_password=$(sed -n 's/^STAGE_SITE_PASSWORD=//p' "$config/staging.env")
+[[ -n "$site_password" && "$site_password" != CHANGE_ME ]] || { echo 'Set STAGE_SITE_PASSWORD in staging.env'; exit 5; }
 python3 ops/staging/prepare.py "$config/web.json" "$project"
 unset STAGE_DATABASE_URL STAGE_DB_NETWORK STAGE_FIREBASE_PROJECT COMPOSE_FILE COMPOSE_PROJECT_NAME
 export STAGE_REV="$rev"
