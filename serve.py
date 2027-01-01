@@ -22,22 +22,27 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 SPA_ROUTES = frozenset({'/', '/drill', '/stats', '/tutorials', '/playground', '/settings'})
 SPA_PAGE_META = {
     '/tutorials': {
+        'description': 'Explore ten blindfold cubing lessons, Speffz lettering, tracing, memorization and execution guides.',
         'title': 'Tutorials &amp; Guides — Blindfold Cubing Training',
         'robots': 'index, follow',
     },
     '/drill': {
+        'description': 'Practice Speffz letters, tracing and memorization with interactive blindfold cubing drills.',
         'title': 'Drills — Blindfold Cubing Training',
         'robots': 'noindex, follow',
     },
     '/stats': {
+        'description': 'Review your saved practice sessions, drill accuracy and progress over time.',
         'title': 'History — Blindfold Cubing Training',
         'robots': 'noindex, follow',
     },
     '/playground': {
+        'description': 'Explore cube moves and practice blindfold cubing techniques.',
         'title': 'Playground — Blindfold Cubing Training',
         'robots': 'noindex, follow',
     },
     '/settings': {
+        'description': 'Manage your training and account preferences.',
         'title': 'Settings — Blindfold Cubing Training',
         'robots': 'noindex, follow',
     },
@@ -162,14 +167,16 @@ def apply_spa_seo(content, page_path):
         count=1,
         flags=re.I,
     )
+    # The shared shell contains the homepage's site and app metadata.
+    content = re.sub(r'<!-- home-schema -->.*?<!-- /home-schema -->', '', content, flags=re.S)
     if page_path == '/tutorials':
         # Show the same course screen immediately, even before the app starts.
         content = content.replace('id="home-dashboard-screen" class="screen ', 'id="home-dashboard-screen" class="screen hidden ', 1)
         content = content.replace('id="tutorials-screen" class="screen hidden ', 'id="tutorials-screen" class="screen ', 1)
-        description = 'Explore ten blindfold cubing lessons, Speffz lettering, tracing, memorization and execution guides.'
-        for field, value in [('title', meta['title']), ('description', description), ('twitter:url', canonical)]:
-            pattern = rf'(<meta (?:name|property)="(?:og:|twitter:)?{field}" content=")[^"]*"'
-            content = re.sub(pattern, lambda match: match[1] + value + '"', content)
+    for field in ('title', 'description'):
+        pattern = rf'(<meta (?:name|property)="(?:og:|twitter:)?{field}" content=")[^"]*"'
+        content = re.sub(pattern, lambda match: match[1] + meta[field] + '"', content)
+    content = re.sub(r'<meta name="twitter:url" content="[^"]*"', f'<meta name="twitter:url" content="{canonical}"', content)
     return content
 
 

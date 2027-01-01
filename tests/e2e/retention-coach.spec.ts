@@ -27,7 +27,7 @@ test('a first visit keeps Start the course and the manual drill path', async ({ 
   await expect(page.locator('#daily-plan')).toHaveCount(0);
   await expect(page.locator('#home-try-daily')).toHaveAttribute('href', '/drill?activity=daily-drill');
   await expect(page.locator('#home-practice')).toBeHidden();
-  await expect(page.locator('#course-map')).toBeVisible();
+  await expect(page.locator('#course-map')).toBeHidden();
   await page.locator('#home-try-daily').click();
   await expect(page.locator('#daily-drill-start')).toBeVisible();
   await page.goto('/');

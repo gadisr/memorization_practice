@@ -222,6 +222,7 @@ test('blocked storage, no-JS fallback and a mobile keyboard path keep a usable i
   const plain = await noscript.newPage();
   await plain.goto('/');
   await expect(plain.getByRole('heading', { name: 'Learn to solve a Rubik’s Cube blindfolded' })).toBeVisible();
+  await plain.locator('#home-course summary').press('Enter');
   await expect(plain.locator('#course-map-list a[href="/intro.html"]')).toBeVisible();
   await noscript.close();
 });

@@ -284,7 +284,7 @@ function paintFreshHomeVariant(variant: HomeVariant): void {
     }
     return;
   }
-  if (intro) intro.textContent = 'A free course you can start with no account.';
+  if (intro) intro.textContent = 'Start the free course with Lesson 1 and learn how a blind solve works. No account needed.';
   if (label) label.textContent = 'Start the course';
   if (cta) cta.href = '/intro.html';
   if (learn) learn.hidden = true;
@@ -344,7 +344,7 @@ function renderHomePractice(returning: boolean, plan: DailyPlan | null, input: D
   const heading = document.getElementById('home-heading');
   if (!home || !course || !title || !action || !heading) return;
   const mode = returning ? 'returning' : 'new';
-  if (home.dataset.mode !== mode) course.open = !returning;
+  if (home.dataset.mode !== mode) course.open = false;
   placeCourseAction(returning);
   home.dataset.mode = mode;
   if (returning) {

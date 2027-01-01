@@ -28,7 +28,7 @@ for (const landing of pages) {
     await expect(canonical).toHaveAttribute('href', `https://blindfoldcubing.com${landing.path}`);
     await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(
       'content',
-      'https://blindfoldcubing.com/og-image.jpg'
+      `https://blindfoldcubing.com/media/share/${landing.path.split('/').pop()?.replace('.html', '.png')}`
     );
     await expect(page.locator('[data-landing-start]')).toHaveCount(1);
     await expect(page.locator('[data-landing-start]')).toBeVisible();

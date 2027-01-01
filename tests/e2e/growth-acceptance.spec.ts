@@ -279,7 +279,7 @@ async function prepareCaptureState(page: Page, view: typeof CAPTURE_VIEWS[number
       return;
     case 'guide':
       await page.goto('/lettering-system.html');
-      await expect(page).toHaveTitle('Speffz Lettering Scheme | Edge and Corner Maps');
+      await expect(page).toHaveTitle('Speffz Lettering Scheme | Interactive 3×3 Cube Maps');
       await expect(page.locator('figure[data-cube] svg').first()).toBeVisible();
       await expect(page.locator('[data-landing-start]')).toHaveCount(1);
       await page.locator('[data-landing-start]').scrollIntoViewIfNeeded();

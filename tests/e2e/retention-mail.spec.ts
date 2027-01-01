@@ -31,17 +31,17 @@ test('registration offers unchecked mail preferences', async ({ page }) => {
   await expect(page.locator('#register-form')).not.toContainText(/occasional practice tips/);
 });
 
-test('Google sign-in still leaves mail preferences unchecked until chosen', async ({ page }) => {
+test('first sign-in keeps optional email off the homepage and unchecked in Settings', async ({ page }) => {
   await installFakeAccounts(page, [learner]);
   await page.goto('/');
   await signIn(page, learner);
-  const offer = page.locator('#mail-preference-offer');
-  await expect(offer).toBeVisible();
-  await expect(offer.locator('#offer-mail-welcome')).not.toBeChecked();
-  await expect(offer.locator('#offer-mail-reminder')).not.toBeChecked();
-  await expect(offer.locator('#offer-mail-recap')).not.toBeChecked();
-  await offer.locator('#mail-preference-offer-dismiss').click();
-  await expect(page.locator('#mail-preference-offer')).toHaveCount(0);
+  await expect(page.locator('#home-dashboard-screen')).toBeVisible();
+  await expect(page.locator('#home-dashboard-screen').getByText('Optional practice email', { exact: true })).toHaveCount(0);
+  await page.goto('/settings');
+  await expect(page.locator('#settings-mail-preferences')).toBeVisible();
+  await expect(page.locator('#mail-pref-welcome')).not.toBeChecked();
+  await expect(page.locator('#mail-pref-reminder')).not.toBeChecked();
+  await expect(page.locator('#mail-pref-recap')).not.toBeChecked();
 });
 
 test('account settings show scoped preferences and can unsubscribe', async ({ page }) => {

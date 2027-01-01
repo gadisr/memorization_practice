@@ -38,6 +38,7 @@ test('a cold visit keeps the compact course card without marketing', async ({ pa
   await expect(page.locator('#home-try-daily')).toHaveAttribute('href', '/drill?activity=daily-drill');
   await expect(page.locator('#home-explore-drills')).toHaveText('Explore drills');
   await expect(page.locator('#home-course')).toBeVisible();
+  await expect(page.locator('#course-map')).toBeHidden();
   await expect(page.locator('#course-map-list a')).toHaveCount(10);
   await expect(page.locator('#home-marketing')).toHaveCount(0);
   await expect(page.locator('#home-lead-capture')).toHaveCount(0);
@@ -186,6 +187,7 @@ test('a no-JS visit still exposes the course links', async ({ browser }) => {
   const page = await context.newPage();
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'Learn to solve a Rubik’s Cube blindfolded' })).toBeVisible();
+  await page.locator('#home-course summary').press('Enter');
   await expect(page.locator('#course-map-list a[href="/intro.html"]')).toBeVisible();
   await expect(page.locator('a[href="/intro.html"]').first()).toBeVisible();
   await context.close();

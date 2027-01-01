@@ -33,7 +33,7 @@
   <!-- Primary SEO Meta Tags -->
   <title>Learn to Solve a Rubik's Cube Blindfolded: Free 3BLD Course &amp; Trainer</title>
   <meta name="title" content="Learn to Solve a Rubik's Cube Blindfolded: Free 3BLD Course &amp; Trainer">
-  <meta name="description" content="Free 10-lesson Old Pochmann course with Speffz drills, tracing, and memorization practice. Learn blindfold cubing in your browser.">
+  <meta name="description" content="Solve a 3×3 cube blindfolded with 10 free illustrated lessons. Practice Speffz letters, tracing and memorization in your browser. No signup needed.">
   <meta name="keywords" content="blindfold cubing, BLD training, blindfold cube practice app, BLD memory trainer web app, free blindfold cubing app, letter pairs blindfold cubing, visualization training cube, BLD practice, memory palace, Speffz notation, blindfold cubing practice, BLD memory training, mobile BLD practice web app">
   <meta name="author" content="BlindfoldCubing.com">
   <meta name="robots" content="index, follow">
@@ -52,11 +52,12 @@
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://blindfoldcubing.com/">
   <meta property="og:title" content="Learn to Solve a Rubik's Cube Blindfolded: Free 3BLD Course &amp; Trainer">
-  <meta property="og:description" content="Free 10-lesson Old Pochmann course with Speffz drills, tracing, and memorization practice. Learn blindfold cubing in your browser.">
-  <meta property="og:image" content="https://blindfoldcubing.com/og-image.jpg">
+  <meta property="og:description" content="Solve a 3×3 cube blindfolded with 10 free illustrated lessons. Practice Speffz letters, tracing and memorization in your browser. No signup needed.">
+  <meta property="og:image" content="https://blindfoldcubing.com/media/share/index.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="Blindfold cubing: free 10-lesson course and practice drills">
+  <meta property="og:image:alt" content="Free blindfold cubing course with an unfolded 3×3 cube">
+  <meta name="twitter:image:alt" content="Free blindfold cubing course with an unfolded 3×3 cube">
   <meta property="og:site_name" content="BlindfoldCubing.com">
   <meta property="og:locale" content="en_US">
   
@@ -64,13 +65,22 @@
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:url" content="https://blindfoldcubing.com/">
   <meta name="twitter:title" content="Learn to Solve a Rubik's Cube Blindfolded: Free 3BLD Course &amp; Trainer">
-  <meta name="twitter:description" content="Learn blindfold cubing step by step with a free 10-lesson Old Pochmann course and practice drills. In your browser, no account needed.">
-  <meta name="twitter:image" content="https://blindfoldcubing.com/og-image.jpg">
+  <meta name="twitter:description" content="Solve a 3×3 cube blindfolded with 10 free illustrated lessons. Practice Speffz letters, tracing and memorization in your browser. No signup needed.">
+  <meta name="twitter:image" content="https://blindfoldcubing.com/media/share/index.png">
   
   <!-- Theme Color -->
   <meta name="theme-color" content="#667eea">
   
-  <!-- Structured Data (JSON-LD) -->
+  <!-- home-schema -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    "name": "BlindfoldCubing.com",
+    "alternateName": "BLD Trainer",
+    "url": "https://blindfoldcubing.com/"
+  }
+  </script>
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -78,7 +88,7 @@
     "name": "Blindfold Cubing Training",
     "alternateName": "BLD Memory Trainer",
     "url": "https://blindfoldcubing.com",
-    "description": "Learn blindfold cubing step by step with a free 10-lesson Old Pochmann course, Speffz letter drills, tracing and memorization practice.",
+    "description": "Solve a 3×3 cube blindfolded with 10 free illustrated lessons. Practice Speffz letters, tracing and memorization in your browser. No signup needed.",
     "applicationCategory": "EducationalApplication",
     "operatingSystem": "Web Browser",
     "offers": {
@@ -94,7 +104,7 @@
       "BLD Skill Improvement",
       "Speffz Notation Training"
     ],
-    "screenshot": "https://blindfoldcubing.com/og-image.jpg"
+    "image": "https://blindfoldcubing.com/media/share/index.png"
   }
   </script>
   <script type="application/ld+json">
@@ -108,6 +118,7 @@
   }
   </script>
   
+  <!-- /home-schema -->
   <!-- Resource Hints for Performance -->
   <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
   <link rel="dns-prefetch" href="https://cdn.jsdelivr.net">
@@ -290,7 +301,7 @@
           </h1>
           <div id="home-introduction" class="mt-3">
             <p class="text-white/80 text-base leading-normal">
-              A free course you can start with no account.
+              Start the free course with Lesson 1 and learn how a blind solve works. No account needed.
             </p>
           </div>
           <div id="home-practice" class="mt-3">
@@ -307,36 +318,34 @@
         </section>
 
         <section id="weekly-practice" class="mb-6 hidden rounded-xl border border-white/10 bg-[#161d2b] p-6 text-left"></section>
-        <details id="home-course" open>
-          <summary class="cursor-pointer py-4 text-lg font-bold text-white">Course map · 10 lessons</summary>
-        <section id="course-map" class="w-full mb-6" aria-labelledby="course-map-heading">
-          <div class="flex flex-col gap-3 text-left mb-4">
-            <h2 id="course-map-heading" class="text-white text-xl font-bold leading-tight">Your path to a first blind solve</h2>
-            <p class="text-white/70 text-base">Ten short lessons, then drills for each step. Algorithms, Letter Execution and Blind Sequence need a Bluetooth smart cube in Chrome or Edge; everything else works with a normal cube.</p>
-          </div>
-          <ol id="course-map-list" class="grid grid-cols-1 sm:grid-cols-2 gap-3 list-none p-0 m-0">
-            <li><a href="/intro.html">1. How a blind solve works</a></li>
-            <li><a href="/lettering-system.html">2. Letters</a></li>
-            <li><a href="/guides/tracing-edges.html">3. Tracing edges</a></li>
-            <li><a href="/guides/tracing-corners.html">4. Tracing corners</a></li>
-            <li><a href="/guides/improve-visualization-memory.html">5. Memorization</a></li>
-            <li><a href="/guides/solving-edges.html">6. Executing edges</a></li>
-            <li><a href="/guides/solving-corners.html">7. Executing corners</a></li>
-            <li><a href="/guides/parity.html">8. Parity</a></li>
-            <li><a href="/guides/first-blind-solve.html">9. Your first blind solve</a></li>
-            <li><a href="/guides/practice-and-troubleshooting.html">10. Practice and troubleshooting</a></li>
-          </ol>
-        </section>
+        <details id="home-course" class="mb-4 border-y border-white/10">
+          <summary class="cursor-pointer py-4 text-lg font-bold text-white">Browse all 10 lessons</summary>
+          <section id="course-map" class="w-full mb-6" aria-labelledby="course-map-heading">
+            <div class="flex flex-col gap-3 text-left mb-4">
+              <h2 id="course-map-heading" class="text-white text-xl font-bold leading-tight">Your path to a first blind solve</h2>
+              <p class="text-white/70 text-base">Ten short lessons, then drills for each step. Algorithms, Letter Execution and Blind Sequence need a Bluetooth smart cube in Chrome or Edge; everything else works with a normal cube.</p>
+            </div>
+            <ol id="course-map-list" class="grid grid-cols-1 sm:grid-cols-2 gap-3 list-none p-0 m-0">
+              <li><a href="/intro.html">1. How a blind solve works</a></li>
+              <li><a href="/lettering-system.html">2. Letters</a></li>
+              <li><a href="/guides/tracing-edges.html">3. Tracing edges</a></li>
+              <li><a href="/guides/tracing-corners.html">4. Tracing corners</a></li>
+              <li><a href="/guides/improve-visualization-memory.html">5. Memorization</a></li>
+              <li><a href="/guides/solving-edges.html">6. Executing edges</a></li>
+              <li><a href="/guides/solving-corners.html">7. Executing corners</a></li>
+              <li><a href="/guides/parity.html">8. Parity</a></li>
+              <li><a href="/guides/first-blind-solve.html">9. Your first blind solve</a></li>
+              <li><a href="/guides/practice-and-troubleshooting.html">10. Practice and troubleshooting</a></li>
+            </ol>
+          </section>
         </details>
-        <p class="mb-6">
+        <div class="mb-6 flex flex-wrap items-center gap-x-5">
           <a href="/drill" data-route="/drill" id="home-explore-drills" data-cta-id="home_go_to_drills" data-cta-placement="home" class="inline-flex min-h-11 items-center text-sm font-semibold text-blue-300 hover:underline">Explore drills</a>
-        </p>
-        <p class="mb-6">
           <a href="/stats" id="home-challenge-link" class="inline-flex min-h-11 items-center text-sm text-blue-300 hover:underline">Weekly challenge</a>
-        </p>
+        </div>
         <div id="guest-progress-offer" class="hidden mb-6"></div>
         <p id="backup-status" class="hidden mb-4 text-sm text-white/80" role="status"></p>
-        <section id="attempt-journal" class="mb-10 rounded-xl border border-white/10 bg-[#161d2b] p-6 text-left" aria-labelledby="attempt-journal-heading"></section>
+        <section id="attempt-journal" hidden class="mb-10 rounded-xl border border-white/10 bg-[#161d2b] p-6 text-left" aria-labelledby="attempt-journal-heading"></section>
         <div id="registration-prompt-container" class="hidden"></div>
         <div id="primary-cta-container" class="hidden"></div>
         <div id="home-stats-grid" class="hidden"></div>

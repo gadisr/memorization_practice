@@ -1,5 +1,5 @@
 /**
- * Unchecked mail preferences after sign-in and in account settings.
+ * Optional mail preferences from registration and account settings.
  * Defaults stay off. Practice never requires an account or email.
  */
 
@@ -11,7 +11,6 @@ import {
 } from '../services/api-client.js';
 import {
   MAIL_PENDING_PREFS_KEY,
-  MAIL_PREFERENCE_OFFER_KEY,
   defaultMailPreferences,
   mailPreferenceCopy,
   mailPreferencesFromApi,
@@ -131,62 +130,5 @@ export function bindSettingsMailPreferences(): void {
       const status = document.getElementById('settings-mail-status');
       if (status) status.textContent = 'Could not unsubscribe just now. Use the link in any message.';
     }
-  });
-}
-
-function offerSeen(): boolean {
-  try {
-    return localStorage.getItem(MAIL_PREFERENCE_OFFER_KEY) === '1';
-  } catch {
-    return false;
-  }
-}
-
-function markOfferSeen(): void {
-  try {
-    localStorage.setItem(MAIL_PREFERENCE_OFFER_KEY, '1');
-  } catch {
-    // Ignore
-  }
-}
-
-export async function mountMailPreferenceOffer(): Promise<void> {
-  document.getElementById('mail-preference-offer')?.remove();
-  if (!getAuthState().isAuthenticated || offerSeen()) return;
-  const host = document.querySelector('#home-dashboard-screen .mx-auto')
-    || document.getElementById('setup-screen')
-    || document.body;
-  const section = document.createElement('section');
-  section.id = 'mail-preference-offer';
-  section.className = 'mx-auto mb-4 max-w-2xl rounded-xl border border-white/10 bg-[#161d2b] p-4 text-left';
-  const text = copy();
-  section.innerHTML = `
-    <h2 class="text-lg font-bold text-white">Optional practice email</h2>
-    <p class="mt-2 text-sm text-white/70">${text.note}</p>
-    <label class="mt-3 flex items-start gap-2 text-sm text-white"><input type="checkbox" id="offer-mail-welcome"> ${text.welcome}</label>
-    <label class="mt-2 flex items-start gap-2 text-sm text-white"><input type="checkbox" id="offer-mail-reminder"> ${text.reminder}</label>
-    <label class="mt-2 flex items-start gap-2 text-sm text-white"><input type="checkbox" id="offer-mail-recap"> ${text.recap}</label>
-    <div class="mt-3 flex gap-3">
-      <button type="button" id="mail-preference-offer-save" class="rounded-lg bg-primary px-3 py-2 text-sm text-white">Save choices</button>
-      <button type="button" id="mail-preference-offer-dismiss" class="text-sm text-white underline">Not now</button>
-    </div>
-  `;
-  host.prepend(section);
-  section.querySelector('#mail-preference-offer-dismiss')?.addEventListener('click', () => {
-    markOfferSeen();
-    section.remove();
-  });
-  section.querySelector('#mail-preference-offer-save')?.addEventListener('click', async () => {
-    const uid = getAuthState().user?.uid;
-    const scopes = readChecks(section, 'offer-mail');
-    markOfferSeen();
-    if (uid && (scopes.welcome || scopes.reminder || scopes.recap)) {
-      try {
-        await putMailPreferences({ ...scopes, source: 'google', time_zone: observeTimeZone().timeZone }, uid);
-      } catch {
-        // Settings can retry later.
-      }
-    }
-    section.remove();
   });
 }

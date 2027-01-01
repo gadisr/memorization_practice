@@ -5,8 +5,8 @@ const ANALYTICS_HOST = /https?:\/\/([^/]*\.)?(googletagmanager\.com|google-analy
 const SNIPPETS = [
   {
     path: '/lettering-system.html',
-    title: 'Speffz Lettering Scheme | Edge and Corner Maps',
-    description: 'Learn the Speffz lettering scheme for blindfold cubing. Use the edge and corner maps to find each sticker’s letter, identify both buffers and practice recall.'
+    title: 'Speffz Lettering Scheme | Interactive 3×3 Cube Maps',
+    description: 'Learn the Speffz lettering scheme with interactive edge and corner maps. Find each sticker from A to X, identify the buffers and try a free five-sticker quiz.'
   },
   {
     path: '/practice/speffz-trainer.html',
@@ -15,7 +15,7 @@ const SNIPPETS = [
   },
   {
     path: '/guides/speffz-notation.html',
-    title: 'Speffz Lettering Chart | Printable Reference Sheet'
+    title: 'Speffz Lettering Chart | Free Printable Cheat Sheet'
   }
 ] as const;
 
