@@ -41,6 +41,8 @@ Edit /etc/bld-staging/staging.env using the example. Use a percent-encoded passw
 
 Use a separate test Firebase project. Enable the desired providers, authorize staging.blindfoldcubing.com, and use only test accounts. Install that project's Admin service account JSON as /etc/bld-staging/firebase.json and public Firebase web config JSON as /etc/bld-staging/web.json, both mode 600. The latter needs projectId, apiKey, appId, messagingSenderId and authDomain equal to PROJECT_ID.firebaseapp.com. Never place the service account inside the build context. GA, Tally, provider mail and lead exports are disabled. Firebase's own auth email is separate. The staging build replaces production frontend defaults only inside a temporary Git archive. Production share links may still point to the public website by design. Avoid sending test shares.
 
+Set STAGE_SITE_PASSWORD in /etc/bld-staging/staging.env to a unique shared password. Staging then asks for that password on every page, asset and API route. The browser keeps an HttpOnly cookie after a correct entry. Do not use HTTP Basic Auth: the app already sends Firebase bearer tokens in Authorization. Keep the real password out of Git, shell history and chat logs. Deploy refuses CHANGE_ME or an empty value.
+
 ## 3. First deploy and future updates
 
 Create a GitHub environment named staging restricted to the develop branch. Protect develop with PR review and restrict changes to deployment files to trusted maintainers. Leave environment reviewers off for automatic deploys or enable them for a manual approval gate. Use DEPLOY_HOST, DEPLOY_USER and DEPLOY_SSH_PRIVATE_KEY for the same host and set STAGING_HOST_FINGERPRINT to its verified SHA256 SSH host key fingerprint. Prefer environment-specific credentials. Never expose application DB secrets to Actions. Complete provisioning before merging the workflow into develop. Merge the setup PR to develop to start the first automatic deployment. For manual recovery only, after the merge and with Actions idle, use the following commands.
@@ -53,11 +55,11 @@ git merge --ff-only origin/develop
 bash ops/staging/deploy.sh "$(git rev-parse origin/develop)"
 ```
 
-Pull requests targeting develop run the isolation check without staging credentials or deployment. Every push to develop, including merges, runs the disposable PostgreSQL isolation test and deploys that SHA via .github/workflows/deploy-staging.yml. Manual dispatch also requires develop and GitHub may require the workflow on the default branch for UI dispatch. main remains production. The staging deployment locks, builds both images, checks effective DB privileges, migrates, waits for both services and records the revision. Build or migration failures stop before replacing running containers. A health failure after replacement requires inspection. Use backward-compatible schema changes.
+Pull requests targeting develop run the isolation check and the staging password-gate tests without staging credentials or deployment. Every push to develop, including merges, runs those checks and deploys that SHA via .github/workflows/deploy-staging.yml. Manual dispatch also requires develop and GitHub may require the workflow on the default branch for UI dispatch. main remains production. The staging deployment locks, builds both images, checks effective DB privileges, migrates, waits for both services and records the revision. Build or migration failures stop before replacing running containers. A health failure after replacement requires inspection. Use backward-compatible schema changes.
 
 ## 4. DNS, access and HTTPS
 
-Create an A record for staging.blindfoldcubing.com pointing at the production droplet. Only add AAAA if IPv6 is configured. Use DNS-only routing for this IP-based allowlist. Confirm resolution. In the existing gadisr/edge-proxy checkout on the droplet, use one new filename, never overwrite the apex vhost. Review the paths and replace the documentation IP and email before use. Keep the IP list private. This approach leaves Authorization available for the app's Firebase bearer tokens.
+Create an A record for staging.blindfoldcubing.com pointing at the production droplet. Only add AAAA if IPv6 is configured. Use DNS-only routing if an IP allowlist is also enabled. Confirm resolution. In the existing gadisr/edge-proxy checkout on the droplet, use one new filename, never overwrite the apex vhost. Review the paths and replace the documentation IP and email before use. Keep any IP list private. An IP allowlist is optional extra cover. The password form is the access check that still leaves Authorization available for the app's Firebase bearer tokens.
 
 ```bash
 APP=/opt/bld-staging/ops/staging
@@ -76,11 +78,12 @@ Confirm the existing renewal job includes this certificate and reloads nginx. Pr
 
 ## 5. Verification and rollback
 
-From an approved address run the following. Expect successful responses with X-Environment staging and X-Robots-Tag noindex. The API health body should report healthy.
+From any address, `/` and `/drill` should return the staging password page until the cookie is set. `/health` stays open for monitoring. After a correct password, expect successful responses with X-Environment staging and X-Robots-Tag noindex. The API health body should report healthy.
 
 ```bash
+curl -sSI https://staging.blindfoldcubing.com/drill
 curl -fsSi https://staging.blindfoldcubing.com/health
-curl -fsSI https://staging.blindfoldcubing.com/drill
+# In a browser, enter STAGE_SITE_PASSWORD, then open /drill and a lesson page.
 # After the retention features merge, also test the coaching route with a test account.
 docker ps --filter label=com.docker.compose.project=bld-staging
 ```

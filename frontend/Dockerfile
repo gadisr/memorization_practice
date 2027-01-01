@@ -25,8 +25,9 @@ FROM python:3.12-slim
 # Set working directory
 WORKDIR /app
 
-# Copy the serve.py script
+# Copy the serve.py script and the optional staging password gate
 COPY serve.py ./
+COPY ops/staging/site_gate.py ./
 
 # Copy the compiled JavaScript from the builder stage
 COPY --from=builder /app/dist ./dist

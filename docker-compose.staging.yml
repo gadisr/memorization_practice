@@ -19,6 +19,7 @@ services:
       BREVO_API_KEY: ""
       LEADS_EXPORT_TOKEN: ""
       LESSON_FEEDBACK_REVIEWER_UIDS: ${STAGE_LESSON_FEEDBACK_REVIEWER_UIDS:-}
+      STAGE_SITE_PASSWORD: ${STAGE_SITE_PASSWORD:?staging site password required}
     volumes:
       - /etc/bld-staging/firebase.json:/run/secrets/firebase.json:ro
     networks: [edge, database]
@@ -37,8 +38,9 @@ services:
     environment:
       API_BASE_URL: /api/v1
       TALLY_FORM_ID: ""
+      STAGE_SITE_PASSWORD: ${STAGE_SITE_PASSWORD:?staging site password required}
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request as u; assert b'window.API_BASE_URL = \"/api/v1\"' in u.urlopen('http://127.0.0.1:3000/', timeout=3).read()"]
+      test: ["CMD", "python", "-c", "import urllib.request as u; assert b'window.API_BASE_URL = \"/api/v1\"' in u.urlopen('http://127.0.0.1:3000/__stage_health', timeout=3).read()"]
       interval: 10s
       timeout: 5s
       retries: 6

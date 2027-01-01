@@ -10,7 +10,7 @@ import os
 import re
 import socketserver
 import sys
-from urllib.parse import unquote, urljoin, urlsplit
+from urllib.parse import parse_qs, unquote, urljoin, urlsplit
 
 # Force unbuffered output for Docker logs
 sys.stdout.reconfigure(line_buffering=True)
@@ -19,6 +19,13 @@ sys.stderr.reconfigure(line_buffering=True)
 PORT = int(os.environ.get('PORT', '3000'))
 DIRECTORY = "."
 ROOT = os.path.dirname(os.path.abspath(__file__))
+_STAGING_OPS = os.path.join(ROOT, 'ops', 'staging')
+if os.path.isdir(_STAGING_OPS) and _STAGING_OPS not in sys.path:
+    sys.path.insert(0, _STAGING_OPS)
+try:
+    import site_gate
+except ImportError:
+    site_gate = None
 SPA_ROUTES = frozenset({'/', '/drill', '/stats', '/tutorials', '/playground', '/settings'})
 SPA_PAGE_META = {
     '/tutorials': {
@@ -227,6 +234,77 @@ class MyHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
         self.head_only = True
         self.do_GET()
 
+    def _gate_enabled(self):
+        return site_gate is not None and site_gate.gate_enabled()
+
+    def _gate_allows_request(self):
+        if not self._gate_enabled():
+            return True
+        return site_gate.cookie_matches(self.headers.get('Cookie'))
+
+    def _request_is_secure(self):
+        return site_gate.request_is_secure(self.headers)
+
+    def _send_gate_page(self, next_path, error='', status=401):
+        body = site_gate.gate_page(next_path, error)
+        self.send_response(status)
+        self.send_header('Content-Type', 'text/html; charset=utf-8')
+        self.send_header('Content-Length', str(len(body)))
+        self.send_header('Cache-Control', 'no-store')
+        self.send_header('X-Robots-Tag', 'noindex, nofollow, noarchive')
+        self.end_headers()
+        self._write_body(body)
+
+    def _reject_gated_asset(self):
+        body = b'Staging password required'
+        self.send_response(401)
+        self.send_header('Content-Type', 'text/plain; charset=utf-8')
+        self.send_header('Content-Length', str(len(body)))
+        self.send_header('Cache-Control', 'no-store')
+        self.end_headers()
+        self._write_body(body)
+
+    def _enforce_site_gate(self):
+        """Return True when the password page or a 401 was already sent."""
+        if self._gate_allows_request():
+            return False
+        path = self._request_path()
+        if site_gate.wants_html(self.headers.get('Accept'), path):
+            self._send_gate_page(path)
+        else:
+            self._reject_gated_asset()
+        return True
+
+    def do_POST(self):
+        if not self._gate_enabled() or self._request_path() != site_gate.FORM_PATH:
+            if self._enforce_site_gate():
+                return
+            self.send_error(501, 'Unsupported method (%r)' % self.command)
+            return
+        length = int(self.headers.get('Content-Length') or '0')
+        if length < 0 or length > 4096:
+            self._send_gate_page('/', 'Enter the staging password.', 400)
+            return
+        password, next_path = site_gate.read_form_password(self.rfile.read(length))
+        query_next = parse_qs(urlsplit(self.path).query).get('next', [''])[0]
+        if query_next:
+            next_path = site_gate.safe_next_path(query_next)
+        client = self.client_address[0]
+        if site_gate.too_many_failures(client):
+            self._send_gate_page(next_path, 'Too many attempts. Try again later.', 429)
+            return
+        if not site_gate.password_matches(password):
+            site_gate.record_failure(client)
+            self._send_gate_page(next_path, 'That password is not correct.', 401)
+            return
+        site_gate.clear_failures(client)
+        self.send_response(303)
+        self.send_header('Location', site_gate.login_redirect(next_path))
+        self.send_header('Set-Cookie', site_gate.cookie_header(self._request_is_secure()))
+        self.send_header('Cache-Control', 'no-store')
+        self.send_header('Content-Length', '0')
+        self.end_headers()
+
     def end_headers(self):
         path_lower = self._request_path().lower()
         # Local ES module loads from another origin; keep CORS on static assets only
@@ -268,6 +346,18 @@ class MyHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
         super().end_headers()
 
     def do_GET(self):
+        if self._request_path() == '/__stage_health':
+            body = b'window.API_BASE_URL = "/api/v1"'
+            self.send_response(200)
+            self.send_header('Content-Type', 'text/plain; charset=utf-8')
+            self.send_header('Content-Length', str(len(body)))
+            self.send_header('Cache-Control', 'no-store')
+            self.end_headers()
+            self._write_body(body)
+            return
+        if self._enforce_site_gate():
+            return
+
         # Handle API routes - let them through (they should be handled by backend)
         if self.path.startswith('/api/') or self.path.startswith('/health'):
             super().do_GET()
