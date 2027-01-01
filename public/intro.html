@@ -3,22 +3,22 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>How to Solve a Rubik's Cube Blindfolded for Beginners</title>
-  <meta name="description" content="See how a blindfolded solve works with illustrated examples. Follow a piece, trace its path and learn what to memorize in the first of 10 free lessons.">
+  <title>Solving the Cube Piece by Piece | Blindfold Cubing Lesson 1</title>
+  <meta name="description" content="Use the center colors to find each piece’s home. Try two scrambles, then see how a list of swaps lets you solve a Rubik’s Cube blindfolded.">
   <meta name="robots" content="index, follow">
   <link rel="canonical" href="https://blindfoldcubing.com/intro.html">
   <meta property="og:type" content="article">
   <meta property="og:url" content="https://blindfoldcubing.com/intro.html">
-  <meta property="og:title" content="How to Solve a Rubik's Cube Blindfolded for Beginners">
-  <meta property="og:description" content="See how a blindfolded solve works with illustrated examples. Follow a piece, trace its path and learn what to memorize in the first of 10 free lessons.">
+  <meta property="og:title" content="Solving the Cube Piece by Piece | Blindfold Cubing Lesson 1">
+  <meta property="og:description" content="Use the center colors to find each piece’s home. Try two scrambles, then see how a list of swaps lets you solve a Rubik’s Cube blindfolded.">
   <meta property="og:image" content="https://blindfoldcubing.com/media/share/intro.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="How a blind solve works with an unfolded 3×3 cube">
   <meta name="twitter:image:alt" content="How a blind solve works with an unfolded 3×3 cube">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="How to Solve a Rubik's Cube Blindfolded for Beginners">
-  <meta name="twitter:description" content="See how a blindfolded solve works with illustrated examples. Follow a piece, trace its path and learn what to memorize in the first of 10 free lessons.">
+  <meta name="twitter:title" content="Solving the Cube Piece by Piece | Blindfold Cubing Lesson 1">
+  <meta name="twitter:description" content="Use the center colors to find each piece’s home. Try two scrambles, then see how a list of swaps lets you solve a Rubik’s Cube blindfolded.">
   <meta name="twitter:image" content="https://blindfoldcubing.com/media/share/intro.png">
 
   <link rel="icon" href="/favicon.ico" sizes="any">
@@ -30,12 +30,12 @@
   {
     "@context": "https://schema.org",
     "@type": "HowTo",
-    "name": "How a blind solve works",
-    "description": "See how a blindfolded solve works with illustrated examples. Follow a piece, trace its path and learn what to memorize in the first of 10 free lessons.",
+    "name": "Solving the cube piece by piece",
+    "description": "Use the center colors to find each piece’s home. Try two scrambles, then see how a list of swaps lets you solve a Rubik’s Cube blindfolded.",
     "step": [
       { "@type": "HowToStep", "name": "See where pieces belong", "text": "Each piece has one home, set by the centers.", "position": 1 },
       { "@type": "HowToStep", "name": "Follow the chain", "text": "Swap the piece in one fixed spot with the spot where it belongs, then do the same for the piece that arrives.", "position": 2 },
-      { "@type": "HowToStep", "name": "Write the list", "text": "The stops of the chain, in order, are the whole solution.", "position": 3 }
+      { "@type": "HowToStep", "name": "Write the list", "text": "List the edge destinations in order, then make a separate list for the corners.", "position": 3 }
     ]
   }
   </script>
@@ -58,7 +58,7 @@
     "itemListElement": [
       { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://blindfoldcubing.com/" },
       { "@type": "ListItem", "position": 2, "name": "Tutorials", "item": "https://blindfoldcubing.com/tutorials" },
-      { "@type": "ListItem", "position": 3, "name": "How a blind solve works", "item": "https://blindfoldcubing.com/intro.html" }
+      { "@type": "ListItem", "position": 3, "name": "Solving the cube piece by piece", "item": "https://blindfoldcubing.com/intro.html" }
     ]
   }
   </script>
@@ -67,15 +67,16 @@
 <main class="lesson">
 <nav class="lesson-top"><a href="/tutorials">← All lessons</a><span>How it works: Lesson 1 of 10</span></nav>
 <header>
-  <h1>How a blind solve works</h1>
-  <p class="goal">With your eyes open, trace where each piece belongs and memorize the path. With your eyes closed, follow that path to solve the cube.</p>
-  <p>You should already solve the cube with your eyes open, using any method. Speed does not matter.</p>
+  <h1>Solving the cube piece by piece</h1>
+  <p class="goal">Pick a piece. Where does it belong on a solved cube? That spot is its <strong>home</strong>.</p>
+  <p>In CFOP, you build a cross, solve the first two layers, then finish the last layer. In this method, you can go straight from a piece on top to one on the bottom. You send pieces home one by one, solving the <strong>edges first</strong> and then the <strong>corners</strong>.</p>
+  <p>The centers tell you where each piece belongs. An edge has two colors, so its home is between the two matching centers. A corner has three colors, so its home is where those three faces meet.</p>
 </header>
 <section>
   <div class="intro-scramble">
     <div>
       <h2>Try this scramble</h2>
-      <p>Only three edges will be out of place. Can you find them?</p>
+      <p>Only three edges are out of place. Can you find them?</p>
       <p>Start with a solved cube. Keep <strong>white on top</strong> and <strong>green in front</strong> as you make these turns.</p>
       <p><code>F D B U R U' B' D' F' R'</code></p>
       <p>New to <a href="/guides/solving-edges.html#move-notation">move notation</a>? Use the displayed position. Drag the cube to look around.</p>
@@ -83,7 +84,8 @@
     <div class="cube-3d" data-cube3d data-cube="F D B U R U' B' D' F' R'" data-letters="off" role="img" aria-label="Scrambled cube with three misplaced edges at top-right, top-front and front-right"></div>
   </div>
   <h2>Follow the three edges</h2>
-  <p>Start at the <strong>top-right</strong> edge. You see white and green. Where do those two colors belong? Find the white and green centers and look at the edge between them. That's the next piece to follow.</p>
+  <p>Look at the <strong>top-right</strong> edge. It’s white and green. The white center is on top and the green center is in front, so this edge’s home is <strong>top-front</strong>, with white facing up and green facing forward.</p>
+  <p>Which edge is sitting there now? Find its home, then follow the next edge the same way.</p>
   <div class="edge-path">
     <figure>
       <div class="color-squares-edge" aria-hidden="true">
@@ -120,11 +122,6 @@
     <li><strong>Swap top-right with front-right.</strong> The green and red edge goes home. The white and red edge lands at top-right, exactly where it belongs.</li>
   </ol>
   <p>All three edges are solved. <a href="/guides/solving-edges.html">Lesson 6</a> teaches the turns for each swap.</p>
-  <details>
-    <summary>Try it with your eyes closed</summary>
-    <p>Look at the pictures again, then close your eyes and name the two targets in order. Which piece comes back last?</p>
-    <details><summary>Check your answer</summary><p>Top-front, then front-right. White and red comes back last.</p></details>
-  </details>
 </section>
 <section>
   <div class="intro-scramble">
@@ -132,7 +129,7 @@
       <h2>Try five edges</h2>
       <p>Start again with a solved cube, white on top and green in front. Apply this new scramble.</p>
       <p><code>R F D R D' U F' U' F' R'</code></p>
-      <p>The top-right buffer now holds green and red. Where does that edge belong? Follow the colors until you get back to the buffer. Drag the cube to check the bottom stickers.</p>
+      <p>The edge in the top-right buffer is green and red. Which two centers mark its home? Follow the colors until you get back to the buffer. Drag the cube to check the bottom stickers.</p>
     </div>
     <div class="cube-3d" data-cube3d data-cube="R F D R D' U F' U' F' R'" data-letters="off" role="img" aria-label="Five misplaced edges. Starting at top-right, the pieces at top-right, front-right, bottom-right, bottom-front and top-front are green and red, yellow and red, green and yellow, white and green, and white and red."></div>
   </div>
@@ -193,15 +190,21 @@
 </section>
 <section>
   <h2>How to solve without looking</h2>
+  <p>You can plan every swap before you turn the cube. That’s what makes a blind solve possible. Once you’ve memorized the two lists, you can follow them with your eyes closed.</p>
   <ol>
     <li><strong>Trace.</strong> With your eyes open, follow the pieces and build your edge and corner lists.</li>
     <li><strong>Memorize.</strong> Rehearse the targets in order. In the next lesson, each sticker gets a letter so you can remember the spot and which way the piece should face.</li>
     <li><strong>Execute.</strong> Put on the blindfold and run through your lists, one swap at a time. Later lessons cover how to handle an odd number of swaps.</li>
   </ol>
-  <p>You've already traced your first path. Can you still name the two targets from the first example without scrolling back?</p>
+  <details>
+    <summary>Try it with your eyes closed</summary>
+    <p>Look back at the three-edge example, then close your eyes and name the two destinations in order. Which piece comes back last?</p>
+    <details><summary>Check your answer</summary><p>Top-front, then front-right. White and red comes back last.</p></details>
+  </details>
 </section>
 <section>
   <h2>Before you start</h2>
+  <p>You should already be able to solve the cube with your eyes open, using any method. Speed does not matter.</p>
 
   <details class="start-links">
     <summary>Already know some of this?</summary>

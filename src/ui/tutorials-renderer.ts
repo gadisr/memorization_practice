@@ -20,8 +20,8 @@ interface TutorialGuide {
 // The ten course lessons in order, then the reference pages
 export const TUTORIAL_GUIDES: TutorialGuide[] = [
   {
-    title: '1. How a blind solve works',
-    description: 'A chain of swaps through one fixed spot, written down before you start.',
+    title: '1. Solving the cube piece by piece',
+    description: 'Use the centers to find each piece’s home and plan your swaps.',
     href: '/intro.html',
     categories: ['beginner'],
     icon: 'school',

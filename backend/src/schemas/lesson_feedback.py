@@ -3,7 +3,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 LESSONS = {
-    "how-it-works": ("How a blind solve works", 2),
+    "how-it-works": ("Solving the cube piece by piece", 2),
     "letters": ("Letters", 2),
     "tracing-edges": ("Tracing edges", 2),
     "tracing-corners": ("Tracing corners", 2),

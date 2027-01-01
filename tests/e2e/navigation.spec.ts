@@ -90,7 +90,7 @@ test.describe('Navigation and Link Tests', () => {
       await page.waitForLoadState('networkidle');
 
       await expect(page).toHaveURL(/intro\.html/);
-      await expect(page.locator('h1')).toHaveText('How a blind solve works');
+      await expect(page.locator('h1')).toHaveText('Solving the cube piece by piece');
     });
 
     test('should load features.html', async ({ page }) => {
