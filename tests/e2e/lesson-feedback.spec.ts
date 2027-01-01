@@ -15,10 +15,13 @@ async function mockFeedback(page: Page) {
   });
   return writes;
 }
+async function openLesson(page: Page, href: string) {
+  await page.goto(href === '/intro.html' ? '/intro.html#solve' : href);
+}
 test('all lessons have one private feedback prompt and exclude reference pages', async({page})=>{
   await mockFeedback(page);
   for(const lesson of COURSE_LESSONS){
-    await page.goto(lesson.href);
+    await openLesson(page, lesson.href);
     await expect(page.locator('#lesson-feedback')).toHaveCount(1);
     await expect(page.getByRole('radio',{name:/3 stars/})).toBeEnabled();
     await expect(page.locator('#lesson-confusing,#lesson-helpful')).toHaveCount(0);
@@ -29,7 +32,7 @@ test('all lessons have one private feedback prompt and exclude reference pages',
 });
 test('rating immediately saves, typed draft requires Send, edit persists',async({page})=>{
   const writes=await mockFeedback(page);
-  await page.goto('/intro.html');
+  await openLesson(page, '/intro.html');
   const widget=page.locator('#lesson-feedback');
   await widget.getByRole('radio',{name:/2 stars/}).check();
   await expect(widget.getByText('Rating saved.',{exact:true})).toBeVisible();
@@ -49,7 +52,7 @@ test('rating immediately saves, typed draft requires Send, edit persists',async(
 test('comment-only, length validation, and mobile layout', async({page})=>{
   const writes=await mockFeedback(page);
   await page.setViewportSize({width:320,height:850});
-  await page.goto('/intro.html');
+  await openLesson(page, '/intro.html');
   const widget=page.locator('#lesson-feedback');
   await widget.getByRole('button',{name:'Leave a comment'}).click();
   await widget.locator('textarea').fill('🙂'.repeat(301));
@@ -65,7 +68,8 @@ test('all lessons share compact feedback controls on desktop and mobile', async(
     await page.unrouteAll({behavior:'wait'});
     await mockFeedback(page);
     await page.setViewportSize({width,height:850});
-    await page.goto('/intro.html');
+    await openLesson(page, '/intro.html');
+    await page.reload();
     const widget=page.locator('#lesson-feedback');
     const rating=widget.getByRole('radio',{name:/2 stars/});
     await expect(rating).toBeEnabled();
@@ -101,7 +105,7 @@ test('a failed comment keeps its draft and retry checks the saved row', async({p
     saved={version:body.version,revision:1,rating:body.rating,comment:body.comment,reasons:body.reasons};
     return route.fulfill({json:{response:saved,changed:true}});
   });
-  await page.goto('/intro.html');
+  await openLesson(page, '/intro.html');
   const widget=page.locator('#lesson-feedback');
   await widget.getByRole('button',{name:'Leave a comment'}).click();
   await widget.locator('textarea').fill('Please add diagrams.');
