@@ -179,19 +179,12 @@ function firstSolve(host:HTMLElement,sync:()=>Promise<boolean>) {
   host.addEventListener('guided-reset',()=>{if(blind)showPage();begin(true);});
   begin();
 }
-function introSwaps(host:HTMLElement){
-  const e=EXAMPLES['edge-3'];let step=0;const states=[startState(e),applyLetter(startState(e),'c'),solvePlan(startState(e),'cj','',false)];
-  const captions=['Three edges out of place.','White-green is home; green-red is in the holding spot. The real swap also exchanges two corners temporarily.','All three edges and the temporary corner swap are restored.'];
-  host.innerHTML='<div data-diagram></div><p role="status"></p><div class="guided-actions"><button data-prev>Previous</button><button data-next>Next swap</button></div>';
-  function draw(){diagram(host,states[step],step===0?['b','c','j']:step===1?['b','j']:[],'off');status(host,captions[step]);by<HTMLButtonElement>(host,'[data-prev]').disabled=step===0;by<HTMLButtonElement>(host,'[data-next]').disabled=step===2;}
-  by(host,'[data-prev]').onclick=()=>{step--;draw();};by(host,'[data-next]').onclick=()=>{step++;draw();};draw();
-}
 function diagnostic(host:HTMLElement){
   const options=[['Sticker letters','/lettering-system.html'],['Cycle or orientation','/guides/tracing-edges.html'],['Corner tracing','/guides/tracing-corners.html'],['Missing images or recall order','/guides/improve-visualization-memory.html'],['Setup or undo','/guides/solving-edges.html'],['Parity decision','/guides/parity.html#parity-decision'],['Cube orientation','/guides/solving-corners.html']];
   host.innerHTML='<label>What needs practice? <select>'+options.map(([l],i)=>'<option value="'+i+'">'+l+'</option>').join('')+'</select></label><p><a data-recommendation>Review this skill</a></p>';const draw=()=>{const [label,href]=options[Number(choose(host).value)];const a=by<HTMLAnchorElement>(host,'[data-recommendation]');a.href=href;a.textContent='Practice: '+label;};choose(host).onchange=draw;draw();
 }
 export function mountGuidedLessons(sync:()=>Promise<boolean>) {
-  const widgets:[string,(h:HTMLElement)=>void][]=[['[data-guided-trace]',traceWidget],['[data-independent-trace]',independent],['[data-letter-reveal]',letterReveal],['[data-execution]',viewer],['[data-parity-quiz]',parityWidget],['[data-recall]',recallWidget],['[data-guided-solve]',h=>firstSolve(h,sync)],['[data-intro-swaps]',introSwaps],['[data-diagnostic]',diagnostic]];
+  const widgets:[string,(h:HTMLElement)=>void][]=[['[data-guided-trace]',traceWidget],['[data-independent-trace]',independent],['[data-letter-reveal]',letterReveal],['[data-execution]',viewer],['[data-parity-quiz]',parityWidget],['[data-recall]',recallWidget],['[data-guided-solve]',h=>firstSolve(h,sync)],['[data-diagnostic]',diagnostic]];
   const mount=(host:HTMLElement,fn:(h:HTMLElement)=>void)=>{host.dataset.guidedMounted='1';fn(host);};
   for(const [selector,fn] of widgets)document.querySelectorAll<HTMLElement>(selector).forEach(host=>{if(!host.dataset.guidedMounted)mount(host,fn);});
   let identity=readActiveAccountId();

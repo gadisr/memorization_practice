@@ -4,14 +4,22 @@ import { EXAMPLES } from '../../src/services/course-examples.js';
 test.beforeEach(async({page})=>{
   await page.route('**/api/v1/**',route=>route.fulfill({json:{response:null}}));
 });
-test('all lessons render guided teaching and compact feedback on mobile',async({page})=>{
+test('all lessons render teaching and compact feedback on mobile',async({page})=>{
   test.setTimeout(180000);
   for(const width of [320,390,768,1280]){
     await page.setViewportSize({width,height:850});
     for(const lesson of COURSE_LESSONS){
       await page.goto(lesson.href);
       const widgets=page.locator('.guided-widget');
-      await expect(widgets.first()).toHaveAttribute('data-guided-mounted','1');
+      if(lesson.number===1){
+        await expect(page.locator('[data-cube3d]')).toHaveCount(2);
+        await expect(page.locator('[data-cube3d] canvas')).toHaveCount(2);
+        await expect(page.getByRole('heading',{name:'See the swaps happen'})).toHaveCount(0);
+        await expect(page.getByRole('heading',{name:'From a path to a list of swaps'})).toBeVisible();
+        await expect(widgets).toHaveCount(0);
+      }else{
+        await expect(widgets.first()).toHaveAttribute('data-guided-mounted','1');
+      }
       await expect(page.locator('#lesson-feedback')).toHaveCount(1);
       expect(await widgets.evaluateAll(els=>els.every(el=>el.scrollWidth<=el.clientWidth+2))).toBeTruthy();
     }

@@ -79,6 +79,8 @@ function checkLink(from: string, link: string): void {
 
 // Both intro paths use the same scramble for the printed moves, cube and sticker pairs.
 const intro = readFileSync('public/intro.html', 'utf8');
+assert(!intro.includes('See the swaps happen') && !intro.includes('data-intro-swaps') && !intro.includes('Play either scramble'),
+  'Lesson 1 must omit the redundant swap viewer');
 const paths = intro.split('<section>').filter(section => section.includes('data-cube3d'));
 assert(paths.length === 2, 'Lesson 1 needs both edge examples');
 const palette: Record<string, string> = { U: '#FFFFFF', F: '#43A047', R: '#E53935', D: '#FFD700' };
