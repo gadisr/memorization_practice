@@ -1,5 +1,6 @@
 // Fills the lesson pages: <figure data-cube> becomes a diagram, <div data-moves> becomes an animated cube
 
+import { drawEdgeWalk } from './edge-walk.js';
 import { applyMovesToFacelets, SOLVED_FACELETS } from '../services/cube-facelets.js';
 import { applyLetter } from '../services/execution-tracker.js';
 import { PARITY_ALGORITHM } from '../services/move-applier.js';
@@ -251,12 +252,21 @@ function trackLessonPage(): void {
   });
 }
 
+function keepLessonTitleInView(): void {
+  if (!document.getElementById('solve')) return;
+  const hash = location.hash;
+  if (hash === '#solve' || hash === '#trace' || hash === '') window.scrollTo(0, 0);
+}
+
 showLessonPlace();
 drawDiagrams();
+drawEdgeWalk();
 trackLessonPage();
 mountGuidedLessons(syncLessonAccount);
+keepLessonTitleInView();
+window.addEventListener('hashchange', keepLessonTitleInView);
 
-if (document.querySelector('.cube-anim, [data-cube3d]')) {
+function loadAnimCubes(): void {
   prepareAnimCubeHooks();
   const script = document.createElement('script');
   script.src = '/AnimCube3.js';
@@ -265,4 +275,24 @@ if (document.querySelector('.cube-anim, [data-cube3d]')) {
     drawCube3d();
   };
   document.head.appendChild(script);
+}
+
+// AnimCube3 sizes each canvas from its container. Chrome applies #solve:target only at
+// window load, so wait until then and, if Part 1 is still hidden, until it is shown.
+if (document.querySelector('.cube-anim, [data-cube3d]')) {
+  const hiddenCube = () => Array.from(document.querySelectorAll<HTMLElement>('[data-cube3d]'))
+    .find(el => el.offsetParent === null || el.clientWidth === 0);
+  let loaded = false;
+  const showWhenVisible = () => {
+    if (loaded || hiddenCube()) return;
+    loaded = true;
+    window.removeEventListener('hashchange', showWhenVisible);
+    loadAnimCubes();
+  };
+  const startWhenReady = () => {
+    if (hiddenCube()) window.addEventListener('hashchange', showWhenVisible);
+    else showWhenVisible();
+  };
+  if (document.readyState === 'complete') startWhenReady();
+  else window.addEventListener('load', startWhenReady, { once: true });
 }

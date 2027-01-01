@@ -68,139 +68,119 @@
 <nav class="lesson-top"><a href="/tutorials">← All lessons</a><span>How it works: Lesson 1 of 10</span></nav>
 <header>
   <h1>Solving the cube piece by piece</h1>
-  <p class="goal">Pick a piece. Where does it belong on a solved cube? That spot is its <strong>home</strong>.</p>
-  <p>In CFOP, you build a cross, solve the first two layers, then finish the last layer. In this method, you can go straight from a piece on top to one on the bottom. You send pieces home one by one, solving the <strong>edges first</strong> and then the <strong>corners</strong>.</p>
-  <p>The centers tell you where each piece belongs. An edge has two colors, so its home is between the two matching centers. A corner has three colors, so its home is where those three faces meet.</p>
 </header>
+<div id="trace" class="lesson-step">
+<p class="lesson-step-label"><span>Part 1 of 2</span> Trace the path</p>
+<p class="goal">Pick a piece. Where does it belong on a solved cube? That spot is its <strong>home</strong>.</p>
+<p>In CFOP, you build a cross, solve the first two layers, then finish the last layer. In this method, you send pieces home one by one until every piece is back where it belongs.</p>
+<p>The centers tell you where each piece belongs. An edge has two colors, so its home is between the two matching centers. A corner has three colors, so its home is where those three faces meet.</p>
 <section>
   <div class="intro-scramble">
     <div>
       <h2>Try this scramble</h2>
       <p>Only three edges are out of place. Can you find them?</p>
-      <p>Start with a solved cube. Keep <strong>white on top</strong> and <strong>green in front</strong> as you make these turns.</p>
+      <p>Start with a solved cube. Keep <strong>white on top</strong> and <strong>green in front</strong> as you make these turns. <small class="lesson-ref">(more in <a href="/lettering-system.html#orientation" title="More on holding the cube in Lesson 2" aria-label="Lesson 2 — More on holding the cube">Lesson 2</a>)</small></p>
       <p><code>F D B U R U' B' D' F' R'</code></p>
-      <p>New to <a href="/guides/solving-edges.html#move-notation">move notation</a>? Use the displayed position. Drag the cube to look around.</p>
+      <p>New to move notation? You can use the picture and drag the cube to look around. <small class="lesson-ref">(more in <a href="/guides/solving-edges.html#move-notation" title="More on reading turns in Lesson 6" aria-label="Lesson 6 — More on reading turns">Lesson 6</a>)</small></p>
     </div>
     <div class="cube-3d" data-cube3d data-cube="F D B U R U' B' D' F' R'" data-letters="off" role="img" aria-label="Scrambled cube with three misplaced edges at top-right, top-front and front-right"></div>
   </div>
   <h2>Follow the three edges</h2>
-  <p>Look at the <strong>top-right</strong> edge. It’s white and green. The white center is on top and the green center is in front, so this edge’s home is <strong>top-front</strong>, with white facing up and green facing forward.</p>
-  <p>Which edge is sitting there now? Find its home, then follow the next edge the same way.</p>
-  <div class="edge-path">
+  <p>Start at <strong>top-right</strong>. Which edge is there?</p>
+  <div class="edge-path edge-walk">
     <figure>
       <div class="color-squares-edge" aria-hidden="true">
         <span class="color-square color-main" style="background-color: #FFFFFF"></span>
         <span class="color-square color-additional" style="background-color: #43A047"></span>
       </div>
-      <figcaption>White and green edge<br>belongs at <strong>top-front</strong></figcaption>
+      <figcaption><strong>White and green.</strong> The white center is on top and the green center is in front. This edge belongs at <strong>top-front</strong>.</figcaption>
     </figure>
-    <span aria-hidden="true">→</span>
+    <p><span aria-hidden="true">↓</span>Which edge is at <strong>top-front</strong> right now?</p>
     <figure>
       <div class="color-squares-edge" aria-hidden="true">
         <span class="color-square color-main" style="background-color: #43A047"></span>
         <span class="color-square color-additional" style="background-color: #E53935"></span>
       </div>
-      <figcaption>Green and red edge<br>belongs at <strong>front-right</strong></figcaption>
+      <figcaption><strong>Green and red.</strong> The green center is in front and the red center is on the right. This edge belongs at <strong>front-right</strong>.</figcaption>
     </figure>
-    <span aria-hidden="true">→</span>
+    <p><span aria-hidden="true">↓</span>Which edge is at <strong>front-right</strong> right now?</p>
     <figure>
       <div class="color-squares-edge" aria-hidden="true">
         <span class="color-square color-main" style="background-color: #FFFFFF"></span>
         <span class="color-square color-additional" style="background-color: #E53935"></span>
       </div>
-      <figcaption>White and red edge<br>belongs at <strong>top-right</strong></figcaption>
+      <figcaption><strong>White and red.</strong> The white center is on top and the red center is on the right. This edge belongs at <strong>top-right</strong>.</figcaption>
     </figure>
   </div>
-  <p>The white and red edge takes you back to your starting spot. You just followed a complete path without turning the cube. That's called <strong>tracing</strong>.</p>
-</section>
-<section>
-  <h2>Three edges, two swaps</h2>
-  <p>Think of top-right as a holding spot (also known as the <strong>buffer</strong>) for the edge you're about to swap. Each swap sends that edge home and brings the next one to top-right. The last edge belongs at top-right, so the second swap brings it home too.</p>
-  <p class="goal"><strong>Top-front → Front-right</strong></p>
-  <ol>
-    <li><strong>Swap top-right with top-front.</strong> The white and green edge goes home. The green and red edge is now in the buffer, ready for the next swap.</li>
-    <li><strong>Swap top-right with front-right.</strong> The green and red edge goes home. The white and red edge lands at top-right, exactly where it belongs.</li>
-  </ol>
-  <p>All three edges are solved. <a href="/guides/solving-edges.html">Lesson 6</a> teaches the turns for each swap.</p>
+  <p>That’s where you started! You’ve followed a complete path through all three edges.</p>
+  <h3>What just happened?</h3>
+  <p>You found each edge’s home, then looked at the edge sitting there to find out where to go next. You followed the whole path without turning the cube. That’s called <strong>tracing</strong>. <small class="lesson-ref">(more in <a href="/guides/tracing-edges.html" title="More on tracing edges in Lesson 3" aria-label="Lesson 3 — More on tracing edges">Lesson 3</a> and <a href="/guides/tracing-corners.html" title="tracing corners in Lesson 4" aria-label="Lesson 4 — tracing corners">Lesson 4</a>)</small></p>
 </section>
 <section>
   <div class="intro-scramble">
     <div>
       <h2>Try five edges</h2>
       <p>Start again with a solved cube, white on top and green in front. Apply this new scramble.</p>
-      <p><code>R F D R D' U F' U' F' R'</code></p>
-      <p>The edge in the top-right buffer is green and red. Which two centers mark its home? Follow the colors until you get back to the buffer. Drag the cube to check the bottom stickers.</p>
+      <p><code>U' R F D R D' U F' U' F' R' U</code></p>
+      <p>Look at <strong>top-right</strong> again. White faces up and red faces right. This edge is already home! Can you find an edge that isn’t?</p>
+      <p>Drag the cube to see the bottom and left faces.</p>
     </div>
-    <div class="cube-3d" data-cube3d data-cube="R F D R D' U F' U' F' R'" data-letters="off" role="img" aria-label="Five misplaced edges. Starting at top-right, the pieces at top-right, front-right, bottom-right, bottom-front and top-front are green and red, yellow and red, green and yellow, white and green, and white and red."></div>
+    <div class="cube-3d" data-cube3d data-cube="U' R F D R D' U F' U' F' R' U" data-letters="off" role="img" aria-label="White and red are home at top-right. The five misplaced edges are at top-front, front-right, bottom-right, bottom-front and top-left."></div>
   </div>
-  <details>
-    <summary>Check your five-edge path</summary>
-    <div class="edge-path edge-path-five">
+  <h2>Follow the five edges</h2>
+  <p>Let’s start at <strong>top-front</strong>. Which edge is there?</p>
+  <div class="edge-path edge-walk">
     <figure>
       <div class="color-squares-edge" aria-hidden="true">
         <span class="color-square color-main" style="background-color: #43A047"></span>
         <span class="color-square color-additional" style="background-color: #E53935"></span>
       </div>
-      <figcaption>Green and red edge<br>belongs at <strong>front-right</strong></figcaption>
+      <figcaption><strong>Green and red.</strong> The green center is in front and the red center is on the right. This edge belongs at <strong>front-right</strong>.</figcaption>
     </figure>
-    <span aria-hidden="true">→</span>
+    <p><span aria-hidden="true">↓</span>Which edge is at <strong>front-right</strong> right now?</p>
     <figure>
       <div class="color-squares-edge" aria-hidden="true">
         <span class="color-square color-main" style="background-color: #FFD700"></span>
         <span class="color-square color-additional" style="background-color: #E53935"></span>
       </div>
-      <figcaption>Yellow and red edge<br>belongs at <strong>bottom-right</strong></figcaption>
+      <figcaption><strong>Yellow and red.</strong> The yellow center is on the bottom and the red center is on the right. This edge belongs at <strong>bottom-right</strong>.</figcaption>
     </figure>
-    <span aria-hidden="true">→</span>
+    <p><span aria-hidden="true">↓</span>Which edge is at <strong>bottom-right</strong> right now?</p>
     <figure>
       <div class="color-squares-edge" aria-hidden="true">
         <span class="color-square color-main" style="background-color: #43A047"></span>
         <span class="color-square color-additional" style="background-color: #FFD700"></span>
       </div>
-      <figcaption>Green and yellow edge<br>belongs at <strong>bottom-front</strong></figcaption>
+      <figcaption><strong>Green and yellow.</strong> The green center is in front and the yellow center is on the bottom. This edge belongs at <strong>bottom-front</strong>.</figcaption>
     </figure>
-    <span aria-hidden="true">→</span>
+    <p><span aria-hidden="true">↓</span>Which edge is at <strong>bottom-front</strong> right now?</p>
+    <figure>
+      <div class="color-squares-edge" aria-hidden="true">
+        <span class="color-square color-main" style="background-color: #FFFFFF"></span>
+        <span class="color-square color-additional" style="background-color: #FF6F00"></span>
+      </div>
+      <figcaption><strong>White and orange.</strong> The white center is on top and the orange center is on the left. This edge belongs at <strong>top-left</strong>.</figcaption>
+    </figure>
+    <p><span aria-hidden="true">↓</span>Which edge is at <strong>top-left</strong> right now?</p>
     <figure>
       <div class="color-squares-edge" aria-hidden="true">
         <span class="color-square color-main" style="background-color: #FFFFFF"></span>
         <span class="color-square color-additional" style="background-color: #43A047"></span>
       </div>
-      <figcaption>White and green edge<br>belongs at <strong>top-front</strong></figcaption>
+      <figcaption><strong>White and green.</strong> The white center is on top and the green center is in front. This edge belongs at <strong>top-front</strong>.</figcaption>
     </figure>
-    <span aria-hidden="true">→</span>
-    <figure>
-      <div class="color-squares-edge" aria-hidden="true">
-        <span class="color-square color-main" style="background-color: #FFFFFF"></span>
-        <span class="color-square color-additional" style="background-color: #E53935"></span>
-      </div>
-      <figcaption>White and red edge<br>belongs at <strong>top-right</strong></figcaption>
-    </figure>
-    </div>
-    <h3>Five edges, four swaps</h3>
-    <p>Swap from the top-right buffer to each of these spots in order.</p>
-    <p class="goal"><strong>Front-right → Bottom-right → Bottom-front → Top-front</strong></p>
-    <p>On the fourth swap, white and green goes home to top-front. White and red comes back to top-right, solving the last edge at the same time.</p>
-  </details>
+  </div>
+  <p>We’re back at <strong>top-front</strong>, where we started. We’ve traced all five edges.</p>
+  <h3>What just happened?</h3>
+  <p>Top-right was already home, so we chose a different starting spot. The rule stayed the same. Find the edge’s home, then follow the edge sitting there until you get back to where you started. <small class="lesson-ref">(more in <a href="/guides/tracing-edges.html#new-cycle" title="More on choosing a new starting spot in Lesson 3" aria-label="Lesson 3 — More on choosing a new starting spot">Lesson 3</a>)</small></p>
 </section>
 <section>
-  <h2>From a path to a list of swaps</h2>
-  <p>Each time you find a new destination, add it to your list. When the path leads back to the buffer, that path is complete. If other edges still need to move, <a href="/guides/tracing-edges.html">Lesson 3</a> shows how to start another path.</p>
-  <h3>Corners work the same way</h3>
-  <p>Start a separate list from the top back-left corner. Follow all three colors to the matching centers. For example, the white, green and red corner belongs at top-front-right.</p>
+  <h2>Summary</h2>
+  <p class="goal">In both examples, we built a path without turning the cube. Each piece’s home told us where to look next. When we use that path to make the swaps in order, every piece on the path ends up back home. <small class="lesson-ref">(more in <a href="/lettering-system.html#first-path" title="See the first path written with letters in Lesson 2" aria-label="Lesson 2 — See the first path written with letters">Lesson 2</a>)</small></p>
 </section>
-<section>
-  <h2>How to solve without looking</h2>
-  <p>You can plan every swap before you turn the cube. That’s what makes a blind solve possible. Once you’ve memorized the two lists, you can follow them with your eyes closed.</p>
-  <ol>
-    <li><strong>Trace.</strong> With your eyes open, follow the pieces and build your edge and corner lists.</li>
-    <li><strong>Memorize.</strong> Rehearse the targets in order. In the next lesson, each sticker gets a letter so you can remember the spot and which way the piece should face.</li>
-    <li><strong>Execute.</strong> Put on the blindfold and run through your lists, one swap at a time. Later lessons cover how to handle an odd number of swaps.</li>
-  </ol>
-  <details>
-    <summary>Try it with your eyes closed</summary>
-    <p>Look back at the three-edge example, then close your eyes and name the two destinations in order. Which piece comes back last?</p>
-    <details><summary>Check your answer</summary><p>Top-front, then front-right. White and red comes back last.</p></details>
-  </details>
+<section class="lesson-step-next">
+  <p>You found the path. Now let’s use it to solve the cube.</p>
+  <a class="button" href="#solve">Next: Solve the cube →</a>
 </section>
 <section>
   <h2>Before you start</h2>
@@ -222,18 +202,103 @@
     <li><a href="https://jperm.net/3x3" target="_blank" rel="noopener">J Perm beginner tutorial</a></li>
   </ul>
 </section>
+</div>
+<div id="solve" class="lesson-step">
+<p class="lesson-step-label"><span>Part 2 of 2</span> Solve the cube</p>
+<p class="lesson-step-back"><a href="#trace">← Back to Part 1</a></p>
 <section>
-  <h2>Check yourself</h2>
-  <details><summary>How can you tell where a piece belongs?</summary><p>Match its colors to the centers. An edge belongs between two matching centers. A corner belongs where three matching faces meet.</p></details>
-  <details><summary>What stays the same after each swap, and what changes?</summary><p>The buffer stays in the same spot. The piece in it goes home, and the piece from that destination takes its place.</p></details>
-  <details><summary>How can you find the next piece without turning the cube?</summary><p>Look at the spot where the current piece belongs. The piece sitting there is the one that will come to the buffer when you make the swap.</p></details>
-  <details><summary>If your path leads back to the buffer, is the whole cube solved?</summary><p>You’ve finished tracing one path. Other pieces may still need to move. Check for another path and remember to trace corners separately.</p></details>
-  <details><summary>How does tracing help you solve with your eyes closed?</summary><p>Each destination tells you where to swap next. Once you know the swaps and remember the destinations in order, you can follow the path without looking.</p></details>
-  <details><summary>If another edge is misplaced after a path closes, are you finished?</summary><p>No. Trace another path, and trace corners separately.</p></details>
-  <p class="goal"><strong>Ready to continue:</strong> You can follow a path and explain why its last piece comes home.</p>
+  <h2>How do we use this path to solve the cube?</h2>
+  <p>Let’s solve the first example together with your eyes open. Follow the turns below. You don’t need to memorize them yet.</p>
+  <h3>Scramble your cube</h3>
+  <p>After each sequence, compare your cube with the picture. The dots mark the edges to check.</p>
+  <p>Start with a solved cube, white on top and green in front. Keep the cube facing the same way throughout, even when the centers move.</p>
+  <details>
+    <summary>How to read the turns</summary>
+    <p>R means right, L left, U top, D bottom, F front and B back. Imagine looking straight at the named face. Turn it a quarter turn clockwise. A mark like <code>R'</code> means counterclockwise. A 2 means a half turn.</p>
+  </details>
+  <div class="walk-step">
+    <div>
+  <p><code data-walk-moves>F D B U R U' B' D' F' R'</code></p>
+  <h3>Find the two spots we’ll use</h3>
+  <ul>
+    <li><strong>Top-right is the buffer.</strong> This holding spot contains the edge we’re about to send home. You should see white and green here.</li>
+    <li><strong>Top-left is the swap destination.</strong> Our swap pattern always exchanges the edges at top-right and top-left. <small class="lesson-ref">(more in <a href="/guides/solving-edges.html#move-notation" title="Watch the swap in Lesson 6" aria-label="Lesson 6 — Watch the swap">Lesson 6</a>)</small></li>
+  </ul>
+    </div>
+    <canvas role="img" data-spots="destination buffer front"></canvas>
+  </div>
+  <p>But white and green belongs at <strong>top-front</strong>. How can we get it there if our pattern only swaps top-right and top-left?</p>
+  <h3>First swap · Send white and green home</h3>
+  <ol class="edge-turns">
+    <li><div class="walk-step">
+    <div>
+<strong>Set up.</strong> The white and green edge in the buffer belongs at <strong>top-front</strong>. To prepare for the swap, we temporarily bring the edge sitting in its home (green and red) to the swap destination at <strong>top-left</strong>.
+      <p>These turns are called <strong>setup moves</strong>. For now, just follow along. <small class="lesson-ref">(more in <a href="/guides/solving-edges.html#setup-swap-undo" title="More on setting up and undoing a swap in Lesson 6" aria-label="Lesson 6 — More on setting up and undoing a swap">Lesson 6</a>)</small></p>
+      <p><code data-walk-moves>Lw2 D L2</code></p>
+    </div>
+    <canvas role="img" data-spots="destination buffer"></canvas>
+  </div></li>
+    <li><div class="walk-step">
+    <div>
+<strong>Swap.</strong> Do this sequence to exchange the two edges.
+      <p><code data-walk-moves>R U R' U' R' F R2 U' R' U' R U R' F'</code></p>
+      <p>White and green is now at top-left. Green and red is in the buffer.</p>
+    </div>
+    <canvas role="img" data-spots="destination buffer"></canvas>
+  </div></li>
+    <li><div class="walk-step">
+    <div>
+<strong>Undo the setup.</strong> Reverse only the setup moves. Leave the swap in place.
+      <p><code data-walk-moves>L2 D' Lw2</code></p>
+    </div>
+    <canvas role="img" data-spots="front buffer side"></canvas>
+  </div></li>
+  </ol>
+  <p class="goal"><strong>Check your cube.</strong> White and green is home at top-front. Green and red is at top-right, and white and red is at front-right. The swap also exchanged two corners on the right. The next swap will put them back. <small class="lesson-ref">(more in <a href="/guides/solving-edges.html#corner-effect" title="See what happens to the corners in Lesson 6" aria-label="Lesson 6 — See what happens to the corners">Lesson 6</a> and <a href="/guides/parity.html" title="Odd numbers of swaps" aria-label="Lesson 8 — Odd numbers of swaps">Lesson 8</a>)</small></p>
+  <h3>Second swap · Send green and red home</h3>
+  <p>Green and red belongs at <strong>front-right</strong>. Which edge is there now? White and red, the last edge in our path.</p>
+  <ol class="edge-turns">
+    <li><div class="walk-step">
+    <div>
+<strong>Set up.</strong> The green and red edge in the buffer belongs at <strong>front-right</strong>. Bring the white and red edge sitting there to <strong>top-left</strong> for the swap.
+      <p><code data-walk-moves>Dw2 L</code></p>
+      <p>Turn the bottom two layers together halfway, then turn the left face clockwise as viewed from the left.</p>
+    </div>
+    <canvas role="img" data-spots="destination buffer"></canvas>
+  </div></li>
+    <li><div class="walk-step">
+    <div>
+<strong>Swap.</strong> Use the same pattern again.
+      <p><code data-walk-moves>R U R' U' R' F R2 U' R' U' R U R' F'</code></p>
+      <p>Green and red is now at top-left. White and red is back in the buffer.</p>
+    </div>
+    <canvas role="img" data-spots="destination buffer"></canvas>
+  </div></li>
+    <li><div class="walk-step">
+    <div>
+<strong>Undo the setup.</strong> Turn the left face counterclockwise, then turn the bottom two layers together halfway.
+      <p><code data-walk-moves>L' Dw2</code></p>
+    </div>
+    <canvas role="img" data-spots="side buffer"></canvas>
+  </div></li>
+  </ol>
+  <p class="goal"><strong>Your cube should be solved.</strong> Green and red is home at front-right. The last swap brought white and red home to top-right at the same time, and the two corners are back in place.</p>
+</section>
+<section>
+  <h2>What did we learn?</h2>
+  <p>We traced each piece to its home and listed the destinations in order. That gave us a path. Following it one swap at a time brought every piece home.</p>
+</section>
+<section>
+  <h2>How to solve blindfolded</h2>
+  <ol>
+    <li>Practice the setup moves and swap patterns for edges and corners until you know them by heart. <small class="lesson-ref">(more in <a href="/guides/solving-edges.html" title="edges in Lesson 6" aria-label="Lesson 6 — edges">Lesson 6</a> and <a href="/guides/solving-corners.html" title="corners in Lesson 7" aria-label="Lesson 7 — corners">Lesson 7</a>)</small></li>
+    <li><strong>For each scramble,</strong> trace the edges and corners, then memorize both paths. Put on the blindfold and follow them from memory, edges first, then corners. <small class="lesson-ref">(more in <a href="/guides/improve-visualization-memory.html" title="More on remembering the paths in Lesson 5" aria-label="Lesson 5 — More on remembering the paths">Lesson 5</a>)</small></li>
+  </ol>
+  <p class="goal">For each destination, <strong>set up → swap → undo the setup</strong>. <small class="lesson-ref">(more in <a href="/guides/first-blind-solve.html" title="Try a full blind solve in Lesson 9" aria-label="Lesson 9 — Try a full blind solve">Lesson 9</a>)</small></p>
 </section>
 <div data-lead-capture data-placement="lesson_end"></div>
 <nav class="lesson-nav"><span></span><a rel="next" href="/lettering-system.html">2. Letters →</a></nav>
+</div>
 </main>
 </body>
 </html>
