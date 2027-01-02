@@ -126,6 +126,8 @@
   
   <!-- Resolve the home layout before painting either visitor experience. -->
   <link rel="stylesheet" href="styles.css">
+  <!-- Lesson widgets in the playground. Turned on when the playground opens. -->
+  <link rel="stylesheet" href="course.css" id="course-styles" media="not all">
   <style>
     .home-boot #home-dashboard-screen:not([data-mode]) > div { display: none; }
     .home-boot #home-dashboard-screen:not([data-mode])::before {
@@ -931,11 +933,11 @@
       <div class="card reference-section">
         <h2 id="reference-toggle" style="cursor: pointer; display: flex; align-items: center; gap: 0.5rem;">
           <span>📚</span>
-          <span>Setup Moves & Swap Algorithms Reference</span>
-          <span id="toggleIcon" style="margin-left: auto; font-size: 0.8em;">▼</span>
+          <span>Setup Moves & Swap Moves: Map and Practice</span>
+          <span id="toggleIcon" style="margin-left: auto; font-size: 0.8em;">▲</span>
         </h2>
-        <div id="referenceContent" class="reference-content">
-          <h3>Swap Algorithms</h3>
+        <div id="referenceContent" class="reference-content expanded">
+          <h3 id="swap-moves">Swap Moves</h3>
           <div class="algorithm-box">
             <strong>Edge Swap Algorithm:</strong><br>
             <span id="edgeSwapAlg" class="clickable-move" title="Click to set as current sequence">R U R' U' R' F R2 U' R' U' R U R' F'</span>
@@ -945,7 +947,21 @@
             <span id="cornerSwapAlg" class="clickable-move" title="Click to set as current sequence">R U' R' U' R U R' F' R U R' U' R' F R</span>
           </div>
 
-          <h3>Edge Setup Moves</h3>
+          <div class="lesson playground-widgets">
+            <h4>Practice a whole letter: setup, swap and undo</h4>
+            <p>Choose one edge letter, or a familiar scramble, and step through it.</p>
+            <div class="guided-widget" data-execution="edges" data-examples="edge-3 edge-5 full-even"></div>
+          </div>
+
+          <h3 id="edge-setups">Edge Setup Moves</h3>
+          <div class="lesson playground-widgets">
+            <h4>3D map of every edge setup</h4>
+            <p>Tap a sticker on the cube, or choose its letter, to see its route to <code>d</code>. Doors, the stickers one left-face turn from <code>d</code>, are marked with squares. <a href="/guides/solving-edges.html#setup-moves">How setups work</a></p>
+            <div class="guided-widget" data-setup-map="edges"></div>
+            <h4>Build the setup yourself</h4>
+            <p>Use the safe turns to bring each target to <code>d</code>. Any safe sequence counts.</p>
+            <div class="guided-widget" data-setup-builder="edges" data-targets="x l r v j h c i e g o"></div>
+          </div>
           <table class="setup-table">
             <thead>
               <tr>

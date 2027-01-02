@@ -223,7 +223,7 @@ export function mountEdgePractice(host:HTMLElement, exampleIds=host.dataset.edge
 
 export function openCycleSection(){
   const hash=location.hash;
-  const selector=['#new-cycle','#cycle-breaks'].includes(hash)?'#cycle-breaks':['#flipped-edges','#edge-orientation'].includes(hash)?'#edge-orientation':hash==='#twisted-corners'?'#corner-twists':['#person-item','#memory-palace'].includes(hash)?hash:null;
+  const selector=['#new-cycle','#cycle-breaks'].includes(hash)?'#cycle-breaks':['#flipped-edges','#edge-orientation'].includes(hash)?'#edge-orientation':hash==='#twisted-corners'?'#corner-twists':['#person-item','#memory-palace','#setup-moves','#edge-practice','#corner-setups','#corner-practice'].includes(hash)?hash:null;
   if(selector){const disclosure=document.querySelector<HTMLDetailsElement>(selector);if(disclosure)disclosure.open=true;}
   if(hash==='#new-cycle'){const corners=document.querySelector<HTMLDetailsElement>('#corner-cycles');if(corners)corners.open=true;}
 }

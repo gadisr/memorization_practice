@@ -2,7 +2,7 @@ import { mountCycleDiscovery, mountFlippedEdges, mountEdgeChallenge, mountEdgeWa
 import { mountCornerChallenge, mountCornerCycles, mountTwistedCorners, mountCornerPractice } from './corner-trace-lesson.js';
 import { EXAMPLES, type Example, type ExampleId, startState, gradeMemo, executionStages, solvePlan, parityDecision, recallDifference } from '../services/course-examples.js';
 import { renderCubeDiagram } from './cube-diagram.js';
-import { applyLetter, CORNER_LETTERS, EDGE_LETTERS } from '../services/execution-tracker.js';
+import { applyLetter } from '../services/execution-tracker.js';
 import { SOLVED_FACELETS, applyMovesToFacelets } from '../services/cube-facelets.js';
 import { generate_scramble_sequence } from '../services/cube-scrambler.js';
 import { PARITY_ALGORITHM } from '../services/move-applier.js';
@@ -10,12 +10,12 @@ import { trackEvent } from '../services/analytics.js';
 import { recordAttempt, readAttempts } from '../storage/attempt-journal-local.js';
 import { recordAttemptMeasurement } from '../services/measurement.js';
 import { readActiveAccountId } from '../storage/course-progress-local.js';
+import { mountExecutionViewer, mountGuidedExecution, mountPathSolve, mountSetupBuilder, mountSetupExplorer, mountSetupMap } from './setup-lesson.js';
 
 const by = <T extends HTMLElement>(host: HTMLElement, selector:string) => host.querySelector<T>(selector)!;
 const choose = (host:HTMLElement) => by<HTMLSelectElement>(host,'select');
 const status = (host:HTMLElement,message:string) => {by(host,'[role=status]').textContent=message;};
 const spaced = (s:string) => [...s].join(' ');
-const ids = (value:string|undefined):ExampleId[] => (value??'').split(' ').filter(id=>id in EXAMPLES) as ExampleId[];
 function event(name:'start'|'complete',kind:string,example:string,assisted=false) {
   trackEvent('guided_exercise_'+name,{exercise:kind,example,assisted});
 }
@@ -29,15 +29,6 @@ function letterReveal(host:HTMLElement) {
   host.innerHTML='<div data-diagram></div><p role="status"></p><div class="guided-actions"><button data-prev>Previous face</button><button data-next>Next face</button><button data-all>Show all</button></div>';
   let face=0;function draw(){diagram(host,SOLVED_FACELETS,face===6?[]:[...groups[face]],type);const labels=by(host,'[data-diagram]').querySelectorAll('text');if(face!==6)labels.forEach(t=>{if(t.textContent?.length===1&&!groups[face].includes(t.textContent))t.setAttribute('visibility','hidden');});status(host,face===6?'All six faces':names[face]+' — '+spaced(groups[face]));by<HTMLButtonElement>(host,'[data-prev]').disabled=face===0;by<HTMLButtonElement>(host,'[data-next]').disabled=face===6;}
   by(host,'[data-prev]').onclick=()=>{face--;draw();};by(host,'[data-next]').onclick=()=>{face++;draw();};by(host,'[data-all]').onclick=()=>{face=6;draw();};draw();
-}
-function viewer(host:HTMLElement) {
-  const type=host.dataset.execution==='corners'?'corner':'edge';
-  const list=ids(host.dataset.examples);
-  const targets=type==='edge'?EDGE_LETTERS:CORNER_LETTERS;
-  host.innerHTML='<label>Practice <select><option value="single">One letter from solved</option>'+list.map(id=>'<option value="'+id+'">'+EXAMPLES[id].title+'</option>').join('')+'</select></label><label data-target>Target <select aria-label="Target letter">'+targets.map(l=>'<option>'+l+'</option>').join('')+'</select></label><div data-viewer></div>';
-  const letter=by<HTMLSelectElement>(host,'[data-target] select');letter.value=type==='edge'?'d':'P';
-  const draw=()=>{const id=choose(host).value;by(host,'[data-target]').hidden=id!=='single';const e=id==='single'?null:EXAMPLES[id as ExampleId];let state=e?startState(e):SOLVED_FACELETS;if(e&&type==='corner')state=[...e.edges].reduce(applyLetter,state);mountViewer(by(host,'[data-viewer]'),state,e?(type==='edge'?e.edges:e.corners):letter.value.repeat(2));};
-  choose(host).onchange=draw;letter.onchange=draw;draw();
 }
 function mountViewer(host:HTMLElement,start:string,targets:string) {
   host.innerHTML='<div data-diagram></div><p role="status"></p><p data-moves></p><div class="guided-actions"><button data-prev>Previous</button><button data-next>Next</button><button data-reset>Reset</button><button data-play>Play steps</button></div>';
@@ -142,13 +133,13 @@ function diagnostic(host:HTMLElement){
   host.innerHTML='<label>What needs practice? <select>'+options.map(([l],i)=>'<option value="'+i+'">'+l+'</option>').join('')+'</select></label><p><a data-recommendation>Review this skill</a></p>';const draw=()=>{const [label,href]=options[Number(choose(host).value)];const a=by<HTMLAnchorElement>(host,'[data-recommendation]');a.href=href;a.textContent='Practice: '+label;};choose(host).onchange=draw;draw();
 }
 export function mountGuidedLessons(sync:()=>Promise<boolean>) {
-  const widgets:[string,(h:HTMLElement)=>void][]=[['[data-cycle-discovery]',mountCycleDiscovery],['[data-flipped-edges]',mountFlippedEdges],['[data-edge-challenge]',mountEdgeChallenge],['[data-edge-walkthrough]',mountEdgeWalkthrough],['[data-edge-practice]',mountEdgePractice],['[data-corner-challenge]',mountCornerChallenge],['[data-corner-cycles]',mountCornerCycles],['[data-twisted-corners]',mountTwistedCorners],['[data-corner-practice]',mountCornerPractice],['[data-letter-reveal]',letterReveal],['[data-execution]',viewer],['[data-parity-quiz]',parityWidget],['[data-recall]',recallWidget],['[data-guided-solve]',h=>firstSolve(h,sync)],['[data-diagnostic]',diagnostic]];
+  const widgets:[string,(h:HTMLElement)=>void][]=[['[data-cycle-discovery]',mountCycleDiscovery],['[data-flipped-edges]',mountFlippedEdges],['[data-edge-challenge]',mountEdgeChallenge],['[data-edge-walkthrough]',mountEdgeWalkthrough],['[data-edge-practice]',mountEdgePractice],['[data-corner-challenge]',mountCornerChallenge],['[data-corner-cycles]',mountCornerCycles],['[data-twisted-corners]',mountTwistedCorners],['[data-corner-practice]',mountCornerPractice],['[data-letter-reveal]',letterReveal],['[data-execution]',mountExecutionViewer],['[data-setup-explorer]',mountSetupExplorer],['[data-setup-map]',mountSetupMap],['[data-setup-builder]',mountSetupBuilder],['[data-path-solve]',mountPathSolve],['[data-guided-execution]',mountGuidedExecution],['[data-parity-quiz]',parityWidget],['[data-recall]',recallWidget],['[data-guided-solve]',h=>firstSolve(h,sync)],['[data-diagnostic]',diagnostic]];
   const mount=(host:HTMLElement,fn:(h:HTMLElement)=>void)=>{host.dataset.guidedMounted='1';fn(host);};
   for(const [selector,fn] of widgets)document.querySelectorAll<HTMLElement>(selector).forEach(host=>{if(!host.dataset.guidedMounted)mount(host,fn);});
   openCycleSection();
   window.addEventListener("hashchange",openCycleSection);
-  document.querySelectorAll<HTMLAnchorElement>('a[href="#new-cycle"], a[href="#flipped-edges"], a[href="#twisted-corners"], a[href="#person-item"], a[href="#memory-palace"]').forEach(a=>a.addEventListener('click',()=>{
-    const selector=a.hash==='#new-cycle'?(document.querySelector('#corner-cycles')?'#corner-cycles':'#cycle-breaks'):a.hash==='#twisted-corners'?'#corner-twists':a.hash==='#person-item'||a.hash==='#memory-palace'?a.hash:'#edge-orientation';
+  document.querySelectorAll<HTMLAnchorElement>('a[href="#new-cycle"], a[href="#flipped-edges"], a[href="#twisted-corners"], a[href="#person-item"], a[href="#memory-palace"], a[href="#setup-moves"], a[href="#edge-practice"], a[href="#corner-setups"], a[href="#corner-practice"]').forEach(a=>a.addEventListener('click',()=>{
+    const selector=a.hash==='#new-cycle'?(document.querySelector('#corner-cycles')?'#corner-cycles':'#cycle-breaks'):a.hash==='#twisted-corners'?'#corner-twists':['#person-item','#memory-palace','#setup-moves','#edge-practice','#corner-setups','#corner-practice'].includes(a.hash)?a.hash:'#edge-orientation';
     const d=document.querySelector<HTMLDetailsElement>(selector);if(d)d.open=true;
   }));
   let identity=readActiveAccountId();

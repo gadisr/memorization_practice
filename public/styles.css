@@ -2379,7 +2379,7 @@ tr:hover {
 /* Playground Styles */
 .playground-workspace {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1.5rem;
   align-items: start;
 }
@@ -2389,6 +2389,8 @@ tr:hover {
     grid-template-columns: minmax(480px, 1fr) minmax(320px, 1fr);
   }
 }
+
+#moveInput { min-width: 0; }
 
 .cube-container {
   display: flex;

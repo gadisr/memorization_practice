@@ -56,14 +56,14 @@ export const TUTORIAL_GUIDES: TutorialGuide[] = [
   },
   {
     title: '6. Executing edges',
-    description: 'Setup, swap, undo, and which setup moves are allowed.',
+    description: 'Solve the edges with the path in view, and build the setup moves yourself.',
     href: '/guides/solving-edges.html',
     categories: ['execution'],
     icon: 'swap_horiz',
   },
   {
     title: '7. Executing corners',
-    description: 'The corner swap, allowed setup moves, and finishing an even scramble.',
+    description: 'Solve the corners with the path in view, and build the corner setups yourself.',
     href: '/guides/solving-corners.html',
     categories: ['execution'],
     icon: 'sync_alt',
