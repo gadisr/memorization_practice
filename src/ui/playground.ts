@@ -2,6 +2,8 @@
  * Playground module for AnimCubeJS cube visualization and manipulation
  */
 
+import { mountExecutionViewer, mountSetupBuilder, mountSetupMap } from './setup-lesson.js';
+
 // Global state
 let sequence: string[] = [];
 let cubeInitialized = false;
@@ -34,7 +36,7 @@ const cubePositionsData = [
 ];
 
 // Setup moves data
-const edgeSetupMoves: { [key: string]: string } = {
+export const edgeSetupMoves: { [key: string]: string } = {
   "a": "Lw2 D' L2",
   "b": "", // Buffer position
   "c": "Lw2 D L2",
@@ -60,7 +62,7 @@ const edgeSetupMoves: { [key: string]: string } = {
   "x": "L2"
 };
 
-const cornerSetupMoves: { [key: string]: string } = {
+export const cornerSetupMoves: { [key: string]: string } = {
   "B": "R D'",
   "C": "F",
   "D": "F R'",
@@ -74,7 +76,7 @@ const cornerSetupMoves: { [key: string]: string } = {
   "M": "R'",
   "N": "R2",
   "O": "R",
-  "P": "", // Buffer position
+  "P": "", // Swap spot, already reached by the corner swap
   "Q": "R' F",
   "S": "D' R",
   "T": "D'",
@@ -623,9 +625,10 @@ function populateSetupTables(): void {
     const unsetupMove = getInverseMove(setupMove);
     
     if (setupMove === '') {
+      const place = letter === 'b' ? 'Buffer' : 'Swap spot';
       row.innerHTML = `
         <td class="buffer-cell">${letter}</td>
-        <td class="buffer-cell">(Buffer - no setup)</td>
+        <td class="buffer-cell">(${place} - no setup)</td>
         <td class="buffer-cell">-</td>
       `;
     } else {
@@ -661,9 +664,10 @@ function populateSetupTables(): void {
     const unsetupMove = getInverseMove(setupMove);
     
     if (setupMove === '') {
+      const place = letter === 'A' ? 'Buffer' : 'Swap spot';
       row.innerHTML = `
         <td class="buffer-cell">${letter}</td>
-        <td class="buffer-cell">(Buffer - no setup)</td>
+        <td class="buffer-cell">(${place} - no setup)</td>
         <td class="buffer-cell">-</td>
       `;
     } else {
@@ -706,10 +710,35 @@ function toggleReference(): void {
   }
 }
 
+/** Mount the setup map, setup builder and letter viewer that Lesson 6 links to. */
+function mountPracticeWidgets(): void {
+  const screen = document.getElementById('playground-screen');
+  if (!screen) return;
+  const widgets: [string, (host: HTMLElement) => void][] = [
+    ['[data-execution]', mountExecutionViewer],
+    ['[data-setup-map]', mountSetupMap],
+    ['[data-setup-builder]', mountSetupBuilder]
+  ];
+  widgets.forEach(([selector, mount]) => screen.querySelectorAll<HTMLElement>(selector).forEach(mount));
+}
+
+/** Open the setup and swap sections at the one named in the address. */
+function openLinkedSection(): void {
+  if (location.hash !== '#edge-setups' && location.hash !== '#swap-moves') return;
+  const content = document.getElementById('referenceContent');
+  const icon = document.getElementById('toggleIcon');
+  if (content && !content.classList.contains('expanded')) {
+    content.classList.add('expanded');
+    if (icon) icon.textContent = '▲';
+  }
+  document.getElementById(location.hash.slice(1))?.scrollIntoView({ block: 'start' });
+}
+
 /**
  * Initialize playground functionality
  */
 export async function initializePlayground(): Promise<void> {
+  document.getElementById('course-styles')?.setAttribute('media', 'all');
   if (playgroundListenersAttached) {
     try {
       await loadAnimCubeJS();
@@ -717,12 +746,14 @@ export async function initializePlayground(): Promise<void> {
     } catch (error) {
       console.error('Failed to load AnimCubeJS:', error);
     }
+    openLinkedSection();
     return;
   }
   playgroundListenersAttached = true;
 
   // Populate setup moves tables
   populateSetupTables();
+  mountPracticeWidgets();
   
   // Add click handlers for swap algorithms
   const edgeSwapAlg = document.getElementById('edgeSwapAlg');
@@ -790,6 +821,7 @@ export async function initializePlayground(): Promise<void> {
   if (referenceToggle) {
     referenceToggle.addEventListener('click', toggleReference);
   }
+  window.addEventListener('hashchange', openLinkedSection);
   
   // Load and initialize cube
   try {
@@ -802,5 +834,6 @@ export async function initializePlayground(): Promise<void> {
       cubeContainer.innerHTML = '<p style="color: red; padding: 20px;">Failed to load cube. Please refresh the page.</p>';
     }
   }
+  openLinkedSection();
 }
 

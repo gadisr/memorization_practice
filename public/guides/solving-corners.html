@@ -3,21 +3,21 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Old Pochmann Corners: Setup Moves and Execution, Lesson 7</title>
-  <meta name="description" content="Execute Old Pochmann corners: allowed setup moves, the corner swap, and finishing an even scramble.">
+  <title>Solving Corners: Setup Moves in 3D, Lesson 7</title>
+  <meta name="description" content="Solve the corners after the edges, with your eyes open: set up each corner, swap, undo, and build the corner setups yourself.">
   <meta name="robots" content="index, follow">
   <link rel="canonical" href="https://blindfoldcubing.com/guides/solving-corners.html">
   <meta property="og:type" content="article">
   <meta property="og:url" content="https://blindfoldcubing.com/guides/solving-corners.html">
-  <meta property="og:title" content="Old Pochmann Corners: Setup Moves and Execution, Lesson 7">
-  <meta property="og:description" content="Execute Old Pochmann corners: allowed setup moves, the corner swap, and finishing an even scramble.">
+  <meta property="og:title" content="Solving Corners: Setup Moves in 3D, Lesson 7">
+  <meta property="og:description" content="Solve the corners after the edges, with your eyes open: set up each corner, swap, undo, and build the corner setups yourself.">
   <meta property="og:image" content="https://blindfoldcubing.com/og-image.jpg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="Blindfold cubing: free 10-lesson course and practice drills">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Old Pochmann Corners: Setup Moves and Execution, Lesson 7">
-  <meta name="twitter:description" content="Execute Old Pochmann corners: allowed setup moves, the corner swap, and finishing an even scramble.">
+  <meta name="twitter:title" content="Solving Corners: Setup Moves in 3D, Lesson 7">
+  <meta name="twitter:description" content="Solve the corners after the edges, with your eyes open: set up each corner, swap, undo, and build the corner setups yourself.">
   <meta name="twitter:image" content="https://blindfoldcubing.com/og-image.jpg">
 
   <link rel="icon" href="/favicon.ico" sizes="any">
@@ -30,8 +30,8 @@
 {
     "@context": "https://schema.org",
     "@type": "Article",
-    "headline": "Old Pochmann Corners: Setup Moves and Execution, Lesson 7",
-    "description": "Execute Old Pochmann corners: allowed setup moves, the corner swap, and finishing an even scramble.",
+    "headline": "Solving Corners: Setup Moves in 3D, Lesson 7",
+    "description": "Solve the corners after the edges, with your eyes open: set up each corner, swap, undo, and build the corner setups yourself.",
     "image": "https://blindfoldcubing.com/og-image.jpg",
     "author": {
       "@type": "Organization",
@@ -47,7 +47,7 @@
       }
     },
     "datePublished": "2024-01-01T00:00:00+00:00",
-    "dateModified": "2026-12-27T00:00:00+00:00",
+    "dateModified": "2027-01-02T00:00:00+00:00",
     "mainEntityOfPage": {
       "@type": "WebPage",
       "@id": "https://blindfoldcubing.com/guides/solving-corners.html"
@@ -60,25 +60,25 @@
     "@context": "https://schema.org",
     "@type": "HowTo",
     "name": "Executing corners - Blindfold Course, Lesson 7",
-    "description": "Set up, swap, and undo each corner letter on an even scramble.",
+    "description": "After the edges, set up, swap and undo each corner with the path in view.",
     "image": "https://blindfoldcubing.com/og-image.jpg",
     "step": [
       {
         "@type": "HowToStep",
-        "name": "Use corner setups only",
-        "text": "Allowed faces differ from edges. Check the table before you turn.",
+        "name": "Get the corner path",
+        "text": "Trace the corners after the edges are home, and keep the letters in view.",
         "position": 1
       },
       {
         "@type": "HowToStep",
-        "name": "Swap and undo",
-        "text": "Do the corner algorithm, then invert the setup.",
+        "name": "Set up, swap and undo",
+        "text": "Bring the target corner to the swap spot with safe turns, swap, then undo.",
         "position": 2
       },
       {
         "@type": "HowToStep",
-        "name": "Finish the even case",
-        "text": "When both memos are even, the last corner swap should leave a solved cube.",
+        "name": "Build the setups yourself",
+        "text": "Protect the buffer and the two side edges, and route each target through a door.",
         "position": 3
       }
     ]
@@ -128,60 +128,84 @@
 <nav class="lesson-top"><a href="/tutorials">← All lessons</a><span>Execution: Lesson 7 of 10</span></nav>
 <header>
   <h1>Executing corners</h1>
-  <p class="goal"><strong>Goal:</strong> solve any corner letter from your memo without looking.</p>
-  <p>Need a reminder of the moves? See the <a href="/guides/solving-edges.html#move-notation">move reminder in lesson 6</a>.</p>
+  <p class="goal"><strong>Goal:</strong> solve the corners of a scrambled cube with your eyes open, with the path in front of you.</p>
+  <p>The steps are the same as Lesson 6: get the path, then set up, swap and undo. The protected pieces are different, so the safe turns are different. Need the edge swap? See the <a href="/guides/solving-edges.html#move-notation">move reminder in lesson 6</a>.</p>
 </header>
-<section>
-  <h2>Compare the two methods</h2>
-  <div class="table-scroll"><table><tr><th></th><th>Edges</th><th>Corners</th></tr><tr><td>Buffer</td><td>b</td><td>A</td></tr><tr><td>Fixed target</td><td>d</td><td>P</td></tr><tr><td>Setup faces</td><td>L, D, Lw, Dw</td><td>R, F, D</td></tr><tr><td>Extra swap</td><td>B/C</td><td>a/d</td></tr></table></div>
-</section>
-<section>
-  <h2>The corner swap</h2>
-  <p>Same idea as the edges. One algorithm, always between the buffer <code>A</code> and the spot <code>P</code>.</p>
-  <p><code>R U' R' U' R U R' F' R U R' U' R' F R</code></p>
-  <div class="anim-row">
-    <figure data-cube="" data-highlight="A P"><figcaption>Before</figcaption></figure>
-    <figure data-cube="" data-corners="P" data-highlight="A P"><figcaption>After one swap</figcaption></figure>
-  </div>
-  <div class="anim-row"><figure><div class="cube-anim" data-moves="R U' R' U' R U R' F' R U R' U' R' F R"></div><figcaption>Play or step through the swap.</figcaption></figure></div>
-</section>
-<section>
-  <h2>What else the swap moves</h2>
-  <p>The swap also trades two edges: top-back and top-left, <code>a</code> and <code>d</code>. Do the swap a second time and they trade back. After an even number of corner letters, those edges are back. Practice in even numbers.</p>
-  <div class="anim-row">
-    <figure data-cube="" data-corners="P" data-highlight="a q d e"><figcaption>After one corner swap. Edges <code>a</code> and <code>d</code> have traded places.</figcaption></figure>
-    <figure data-cube=""><figcaption>After two corner swaps. The cube is solved again.</figcaption></figure>
-  </div>
-</section>
-<section>
-  <h2>Setup, swap, undo</h2>
-  <p>For each letter: setup to bring the target sticker to <code>P</code>, swap, undo.</p>
-  <h3>Example: the letter K</h3>
-  <p>Setup <code>D R</code>, swap, undo <code>R' D'</code>.</p>
-  <div class="anim-row">
-    <figure data-facelets="FUUUUUUUURRRRRRLRRFFFFFFFFUDDBDDDDDDRBLLLLLLLBLDBBBBBB" data-highlight="K P"><figcaption>The target is at <code>K</code>.</figcaption></figure>
-    <figure data-facelets="FUFUUFUULFRRFRRURRFFDFFDLLBDDLDDBDDBRBLLLLBBBULDUBBURR" data-highlight="P"><figcaption>After the setup. The target is now in <code>P</code>.</figcaption></figure>
-    <figure data-cube=""><figcaption>After the swap and the undo.</figcaption></figure>
-  </div>
-</section>
-<section>
-  <h2>Which moves a setup may use</h2>
-  <p>Protect the buffer and the two extra edges. Move the target sticker into P, swap and undo. The corner swap moves the buffer corner, the corner in <code>P</code>, and the top-back and top-left edges.</p>
-  <figure data-cube="" data-highlight="A E R P K V a q d e" data-tint-faces="R F D" data-face-labels="U L B"><figcaption>The pieces the corner swap moves. Allowed setup layers are <code>R</code>, <code>F</code> and <code>D</code>. Not allowed: <code>U</code>, <code>L</code> and <code>B</code>.</figcaption></figure>
-  <ul>
-    <li><strong>Not allowed:</strong> <code>U</code>, <code>L</code> and <code>B</code>. Each of them moves the buffer corner, and each moves at least one of those two edges.</li>
-    <li><strong>Allowed:</strong> <code>R</code>, <code>F</code> and <code>D</code>. Every setup in the table uses only these.</li>
-  </ul>
-  <p><code>L</code> is the main edge setup move and is forbidden here. <code>R</code> and <code>F</code> are forbidden for edges and allowed here. The rule is the same. The pieces to protect are different.</p>
-</section>
-<section>
-  <h2>Practice one swap at a time</h2>
-  <p>Start with P, then O, then K. Do each twice from solved. Then select a familiar scramble. Use the next and previous controls for setup, swap and undo.</p><div class="guided-widget" data-execution="corners" data-examples="corner-3 full-even"><p>Use the worked example below as a reference.</p></div>
-</section>
-<section>
-  <h2>All corner setups</h2>
-  <p><code>A</code>, <code>E</code> and <code>R</code> are the buffer and are never executed.</p>
-  <details><summary>Show all setups</summary><div class="table-scroll"><table><tr><th>Letter</th><th>Setup</th><th>Undo</th></tr>
+<div id="get-corners" class="lettering-part">
+  <p class="lettering-part-label"><span>Part 1 of 3</span> The same steps, for corners</p>
+  <section>
+    <h2>Solve the corners after the edges</h2>
+    <p>Trace the corners and keep the path in front of you. For each letter: set up, swap, undo. Keep white on top and green in front.</p>
+    <p>Start with a short corner path. Apply this scramble to a solved cube.</p>
+    <p><code>U F' U' B' U F U' B</code></p>
+    <div class="anim-row"><figure><div class="cube-anim" data-moves="U F' U' B' U F U' B"></div><figcaption>Play the scramble from a solved cube.</figcaption></figure></div>
+    <p>The corner path is <code>N</code> then <code>K</code>. <small class="lesson-ref">(more in <a href="/guides/tracing-corners.html">Lesson 4</a>)</small></p>
+    <div class="guided-widget" data-path-solve="corners" data-scramble="U F' U' B' U F U' B" data-letters="NK"><p>Step through the path on a 3D cube.</p></div>
+  </section>
+  <section>
+    <h2>The corner swap</h2>
+    <p>One algorithm always exchanges the buffer corner <code>A</code> and the spot <code>P</code>, the front-right-bottom corner.</p>
+    <p><code>R U' R' U' R U R' F' R U R' U' R' F R</code></p>
+    <div class="anim-row"><figure><div class="cube-anim" data-moves="R U' R' U' R U R' F' R U R' U' R' F R"></div><figcaption>Play or step through the corner swap.</figcaption></figure></div>
+    <p>The swap also trades two edges: top-back and top-left, <code>a</code> and <code>d</code>. A second swap puts them back. Practice paths with an even number of letters for now.</p>
+    <p><a href="#corner-setups">Continue to corner setups →</a></p>
+  </section>
+</div>
+<details class="trace-part-two" id="corner-setups">
+  <summary class="lettering-part-label"><span>Part 2 of 3</span> Corner setup moves</summary>
+  <section>
+    <h2>Why a setup is needed</h2>
+    <p>The corner swap only exchanges <code>A</code> and <code>P</code>. A setup brings the target sticker to <code>P</code>. Undoing the setup afterwards takes the solved corner home.</p>
+  </section>
+  <section>
+    <h2>Pieces a setup must not touch</h2>
+    <p>Protect the buffer corner and the two edges the swap trades, <code>a</code>/<code>q</code> and <code>d</code>/<code>e</code>. <code>L</code>, which was safe for edges, moves the buffer and one of those edges, so it is not safe here.</p>
+    <div class="guided-widget" data-setup-explorer="corners"><p>Try each turn on a 3D cube.</p></div>
+    <ul>
+      <li><strong>Avoid</strong> <code>U</code>, <code>L</code> and <code>B</code>. Each moves the buffer, and each moves at least one of the two edges.</li>
+      <li><strong>Use</strong> <code>R</code>, <code>F</code> and <code>D</code>.</li>
+    </ul>
+  </section>
+  <section>
+    <h2>Build a setup yourself: the nine doors</h2>
+    <p>Nine stickers are one turn away from <code>P</code>:</p>
+    <ul>
+      <li><code>C</code>, <code>F</code> and <code>U</code> go to <code>P</code> with a turn of <code>F</code>.</li>
+      <li><code>M</code>, <code>N</code> and <code>O</code> go to <code>P</code> with a turn of <code>R</code>.</li>
+      <li><code>H</code>, <code>L</code> and <code>T</code> go to <code>P</code> with a turn of <code>D</code>.</li>
+    </ul>
+    <p>Every other corner target in this lesson needs one safe turn to reach a door, then the door turn. Bring the named sticker, not another sticker of the same corner.</p>
+    <h3>Worked builds</h3>
+    <ul>
+      <li><code>O</code> is already a door. <code>R</code> sends it to <code>P</code>.</li>
+      <li><code>K</code> is on the front. <code>D</code> brings it to the door <code>O</code>, then <code>R</code> sends it to <code>P</code>.</li>
+      <li><code>B</code> is on the top. <code>R</code> brings it to the door <code>T</code>, then <code>D'</code> sends it to <code>P</code>.</li>
+    </ul>
+    <p>Undo by reversing the order, then reversing each turn. The undo of <code>D R</code> is <code>R' D'</code>.</p>
+    <p><a href="#corner-practice">Continue to the map and practice →</a></p>
+  </section>
+</details>
+<details class="trace-part-two" id="corner-practice">
+  <summary class="lettering-part-label"><span>Part 3 of 3</span> Map and practice</summary>
+  <section>
+    <h2>A 3D map of every setup</h2>
+    <p>Tap a corner sticker, or choose its letter, to see its route to <code>P</code>, the setup and the undo.</p>
+    <div class="guided-widget" data-setup-map="corners"><p>Choose a sticker to see its setup.</p></div>
+  </section>
+  <section>
+    <h2>Build the setup yourself</h2>
+    <p>Use only <code>R</code>, <code>F</code> and <code>D</code>. Any safe sequence that brings the named sticker to <code>P</code> counts.</p>
+    <div class="guided-widget" data-setup-builder="corners" data-targets="O M L K B Q"><p>Build a setup for each target.</p></div>
+  </section>
+  <section>
+    <h2>Solve with the path in view</h2>
+    <div class="guided-widget" data-path-solve="corners" data-scramble="U F' U' B' U F U' B" data-letters="NK"></div>
+    <div class="guided-widget" data-execution="corners" data-examples="corner-3 full-even"><p>Step through setup, swap and undo.</p></div>
+  </section>
+  <section>
+    <h2>All corner setups</h2>
+    <p><code>A</code>, <code>E</code> and <code>R</code> are the buffer and are never executed.</p>
+    <details><summary>Show all setups</summary><div class="table-scroll"><table><tr><th>Letter</th><th>Setup</th><th>Undo</th></tr>
 <tr data-letter="B"><td><strong>B</strong></td><td class="setup"><code>R D'</code></td><td class="undo"><code>D R'</code></td></tr>
 <tr data-letter="C"><td><strong>C</strong></td><td class="setup"><code>F</code></td><td class="undo"><code>F'</code></td></tr>
 <tr data-letter="D"><td><strong>D</strong></td><td class="setup"><code>F R'</code></td><td class="undo"><code>R F'</code></td></tr>
@@ -204,39 +228,39 @@
 <tr data-letter="W"><td><strong>W</strong></td><td class="setup"><code>D2 F'</code></td><td class="undo"><code>F D2</code></td></tr>
 <tr data-letter="X"><td><strong>X</strong></td><td class="setup"><code>D F'</code></td><td class="undo"><code>F D'</code></td></tr>
 </table></div></details>
-</section>
-<section data-example-scramble="F R2 B' D2 F' B">
-  <h2>Worked example: finish the scramble from lesson 6</h2>
-  <p>Continue from the cube whose edges you solved in lesson 6, or scramble again with <code>F R2 B' D2 F' B</code> and solve the edges first.</p>
-  <figure data-cube="F R2 B' D2 F' B" data-edges="v x c n p c"><figcaption>Where lesson 6 stopped. Edges are home. Corners are still as the scramble left them.</figcaption></figure>
-  <p>Edge memo: <code class="memo-edges">v x c n p c</code><br>Corner memo: <code class="memo-corners">B V M D O B</code></p>
-  <div class="table-scroll"><table><tr><th>#</th><th>Letter</th><th>Setup</th><th>Then</th><th>Undo</th></tr>
-    <tr><td>1</td><td><strong>B</strong></td><td><code>R D'</code></td><td>corner swap</td><td><code>D R'</code></td></tr>
-    <tr><td>2</td><td><strong>V</strong></td><td><code>D' F'</code></td><td>corner swap</td><td><code>F D</code></td></tr>
-    <tr><td>3</td><td><strong>M</strong></td><td><code>R'</code></td><td>corner swap</td><td><code>R</code></td></tr>
-    <tr><td>4</td><td><strong>D</strong></td><td><code>F R'</code></td><td>corner swap</td><td><code>R F'</code></td></tr>
-    <tr><td>5</td><td><strong>O</strong></td><td><code>R</code></td><td>corner swap</td><td><code>R'</code></td></tr>
-    <tr><td>6</td><td><strong>B</strong></td><td><code>R D'</code></td><td>corner swap</td><td><code>D R'</code></td></tr>
-  </table></div>
-  <figure data-cube="F R2 B' D2 F' B" data-edges="v x c n p c" data-corners="B V M D O B"><figcaption>Solved. Edges, then corners, with nothing in between.</figcaption></figure>
-</section>
-<section data-example-letters="K N">
-  <h2>Practice</h2>
-  <p><strong>With any cube:</strong> from solved, do the corner letters <code>K</code> then <code>N</code>. Three corners are out of place. Solve with <code>N K</code>.</p>
-  <p>Memo: <code class="memo-corners">N K</code></p>
-  <p>Then finish the worked example, from lesson 6 or from a fresh scramble. The drill needs a Bluetooth smart cube. A normal cube is enough to practice this lesson.</p>
-  <a class="drill-link" href="/drill?drill=LETTER_EXECUTION&lesson=7">
-    <span class="drill-link-tag">Drill</span>
-    <strong>Practice: Letter Execution</strong>
-    <span class="drill-link-detail">Opens the Letter Execution drill. Needs a Bluetooth smart cube.</span>
-  </a>
-</section>
+  </section>
+  <section data-example-scramble="F R2 B' D2 F' B">
+    <h2>Worked example: finish the scramble from Lesson 6</h2>
+    <p>Continue from the cube whose edges you solved, or scramble again with <code>F R2 B' D2 F' B</code> and solve the edges first.</p>
+    <p>Edge path: <code class="memo-edges">v x c n p c</code><br>Corner path: <code class="memo-corners">B V M D O B</code></p>
+    <div class="guided-widget" data-path-solve="corners" data-scramble="F R2 B' D2 F' B" data-edges="vxcnpc" data-letters="BVMDOB"></div>
+    <div class="table-scroll"><table><tr><th>#</th><th>Letter</th><th>Setup</th><th>Then</th><th>Undo</th></tr>
+      <tr><td>1</td><td><strong>B</strong></td><td><code>R D'</code></td><td>corner swap</td><td><code>D R'</code></td></tr>
+      <tr><td>2</td><td><strong>V</strong></td><td><code>D' F'</code></td><td>corner swap</td><td><code>F D</code></td></tr>
+      <tr><td>3</td><td><strong>M</strong></td><td><code>R'</code></td><td>corner swap</td><td><code>R</code></td></tr>
+      <tr><td>4</td><td><strong>D</strong></td><td><code>F R'</code></td><td>corner swap</td><td><code>R F'</code></td></tr>
+      <tr><td>5</td><td><strong>O</strong></td><td><code>R</code></td><td>corner swap</td><td><code>R'</code></td></tr>
+      <tr><td>6</td><td><strong>B</strong></td><td><code>R D'</code></td><td>corner swap</td><td><code>D R'</code></td></tr>
+    </table></div>
+    <p>After these letters the cube is solved, as long as the edges were solved first.</p>
+  </section>
+  <section data-example-letters="K N">
+    <h2>Practice on a real cube</h2>
+    <p>From solved, do the corner letters <code>K</code> then <code>N</code>. Solve with the path <code>N K</code>.</p>
+    <p>Path: <code class="memo-corners">N K</code></p>
+    <a class="drill-link" href="/drill?drill=LETTER_EXECUTION&lesson=7">
+      <span class="drill-link-tag">Drill</span>
+      <strong>Practice: Letter Execution</strong>
+      <span class="drill-link-detail">Opens the Letter Execution drill. Needs a Bluetooth smart cube.</span>
+    </a>
+  </section>
+</details>
 <section>
   <h2>Check yourself</h2>
   <details><summary>Which letter needs no setup?</summary><p><code>P</code>.</p></details>
-  <details><summary>Which three faces may a corner setup not turn, and what do they have in common?</summary><p><code>U</code>, <code>L</code> and <code>B</code>. Each moves the buffer corner, and each moves at least one of the two edges the swap trades.</p></details>
-  <details><summary>Why is L forbidden for a corner setup?</summary><p>It moves the protected buffer and extra edge.</p></details>
-  <p class="goal"><strong>Ready to continue:</strong> You can execute a short corner memo with a normal cube.</p>
+  <details><summary>Why is <code>L</code> not allowed for a corner setup?</summary><p>It moves the buffer and the edge <code>d</code>/<code>e</code>.</p></details>
+  <details><summary>How do you find a setup for <code>K</code>?</summary><p><code>D</code> brings <code>K</code> to the door <code>O</code>, then <code>R</code> sends it to <code>P</code>.</p></details>
+  <p class="goal"><strong>Ready to continue:</strong> You can solve the corners of a short path with the letters in front of you.</p>
 </section>
 <div data-lead-capture data-placement="lesson_end"></div>
 <nav class="lesson-nav"><a rel="prev" href="/guides/solving-edges.html">← 6. Executing edges</a><a rel="next" href="/guides/parity.html">8. Parity →</a></nav>

@@ -241,7 +241,7 @@ test.describe('Course onboarding', () => {
     });
 
     await page.goto('/guides/solving-edges.html');
-    await expect(page.locator('figure[data-cube] svg').first()).toBeVisible();
+    await expect(page.locator('.trace-viewport svg').first()).toBeVisible();
     const script = page.locator('script[type="module"][src*="/dist/ui/lesson.js"]');
     await expect(script).toHaveAttribute('src', /\/v\/[^/]+\/dist\/ui\/lesson\.js/);
     const imported = await page.evaluate(() =>

@@ -10,6 +10,8 @@ const files = new Set([
   '/site.css',
   prefix + '/styles.css',
   prefix + '/tailwind.css',
+  prefix + '/course.css',
+  '/course.css',
   '/styles.css',
   '/tailwind.css',
   '/ga-init.js',

@@ -385,8 +385,126 @@ test('twisted-corner steps show the ordered letters and practice from easiest to
   await w.getByRole('button',{name:'2. Write two letters'}).click();
   await expect(second.getByLabel('Your memo (optional)')).toHaveValue('J M');
 });
+test('lesson 6 executes c then j on one cube',async({page})=>{
+  test.setTimeout(120000);
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.goto('/guides/solving-edges.html?v=execute');
+  const walk=page.locator('[data-guided-execution="edges"][data-letters="cj"]');
+  await expect(walk.locator('[data-views] svg')).toBeVisible();
+  await expect(walk.locator('[data-exec-step="1"]')).toBeVisible();
+  await expect(walk.locator('[data-exec-step="2"]')).toBeHidden();
+
+  await expect(walk.locator('.info-card')).toContainText('What must not move');
+  const controls=walk.locator('.execution-cube').getByRole('button');
+  await expect(controls).toHaveText(['Apply setup','Reset','Continue','Back to before c']);
+  const cube=walk.locator('[data-views] svg'), status=walk.getByRole('status');
+  const press=(name:string)=>walk.getByRole('button',{name,exact:true}).click();
+
+  await press('Apply setup');
+  await expect(status).toContainText('Green-red is at');
+  await expect(cube).toHaveAttribute('aria-label',/target: d/);
+  await press('Reset');
+  await expect(cube).toHaveAttribute('aria-label',/target: c/);
+  await press('Apply setup');
+  await press('Continue');
+  await expect(walk.locator('#move-notation')).toBeVisible();
+  await expect(controls).toHaveText(['Apply swap','Reset','Continue','Back to before c']);
+  await press('Apply swap');
+  await expect(status).toContainText('White-green is at');
+  await expect(controls).toHaveText(['Apply unsetup','Reset','Continue','Back to before c']);
+  await press('Apply unsetup');
+  await expect(walk.locator('[data-exec-step="3"]')).toBeVisible();
+  await expect(status).toContainText('belongs at');
+  await press('Continue');
+
+  await press('Apply setup');
+  await expect(status).toContainText('White-red is at');
+  await press('Continue');
+  await press('Apply swap');
+  await expect(status).toContainText('Green-red is at');
+  await press('Reset');
+  await expect(walk.locator('[data-exec-step="4"]')).toBeVisible();
+  await press('Continue');
+  await press('Apply swap');
+  await press('Apply unsetup');
+  await expect(status).toContainText('whole cube is solved');
+  await expect(walk.locator('[data-views] [data-letter="c"]')).toContainText('c');
+  await expect(walk.locator('[data-views] [data-letter="j"]')).toContainText('j');
+
+  await press('Continue to five edges');
+  await expect(page.locator('#five-edges')).toBeInViewport();
+  await press('Back to before c');
+  await expect(walk.locator('[data-exec-step="1"]')).toBeVisible();
+  await expect(cube).toHaveAttribute('aria-label',/target: c/);
+  await expect(controls.first()).toHaveText('Apply setup');
+
+  await page.goto('/intro.html#solve');
+  await page.getByRole('link',{name:'Lesson 6 — More on setting up and undoing a swap'}).click();
+  await expect(page.locator('#setup-swap-undo')).toBeVisible();
+  await page.goto('/intro.html');
+  await page.getByRole('link',{name:'Lesson 6 — More on reading turns'}).click();
+  await expect(page.locator('#move-notation')).toBeVisible();
+  await page.goto('/intro.html#solve');
+  await page.getByRole('link',{name:'Lesson 6 — See what happens to the corners'}).click();
+  await expect(page.locator('#corner-effect')).toBeVisible();
+  await expect(page.locator('#move-notation')).toBeVisible();
+
+  await page.goto('/guides/solving-edges.html?v=execute');
+  await page.getByRole('link',{name:'Try all the setup moves in the playground'}).click();
+  await expect(page).toHaveURL(/\/playground#edge-setups/);
+  await expect(page.locator('#referenceContent')).toHaveClass(/expanded/);
+  await expect(page.locator('#edge-setups')).toBeVisible();
+  await expect(page.locator('#edgeSetupTable tr').filter({has:page.locator('td',{hasText:/^d$/})})).toContainText('Swap spot');
+  await expect(page.locator('#edgeSetupTable tr').filter({has:page.locator('td',{hasText:/^b$/})})).toContainText('Buffer');
+  await expect(page.locator('#cornerSetupTable tr').filter({has:page.locator('td',{hasText:/^P$/})})).toContainText('Swap spot');
+});
+
+test('lesson 6 solves five edges and returns to the start from any phase',async({page})=>{
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.goto('/guides/solving-edges.html?v=execute');
+  const walk=page.locator('[data-guided-execution="edges"][data-letters="jvkc"]');
+  const status=walk.getByRole('status');
+  const press=(name:string)=>walk.getByRole('button',{name,exact:true}).click();
+  const atStart=async()=>{
+    await expect(walk.locator('[data-exec-step="1"]')).toBeVisible();
+    await expect(walk.locator('[data-views] svg')).toHaveAttribute('aria-label',/target: j/);
+    await expect(walk.locator('[data-apply]')).toHaveText('Apply setup');
+  };
+  await atStart();
+  await press('Apply setup');await press('Back to before j');await atStart();
+  await press('Continue');await press('Apply swap');await press('Back to before j');await atStart();
+  // The view never turns by itself: the same three faces stay in front at every step.
+  const sameView=()=>expect(walk.locator('[data-views] svg')).toHaveAttribute('aria-label',/^top, right, front:/);
+  for(const letter of 'jvkc'){
+    await sameView();
+    await expect(walk.locator('[aria-current="step"]')).toHaveText(letter);
+    await press('Apply setup');
+    await expect(status).toContainText('is at d');
+    await press('Continue');
+    await press('Apply swap');
+    await sameView();
+    await press('Apply unsetup');
+    await sameView();
+    await expect(status).toContainText(`is home at ${letter}`);
+    if(letter!=='c')await press('Continue');
+  }
+  await expect(status).toContainText('The whole cube is solved');
+  await press('Back to before j');await atStart();
+});
+
+test('lesson 6 can leave a step while a turn is playing',async({page})=>{
+  await page.goto('/guides/solving-edges.html?v=execute');
+  const walk=page.locator('[data-guided-execution="edges"][data-letters="cj"]');
+  await walk.getByRole('button',{name:'Apply setup'}).click();
+  await expect(walk.locator('[data-turning]')).toBeVisible();
+  await walk.getByRole('button',{name:'Continue'}).click();
+  await expect(walk.locator('#move-notation')).toBeVisible();
+  await expect(walk.locator('[data-letter="d"]')).toContainText('j');
+  await expect(walk.locator('[data-turning]')).toHaveCount(0);
+});
+
 test('corner setup viewer, parity mismatch and recall',async({page})=>{
-  await page.goto('/guides/solving-edges.html');
+  await page.goto('/playground#swap-moves');
   const view=page.locator('[data-execution]');await view.getByLabel('Target letter').selectOption('x');
   await view.getByRole('button',{name:'Next',exact:true}).click();await expect(view.getByRole('status')).toContainText('Setup for x');
   await expect(view.locator('[data-moves]')).toHaveText('L2');
@@ -419,6 +537,91 @@ test('corner setup viewer, parity mismatch and recall',async({page})=>{
   await page.goto('/guides/improve-visualization-memory.html?v=memo');
   await page.getByRole('link',{name:'Continue to person and item pictures'}).click();
   await expect(page.locator('#person-item')).toHaveJSProperty('open', true);
+});
+test('lessons 6 and 7 teach setup moves on the 3D cube',async({page})=>{
+  test.setTimeout(90000);
+  await page.setViewportSize({width:390,height:844});
+
+  await page.goto('/guides/solving-edges.html?v=setup');
+  await expect(page.locator('figure[data-cube], figure[data-facelets]')).toHaveCount(0);
+  await expect(page.locator('#setup-moves')).toHaveJSProperty('open', false);
+  const firstSolve=page.locator('[data-guided-execution="edges"][data-letters="cj"]');
+  await expect(firstSolve.getByRole('heading',{name:'Execute the first item in the trace: c'})).toBeVisible();
+  await firstSolve.getByRole('button',{name:'Apply setup'}).click();
+  await expect(firstSolve.getByRole('status')).toContainText('Green-red is at');
+  await page.getByRole('link',{name:'Continue to setup moves →'}).click();
+  await expect(page.locator('#setup-moves')).toHaveJSProperty('open', true);
+
+  const explorer=page.locator('[data-setup-explorer="edges"]');
+  await explorer.getByRole('button',{name:'U',exact:true}).click();
+  await expect(explorer.getByRole('status')).toContainText('must not use it');
+  await explorer.getByRole('button',{name:'L',exact:true}).click();
+  await expect(explorer.getByRole('status')).toContainText('may use it');
+
+  await page.getByRole('link',{name:'Practice setup moves'}).click();
+  await expect(page).toHaveURL(/\/playground#edge-setups/);
+  const map=page.locator('[data-setup-map="edges"]');
+  await map.getByLabel('Sticker letter').selectOption('j');
+  await expect(map.locator('[data-route]')).toContainText('j');
+  await expect(map.locator('[data-detail]')).toContainText('Dw2 L');
+  const viewport=map.locator('[data-views]');
+  const before=await viewport.locator('svg').innerHTML();
+  const box=await viewport.boundingBox();
+  expect(box).toBeTruthy();
+  await page.mouse.move(box!.x+box!.width/2, box!.y+box!.height/2);
+  await page.mouse.down();
+  await page.mouse.move(box!.x+box!.width/2+40, box!.y+box!.height/2+10);
+  await page.mouse.up();
+  expect(await viewport.locator('svg').innerHTML()).not.toBe(before);
+  await expect(map.getByLabel('Sticker letter')).toHaveValue('j');
+  await map.getByRole('button',{name:'Reset view'}).click();
+  const sticker=map.locator('[data-letter="j"]').first();
+  await sticker.click();
+  await expect(map.getByLabel('Sticker letter')).toHaveValue('j');
+  await map.locator('[data-letter="d"]').first().click();
+  await expect(map.getByLabel('Sticker letter')).toHaveValue('d');
+  await viewport.focus();
+  const turned=await viewport.locator('svg').innerHTML();
+  await viewport.press('ArrowRight');
+  expect(await viewport.locator('svg').innerHTML()).not.toBe(turned);
+
+  const builder=page.locator('[data-setup-builder="edges"]');
+  await builder.getByRole('button',{name:'Check setup'}).click();
+  await expect(builder.getByRole('status')).toContainText('at least one turn');
+  await builder.getByRole('button',{name:'L2',exact:true}).click();
+  await builder.getByRole('button',{name:'Check setup'}).click();
+  await expect(builder.getByRole('status')).toContainText('Correct');
+  await builder.getByRole('button',{name:'Next target'}).click();
+  await expect(builder.locator('[data-task]')).toContainText('l');
+
+  await page.goto('/guides/solving-corners.html?v=setup');
+  await expect(page.locator('figure[data-cube], figure[data-facelets]')).toHaveCount(0);
+  const cornerSolve=page.locator('[data-path-solve="corners"]').first();
+  await expect(cornerSolve.locator('[data-path]')).toContainText('N');
+  await cornerSolve.getByRole('button',{name:'Next step'}).click();
+  await expect(cornerSolve.getByRole('status')).toContainText('Setup for N');
+  await page.getByRole('link',{name:'Continue to corner setups →'}).click();
+  await expect(page.locator('#corner-setups')).toHaveJSProperty('open', true);
+  const cornerExplorer=page.locator('[data-setup-explorer="corners"]');
+  await cornerExplorer.getByRole('button',{name:'L',exact:true}).click();
+  await expect(cornerExplorer.getByRole('status')).toContainText('must not use it');
+  await cornerExplorer.getByRole('button',{name:'R',exact:true}).click();
+  await expect(cornerExplorer.getByRole('status')).toContainText('may use it');
+
+  await page.goto('/guides/solving-corners.html?v=setup#corner-practice');
+  await expect(page.locator('#corner-practice')).toHaveJSProperty('open', true);
+  const cornerMap=page.locator('[data-setup-map="corners"]');
+  await cornerMap.getByLabel('Sticker letter').selectOption('K');
+  await expect(cornerMap.locator('[data-detail]')).toContainText('D R');
+  await cornerMap.locator('[data-letter="O"]').first().click();
+  await expect(cornerMap.getByLabel('Sticker letter')).toHaveValue('O');
+  const cornerBuilder=page.locator('[data-setup-builder="corners"]');
+  await cornerBuilder.getByRole('button',{name:'R',exact:true}).click();
+  await cornerBuilder.getByRole('button',{name:'Check setup'}).click();
+  await expect(cornerBuilder.getByRole('status')).toContainText('Correct');
+  const finish=page.locator('[data-path-solve="corners"][data-letters="BVMDOB"]');
+  await finish.getByRole('button',{name:'Next step'}).click();
+  await expect(finish.getByRole('status')).toContainText('Setup for B');
 });
 test('first solve guides all reference stages without revealing memos while blind',async({page})=>{
   test.setTimeout(90000);

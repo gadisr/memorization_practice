@@ -7,6 +7,7 @@ import { applyMovesToFacelets, faceletsToCubeState, SOLVED_FACELETS } from '../s
 import { applyLetter, CORNER_LETTERS, EDGE_LETTERS } from '../services/execution-tracker.js';
 import { MoveApplier, PARITY_ALGORITHM } from '../services/move-applier.js';
 import { inspectPieces } from '../services/tracing-grader.js';
+import { cornerSetupMoves, edgeSetupMoves } from '../ui/playground.js';
 import { TUTORIAL_GUIDES } from '../ui/tutorials-renderer.js';
 
 const SITE = 'https://blindfoldcubing.com';
@@ -240,8 +241,23 @@ assert(evenEdges.length % 2 === 0 && evenCorners.length % 2 === 0, 'no-parity ex
 assert(oddEdges.length % 2 === 1 && oddCorners.length % 2 === 1, 'parity example must have odd letter counts');
 assert(evenScramble.includes('data-example-scramble="F R2 B\' D2 F\' B"'), 'lesson 6 missing the no-parity scramble');
 assert(readFileSync('public/guides/solving-corners.html', 'utf8').includes('data-example-scramble="F R2 B\' D2 F\' B"'), 'lesson 7 missing the no-parity scramble');
-assert(evenScramble.includes('data-example-letters="v v"') && evenScramble.includes('data-example-letters="j c"'), 'lesson 6 missing letter-built practice cases');
+assert(evenScramble.includes('data-example-letters="v v"'), 'lesson 6 missing the letter-built practice case');
 assert(readFileSync('public/guides/solving-corners.html', 'utf8').includes('data-example-letters="K N"'), 'lesson 7 missing the letter-built practice case');
+for (const page of ['public/guides/solving-edges.html', 'public/guides/solving-corners.html']) {
+  const html = readFileSync(page, 'utf8');
+  assert(!/<figure[^>]*(data-cube|data-facelets)/.test(html), `${page}: still uses a flat cube figure`);
+  assert(html.includes('data-setup-explorer'), `${page}: missing the setup explorer`);
+}
+const practiceWidgets = ['data-setup-map', 'data-setup-builder', 'data-execution'];
+const playgroundPage = readFileSync('public/index.html', 'utf8');
+for (const widget of practiceWidgets) assert(playgroundPage.includes(`${widget}="edges"`), `playground missing ${widget} for edges`);
+assert(playgroundPage.includes('id="edge-setups"') && playgroundPage.includes('id="swap-moves"'), 'playground lost a section Lesson 6 links to');
+const cornerLesson = readFileSync('public/guides/solving-corners.html', 'utf8');
+assert(cornerLesson.includes('data-setup-map') && cornerLesson.includes('data-setup-builder'), 'lesson 7 missing a setup widget');
+const edgeLesson = readFileSync('public/guides/solving-edges.html', 'utf8');
+assert(edgeLesson.includes('data-guided-execution="edges"'), 'lesson 6 missing the guided execution cube');
+assert(edgeLesson.includes('id="setup-swap-undo"') && edgeLesson.includes('id="move-notation"') && edgeLesson.includes('id="corner-effect"'), 'lesson 6 lost a Lesson 1 link id');
+assert(!edgeLesson.includes('Step through the path on a 3D cube'), 'lesson 6 still steps the Lesson 1 path with the old widget');
 
 const allowedEdgeFaces = new Set(['L', 'D', 'Lw', 'Dw']);
 const allowedCornerFaces = new Set(['R', 'F', 'D']);
@@ -258,9 +274,16 @@ for (const page of ['public/guides/solving-edges.html', 'public/guides/solving-c
 }
 
 const allLetters = [...EDGE_LETTERS, ...CORNER_LETTERS].sort().join();
-const lessonSetups = ['public/guides/solving-edges.html', 'public/guides/solving-corners.html']
-  .flatMap(page => setupLetters.get(page) ?? []);
-for (const shown of [lessonSetups, setupLetters.get('public/guides/speffz-notation.html') ?? []]) {
+// Edge setups are listed in the playground, corner setups in the playground and Lesson 7.
+const engineSetups = new MoveApplier();
+const playgroundTable = { ...edgeSetupMoves, ...cornerSetupMoves };
+for (const letter of [...EDGE_LETTERS, ...CORNER_LETTERS]) {
+  const table = letter === letter.toLowerCase() ? engineSetups.setupMoves : engineSetups.cornerSetupMoves;
+  assert(playgroundTable[letter] === (table.get(letter) ?? ''), `playground: wrong setup for ${letter}`);
+}
+const lessonSevenSetups = setupLetters.get('public/guides/solving-corners.html') ?? [];
+assert([...lessonSevenSetups].sort().join() === [...CORNER_LETTERS].sort().join(), 'lesson 7 should list every corner setup');
+for (const shown of [setupLetters.get('public/guides/speffz-notation.html') ?? []]) {
   assert([...shown].sort().join() === allLetters, `expected all 43 setups, got ${shown.length}`);
 }
 
