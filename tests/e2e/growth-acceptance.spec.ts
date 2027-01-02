@@ -140,7 +140,7 @@ async function gradeOpenSet(page: Page, missLast: boolean): Promise<string> {
 
 async function gradeFromLesson(page: Page, missLast: boolean): Promise<string> {
   await page.goto('/lettering-system.html');
-  await expect(page.locator('figure[data-cube] svg').first()).toBeVisible();
+  await expect(page.locator('[data-letter-reveal="edges"] svg').first()).toBeVisible();
   await page.locator('[data-landing-start]').click();
   await expect(page.locator('#notation-counter')).toHaveText('Piece 1 of 5');
   return gradeOpenSet(page, missLast);
@@ -280,7 +280,7 @@ async function prepareCaptureState(page: Page, view: typeof CAPTURE_VIEWS[number
     case 'guide':
       await page.goto('/lettering-system.html');
       await expect(page).toHaveTitle('Speffz Lettering Scheme | Interactive 3×3 Cube Maps');
-      await expect(page.locator('figure[data-cube] svg').first()).toBeVisible();
+      await expect(page.locator('[data-letter-reveal="edges"] svg').first()).toBeVisible();
       await expect(page.locator('[data-landing-start]')).toHaveCount(1);
       await page.locator('[data-landing-start]').scrollIntoViewIfNeeded();
       return;

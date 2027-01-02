@@ -460,3 +460,18 @@ html.dark .lesson {
 @media (max-width: 680px) {
   .walk-step { grid-template-columns: minmax(0, 1fr); gap: 0; }
 }
+/* Lesson 2 shows one learning part at a time, with both available in print. */
+@media screen {
+  .lettering-lesson:has(#corner-letters:target) #edge-letters,
+  .lettering-lesson:not(:has(#corner-letters:target)) #corner-letters { display: none; }
+}
+.lettering-part { scroll-margin-top: 80px; }
+.lesson .lettering-part-label { font-size: 1.2em; font-weight: 700; margin: 24px 0 12px; }
+.lettering-part-label span { font-size: .85em; color: var(--color-primary); margin-right: .5em; }
+.lettering-3d { padding-top: 10px; border-top: 1px solid var(--bg-muted); }
+.lettering-cube-controls { text-align: center; }
+.lettering-pieces { display: flex; align-items: center; justify-content: center; gap: clamp(16px, 5vw, 36px); margin: 20px auto; }
+.lettering-pieces figure { margin: 0; }
+.lettering-piece .color-square { display: grid; place-items: center; width: 54px; height: 54px; color: #101725; font-size: 1.35rem; font-weight: 700; }
+.lettering-piece, .lettering-piece .corner-bottom-row { gap: 4px; }
+.lettering-flip-arrow { color: var(--color-primary); font-size: 1.5em; }

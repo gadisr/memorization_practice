@@ -45,6 +45,7 @@ test('all lessons render teaching and compact feedback on mobile',async({page})=
       }else{
         await expect(widgets.first()).toHaveAttribute('data-guided-mounted','1');
       }
+      if (lesson.number === 2) await page.getByRole('link',{name:'Next: Giving corners letters →'}).click();
       await expect(page.locator('#lesson-feedback')).toHaveCount(1);
       expect(await widgets.evaluateAll(els=>els.every(el=>el.scrollWidth<=el.clientWidth+2))).toBeTruthy();
     }
@@ -166,4 +167,32 @@ test('guided drafts are cleared on identity change',async({page})=>{
   await page.evaluate(()=>{localStorage.setItem('bld_active_account','synthetic-other-user');window.dispatchEvent(new Event('identity-changed'));});
   await expect(w.getByLabel('Your image or story (optional)')).toHaveValue('');
   await expect(w.getByLabel('Recall')).toHaveValue('');
+});
+
+test('Lesson 2 reveals one map per part and offers optional 3D', async ({page})=>{
+  await page.goto('/lettering-system.html');
+  const edges=page.locator('#edge-letters');
+  const corners=page.locator('#corner-letters');
+  const map=edges.locator('[data-letter-reveal]');
+  await expect(edges).toBeVisible();
+  await expect(corners).toBeHidden();
+  await expect(map.getByRole('status')).toContainText('White / top');
+  await map.getByRole('button',{name:'Next face'}).click();
+  await expect(map.getByRole('status')).toContainText('Orange / left');
+  await map.getByRole('button',{name:'Show all'}).click();
+  await expect(map.getByRole('status')).toContainText('All six faces');
+  await edges.getByText('Explore in 3D',{exact:true}).click();
+  await expect(edges.locator('[data-cube3d] canvas')).toBeVisible();
+  await edges.getByRole('button',{name:'Hide letters'}).click();
+  await expect(edges.getByRole('button',{name:'Show letters'})).toBeVisible();
+  await edges.getByRole('link',{name:'Next: Giving corners letters →'}).click();
+  await expect(edges).toBeHidden();
+  await expect(corners).toBeVisible();
+  await expect(page.locator('#lesson-feedback')).toBeVisible();
+  await corners.getByText('Explore in 3D',{exact:true}).click();
+  await expect(corners.locator('[data-cube3d] canvas')).toBeVisible();
+  await page.reload();
+  await expect(corners).toBeVisible();
+  await corners.getByRole('link',{name:'← Back to Part 1'}).first().click();
+  await expect(edges).toBeVisible();
 });

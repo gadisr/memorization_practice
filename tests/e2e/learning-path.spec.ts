@@ -23,7 +23,7 @@ test.describe('Course onboarding', () => {
     await page.getByRole('link', { name: '2. Letters' }).click();
     await expect(page).toHaveURL(/lettering-system\.html/);
     await expect(page.locator('.lesson-top span')).toHaveText('Letters: Lesson 2 of 10');
-    await expect(page.locator('figure[data-cube] svg').first()).toBeVisible();
+    await expect(page.locator('[data-letter-reveal="edges"] svg').first()).toBeVisible();
     await expect(page.getByRole('heading', { name: 'One edge, two letters' })).toBeVisible();
     await page.getByRole('link', { name: 'Five edge letters' }).click();
 
@@ -64,7 +64,7 @@ test.describe('Course onboarding', () => {
     await expect(page.locator('figure[data-facelets] svg')).toBeVisible();
     await page.getByRole('link', { name: '2. Letters' }).click();
     await expect(page).toHaveURL(/lettering-system\.html/);
-    await expect(page.locator('figure[data-cube] svg').first()).toBeVisible();
+    await expect(page.locator('[data-letter-reveal="edges"] svg').first()).toBeVisible();
     const completed = await page.evaluate(() => JSON.parse(localStorage.getItem('bld_course_progress_v3') ?? '{}').completedLessons);
     expect(completed).toEqual(expect.arrayContaining([1]));
   });
