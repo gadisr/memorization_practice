@@ -83,20 +83,36 @@ assert(!intro.includes('See the swaps happen') && !intro.includes('data-intro-sw
   'Lesson 1 must omit the redundant swap viewer');
 const paths = intro.split('<section>').filter(section => section.includes('data-cube3d'));
 assert(paths.length === 2, 'Lesson 1 needs both edge examples');
-const palette: Record<string, string> = { U: '#FFFFFF', F: '#43A047', R: '#E53935', D: '#FFD700' };
+const palette: Record<string, string> = { U: '#FFFFFF', F: '#43A047', R: '#E53935', D: '#FFD700', L: '#FF6F00' };
 function checkIntroPath(section: string, targets: string, indices: number[]): void {
   const scramble = section.match(/<code>([^<]+)<\/code>/)?.[1];
   const view = section.match(/data-cube3d data-cube="([^"]+)"/)?.[1];
   assert(view && view === scramble, 'Lesson 1 cube must match the scramble');
   const start = applyMovesToFacelets(SOLVED_FACELETS, words(scramble));
-  assertLeft(start, targets.length + 1, 0, 'Lesson 1 scramble');
+  assertLeft(start, indices.length / 2, 0, 'Lesson 1 scramble');
+  if (indices.length === 10) {
+    assert(start[5] === 'U' && start[10] === 'R', 'The five-edge example must leave top-right solved');
+  }
   const stickers = [...section.matchAll(/class="color-square [^"]+" style="background-color: (#[0-9A-F]+)"/g)];
   assert(stickers.map(match => match[1]).join() === indices.map(i => palette[start[i]]).join(),
     'Lesson 1 color pairs must follow the scrambled edges');
   assert(applyLetters(start, [...targets]) === SOLVED_FACELETS, 'Lesson 1 swaps must solve the whole cube');
 }
 checkIntroPath(paths[0], 'cj', [5, 10, 7, 19, 23, 12]);
-checkIntroPath(paths[1], 'jvkc', [5, 10, 23, 12, 32, 16, 25, 28, 7, 19]);
+checkIntroPath(paths[1], 'cjvkdc', [7, 19, 23, 12, 32, 16, 25, 28, 3, 37]);
+
+// Replay the printed scramble and both setup/swap/undo sequences.
+const turns = [...intro.matchAll(/<code data-walk-moves>([^<]+)<\/code>/g)].map(match => match[1]);
+assert(turns.length === 7 && turns[0] === paths[0].match(/<code>([^<]+)</)?.[1], 'Repeat the first scramble');
+assert(turns[2] === turns[5], 'Use the same edge swap both times');
+let walk = SOLVED_FACELETS;
+const expectedEdges = ['UF UL', 'UF FR', 'FR UF', 'FR UL', 'FR UR', 'UR FR', 'UR UL'];
+turns.forEach((moves, index) => {
+  walk = applyMovesToFacelets(walk, words(moves));
+  assert(walk[5] + walk[10] + ' ' + walk[3] + walk[37] === expectedEdges[index], 'Check edge positions after ' + moves);
+  if (index === 3) assert(walk === applyLetter(applyMovesToFacelets(SOLVED_FACELETS, words(turns[0])), 'c'), 'First swap must solve top-front');
+});
+assert(walk === SOLVED_FACELETS, 'Lesson 1 walkthrough must solve the entire cube');
 
 const examples: string[] = [];
 const setupLetters = new Map<string, string[]>();

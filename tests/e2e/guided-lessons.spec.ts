@@ -15,7 +15,32 @@ test('all lessons render teaching and compact feedback on mobile',async({page})=
         await expect(page.locator('[data-cube3d]')).toHaveCount(2);
         await expect(page.locator('[data-cube3d] canvas')).toHaveCount(2);
         await expect(page.getByRole('heading',{name:'See the swaps happen'})).toHaveCount(0);
-        await expect(page.getByRole('heading',{name:'From a path to a list of swaps'})).toBeVisible();
+        const summary = page.locator('section').filter({has: page.getByRole('heading',{name:'Summary',exact:true})});
+        await expect(summary).toBeVisible();
+        await expect(page.getByRole('link',{name:'2. Letters →'})).toBeHidden();
+        const solve = page.locator('#solve');
+        const swaps = solve.locator(':scope > section').first();
+        await expect(swaps).toBeHidden();
+        await page.getByRole('link',{name:'Next: Solve the cube →'}).click();
+        await expect(summary).toBeHidden();
+        await expect(swaps.getByRole('heading',{name:'How do we use this path to solve the cube?',exact:true})).toBeVisible();
+        await expect(page.getByRole('link',{name:'2. Letters →'})).toBeVisible();
+        await expect(swaps.locator('ol.edge-turns')).toHaveCount(2);
+        await expect(swaps.locator('[data-walk-moves]')).toHaveCount(7);
+        await expect(swaps.locator('canvas[data-spots][aria-label]')).toHaveCount(7);
+        const pictures = [
+          'Top-left: white and orange. Top-right: green and white. Top-front: red and green',
+          'Top-left: red and green. Top-right: green and white',
+          'Top-left: green and white. Top-right: red and green',
+          'Top-front: green and white. Top-right: red and green. Front-right: white and red',
+          'Top-left: white and red. Top-right: red and green',
+          'Top-left: red and green. Top-right: white and red',
+          'Front-right: red and green. Top-right: white and red'
+        ];
+        const labels = await swaps.locator('canvas[data-spots]').evaluateAll(els=>els.map(el=>el.getAttribute('aria-label')));
+        // Color order depends on which sticker faces up, so compare each pair unordered.
+        const normalize = (text: string) => text.replace(/(\w+) and (\w+)/g,(_,a,b)=>[a,b].sort().join(' and '));
+        expect(labels.map(label=>normalize(label!))).toEqual(pictures.map(text=>normalize('Cube after these turns. '+text)));
         await expect(widgets).toHaveCount(0);
       }else{
         await expect(widgets.first()).toHaveAttribute('data-guided-mounted','1');
@@ -25,6 +50,50 @@ test('all lessons render teaching and compact feedback on mobile',async({page})=
     }
   }
 });
+test('lesson 1 next and back keep one step, and direct solve links still draw the cubes',async({page})=>{
+  await page.goto('/intro.html');
+  await expect(page.locator('#trace')).toBeVisible();
+  await expect(page.locator('#solve')).toBeHidden();
+  await expect(page.locator('#lesson-feedback')).toBeHidden();
+  await page.getByRole('link',{name:'Next: Solve the cube →'}).click();
+  await expect(page).toHaveURL(/#solve$/);
+  await expect(page.locator('#trace')).toBeHidden();
+  const heading = page.getByRole('heading',{name:'How do we use this path to solve the cube?',exact:true});
+  await expect(heading).toBeVisible();
+  await expect(page.getByRole('heading',{name:'Solving the cube piece by piece'})).toBeVisible();
+  const header = await page.locator('#main-navigation').boundingBox();
+  const headingBox = await heading.boundingBox();
+  expect(header && headingBox && headingBox.y >= header.y + header.height - 1).toBeTruthy();
+  await expect(page.locator('#lesson-feedback')).toBeVisible();
+
+  await page.getByRole('link',{name:'← Back to Part 1'}).click();
+  await expect(page.locator('#trace')).toBeVisible();
+  await expect(page.locator('#solve')).toBeHidden();
+
+  await page.getByRole('link',{name:'Next: Solve the cube →'}).click();
+  await page.goBack();
+  await expect(page.locator('#trace')).toBeVisible();
+  await expect(page.locator('#solve')).toBeHidden();
+  await page.getByRole('link',{name:'Next: Solve the cube →'}).click();
+  await page.reload();
+  await expect(page.locator('#solve')).toBeVisible();
+  await expect(page.locator('#trace')).toBeHidden();
+
+  await page.goto('/tutorials');
+  await page.goto('/intro.html#solve');
+  await expect(page.locator('#trace')).toBeHidden();
+  await expect(page.locator('[data-cube3d] canvas')).toHaveCount(0);
+  await page.getByRole('link',{name:'← Back to Part 1'}).click();
+  await expect(page.locator('#trace')).toBeVisible();
+  await expect(page.locator('[data-cube3d] canvas')).toHaveCount(2);
+  const drawn = await page.locator('[data-cube3d] canvas').evaluateAll(canvases => canvases.every(canvas => {
+    const data = (canvas as HTMLCanvasElement).getContext('2d')!.getImageData(0,0,(canvas as HTMLCanvasElement).width,(canvas as HTMLCanvasElement).height).data;
+    for (let i = 3; i < data.length; i += 16) if (data[i]) return true;
+    return false;
+  }));
+  expect(drawn).toBeTruthy();
+});
+
 test('guided edge trace checks exact stickers, closes buffer and restores previous step',async({page})=>{
   await page.goto('/guides/tracing-edges.html');
   const w=page.locator('[data-guided-trace]');

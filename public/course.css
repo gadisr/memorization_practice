@@ -10,6 +10,19 @@
 
 .lesson a { color: var(--color-primary); }
 
+.lesson .lesson-ref {
+  font-size: 0.82em;
+  font-weight: 400;
+  color: var(--text-secondary);
+}
+.lesson .lesson-ref a {
+  color: inherit;
+  white-space: nowrap;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.lesson .lesson-ref a:is(:hover, :focus-visible) { color: var(--color-primary); }
+
 .lesson-top,
 .lesson-nav {
   display: flex;
@@ -63,6 +76,30 @@
 
 .lesson details { margin: 10px 0; }
 .lesson summary { cursor: pointer; font-weight: 600; }
+
+/* Lesson 1 shows one step at a time. Printing and browsers without :has() show both. */
+@media screen {
+  .lesson:has(#solve:target) #trace,
+  .lesson:not(:has(#solve:target)) #solve { display: none; }
+}
+.lesson-step { scroll-margin-top: 80px; }
+.lesson .lesson-step-label {
+  margin: 28px 0 12px;
+  font-size: 1.2em;
+  font-weight: 700;
+}
+.lesson .lesson-step-label span {
+  margin-right: 0.5em;
+  color: var(--color-primary);
+  font-size: 0.85em;
+  font-weight: 600;
+}
+.lesson .lesson-step-back { margin: -4px 0 8px; }
+.lesson .lesson-step-next { text-align: center; }
+.lesson .lesson-step-next .button { margin: 4px 0 0; }
+@media (max-width: 600px) {
+  .lesson .lesson-step-next .button { display: block; width: 100%; box-sizing: border-box; }
+}
 
 .attempt-journal, #skill-evidence { margin: 1.5rem 0; }
 .attempt-journal button, #skill-evidence button, #skill-evidence select { margin: 0.25rem 0.35rem 0.25rem 0; }
@@ -322,6 +359,30 @@ html.dark .lesson {
   .edge-path > span { margin: 6px 0; transform: rotate(90deg); line-height: 1; }
 }
 
+/* Keep each question between the edge and the piece occupying its home. */
+.edge-walk {
+  --square: clamp(32px, 6vw, 44px);
+  --walk-gap: clamp(12px, 3vw, 22px);
+  grid-template-columns: 1fr;
+  justify-items: stretch;
+  margin: 16px 0;
+}
+.edge-walk figure, .edge-walk > p {
+  display: grid;
+  grid-template-columns: var(--square) 1fr;
+  align-items: center;
+  column-gap: var(--walk-gap);
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  break-inside: avoid;
+}
+.edge-walk .color-squares-edge { gap: 4px; }
+.edge-walk figcaption { margin: 0; text-align: left; font-size: 1em; }
+.edge-walk strong { display: inline; font-size: inherit; }
+.edge-walk > p { display: block; position: relative; padding: 14px 0 14px calc(var(--square) + var(--walk-gap)); }
+.edge-walk > p span { position: absolute; left: 0; width: var(--square); text-align: center; font-size: 1.4em; line-height: 1.14; color: var(--color-primary); }
+
 /* Compact, optional feedback form shared by all lessons. */
 .lesson #lesson-feedback {
   border: 1px solid var(--border-color, #64748b55);
@@ -390,3 +451,12 @@ html.dark .lesson {
 .lesson .guided-widget [role=status] { color: var(--text-primary); font-weight: 500; }
 @media print { .lesson .guided-widget { display: none; } details { display: block; } }
 .lesson.guided-blind > [hidden] { display: none !important; }
+
+/* Lesson 1 keeps each move sequence beside its resulting cube. */
+.walk-step { display: grid; grid-template-columns: minmax(0, 1fr) 42%; align-items: center; gap: 16px; }
+.walk-step canvas { width: 100%; max-width: 316px; justify-self: center; color: var(--text-primary); }
+.walk-step [data-walk-moves] { display: inline-block; padding: 5px 8px; margin-top: 6px; }
+.edge-turns > li { padding: 10px 0; border-top: 1px solid var(--bg-muted); }
+@media (max-width: 680px) {
+  .walk-step { grid-template-columns: minmax(0, 1fr); gap: 0; }
+}
