@@ -301,6 +301,17 @@ html.dark .lesson {
 .chunk-strip { display: flex; flex-wrap: wrap; gap: 10px; margin: 12px 0; }
 .chunk-strip .chunk { background: var(--bg-muted); border-radius: 8px; padding: 8px 10px; text-align: center; min-width: 4.5rem; }
 .chunk-strip .chunk strong { display: block; font-size: 1.1em; }
+.lesson .person-item-list { width: 100%; }
+.lesson .person-item-list td:first-child,
+.lesson .person-item-list th:first-child { width: 3.4rem; font-weight: 700; }
+.lesson .palace-stops { width: 100%; }
+.lesson .palace-stops td:last-child { white-space: nowrap; font-weight: 600; }
+@media (max-width: 600px) {
+  .lesson .person-item-list,
+  .lesson .palace-stops { font-size: .95em; }
+  .lesson .palace-stops th,
+  .lesson .palace-stops td { padding: 6px; }
+}
 .order-strip { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 12px 0; }
 .order-strip span { background: var(--bg-muted); border-radius: 8px; padding: 8px 10px; }
 @media (max-width: 600px) {
@@ -326,6 +337,8 @@ html.dark .lesson {
 
   body, .lesson h1, .lesson h2, .lesson h3 { background: #fff; color: #111; }
   .lesson table { font-size: 0.9em; }
+  .lesson .person-item-list,
+  .lesson .palace-stops { break-inside: avoid; }
   .lesson-top, .lesson-nav, .lesson .button, .lesson a.drill-link, .lesson .drill-links, .no-print { display: none; }
   .lesson a.drill-link-inline { color: #111; text-decoration: none; white-space: normal; }
   .lesson a.drill-link-inline::before { display: none; }

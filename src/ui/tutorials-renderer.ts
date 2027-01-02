@@ -49,7 +49,7 @@ export const TUTORIAL_GUIDES: TutorialGuide[] = [
   },
   {
     title: '5. Memorization',
-    description: 'Letter pairs, pictures and stories.',
+    description: 'Remember a path with person-and-item pictures and a memory palace.',
     href: '/guides/improve-visualization-memory.html',
     categories: ['memorization'],
     icon: 'psychology',
