@@ -61,106 +61,140 @@
   </script>
 </head>
 <body>
-<main class="lesson">
+<main class="lesson lettering-lesson">
 <nav class="lesson-top"><a href="/tutorials">← All lessons</a><span>Letters: Lesson 2 of 10</span></nav>
 <header>
   <h1>Speffz Lettering Scheme</h1>
   <p class="goal"><strong>Goal:</strong> hold the cube one way and name any sticker by its letter.</p>
 </header>
-<section>
-  <h2>Why letters</h2>
-  <p>Lesson 1 wrote the list as "top-front, front-right". That is slow to say, and it does not say which way round the piece goes. One letter per sticker fixes both.</p>
-  <p>Centers stay put. Edges move among the 12 edge places. Corners move among the 8 corner places. A letter names a place, and the colors sitting there tell you which piece is in it.</p>
-</section>
-<section>
-  <h2 id="orientation">Hold it the same way</h2>
-  <p><strong>White on top, green in front.</strong> Letters belong to places, not to colors, so the cube must always be held this way. Do not rotate it during a solve.</p>
-  <p>Start on white: top-back a, top-right b, top-front c, top-left d. Read clockwise looking at the face.</p><div class="guided-widget" data-letter-reveal="edges"><figure data-cube="" data-highlight="a b c d" data-letters="off"><figcaption>The top stickers are a, b, c, d.</figcaption></figure></div>
-  <a class="drill-link" data-landing-start="/drill?drill=EDGE_NOTATION_DRILL&amp;count=5" href="/drill?drill=EDGE_NOTATION_DRILL&amp;count=5">
-    <span class="drill-link-tag">Drill</span>
-    <strong>Practice: Five edge letters</strong>
-    <span class="drill-link-detail">Opens the Edge Notation drill, 5 pieces</span>
-  </a>
-  <p><a href="/guides/speffz-notation.html">Print the Speffz chart</a> · <a href="/practice/speffz-trainer.html">Practice edges and corners</a></p>
-</section>
-<section>
-  <h2>The scheme</h2>
-  <p>Edge stickers get lowercase <code>a</code> to <code>x</code>. Corner stickers get uppercase <code>A</code> to <code>X</code>. On each face the letters run clockwise. Faces go in the order top, left, front, right, back, bottom.</p>
-
-</section>
-<section>
-  <h2>The edge map</h2>
-  <p>There are 24 edge stickers. Corner stickers keep their color here, but they carry no letter.</p>
-  <div class="anim-row">
-    <figure data-cube="" data-letters="edges"><figcaption>Flat edge map. Only the edge letters are shown.</figcaption></figure>
-    <figure>
-      <div class="cube-3d" data-cube3d data-letters="edges"></div>
-      <p style="text-align:center"><button type="button" class="button" data-toggle-letters data-shown="1">Hide letters</button></p>
-      <figcaption>Drag the cube. Only edge letters are shown.</figcaption>
-    </figure>
-  </div>
-  <h3>One edge, two letters</h3>
-  <p>The white and green edge is <code>c</code> on the white sticker and <code>i</code> on the green sticker.</p>
-  <figure data-cube="" data-highlight="c i"><figcaption>The same edge: <code>c</code> is the white sticker, <code>i</code> is the green sticker.</figcaption></figure>
-  <p>If the white-green edge flips, the letters c and i remain at their positions. The colors exchange.</p><figure data-cube="" data-edges="i c" data-highlight="c i"><figcaption>Same positions, opposite sticker colors.</figcaption></figure><h3>The edge buffer</h3>
-  <p>The edge buffer is <code>b</code>, the top-right edge. Its other sticker is <code>m</code>.</p>
-
-</section>
-<section>
-  <h2>The corner map</h2><div class="guided-widget" data-letter-reveal="corners"><p>Start at top back-left A and go clockwise.</p></div>
-  <p>There are 24 corner stickers, <code>A</code> to <code>X</code>. Edge stickers are faded and unlettered.</p>
-  <div class="anim-row">
-    <figure data-cube="" data-letters="corners"><figcaption>Flat corner map. Only the corner letters are shown.</figcaption></figure>
-    <figure>
-      <div class="cube-3d" data-cube3d data-letters="corners"></div>
-      <p style="text-align:center"><button type="button" class="button" data-toggle-letters data-shown="1">Hide letters</button></p>
-      <figcaption>Drag the cube. Only corner letters are shown.</figcaption>
-    </figure>
-  </div>
-  <h3>One corner, three letters</h3>
-  <p>The white, red and green corner is <code>C</code>, <code>J</code> and <code>M</code>.</p>
-  <figure data-cube="" data-highlight="C J M"><figcaption>One corner, three letters: <code>C</code>, <code>J</code> and <code>M</code>.</figcaption></figure>
-  <h3>The corner buffer</h3>
-  <p>The corner buffer is <code>A</code>, the top back-left corner. Its other stickers are <code>E</code> and <code>R</code>.</p>
-  <figure data-cube="" data-highlight="b m A E R"><figcaption>The two buffers. You never write their letters when a chain starts at the buffer.</figcaption></figure>
-  <a class="drill-link" href="/drill?drill=CORNER_NOTATION_DRILL&lesson=2&count=5">
-    <span class="drill-link-tag">Drill</span>
-    <strong>Practice: Five corner letters</strong>
-    <span class="drill-link-detail">Opens the Corner Notation drill, 5 pieces</span>
-  </a>
-</section>
-<section>
-  <h2 id="first-path">The lesson 1 list, in letters</h2>
-  <p>"Top-front, front-right" is <code>c j</code>. At b the white-green sticker belongs at c; at c the green-red sticker belongs at j; at j the white-red sticker belongs back at b. Rotating the diagram is fine for inspection; keep the physical cube orientation fixed during execution.</p>
-  <figure data-facelets="UUUUUUUFURFRRRRRRRFRFFFUFFFDDDDDDDDDLLLLLLLLLBBBBBBBBB" data-highlight="b c j" data-arrows="b>c c>j j>b"><figcaption>The lesson 1 chain, now with letters. The buffer <code>b</code> and the stops <code>c</code> and <code>j</code> are outlined.</figcaption></figure>
-</section>
-<section>
-  <h2>Practice</h2>
-  <p>When most answers are right, use the full drills until a letter comes within a couple of seconds.</p>
-  <div class="drill-links">
-    <a class="drill-link" href="/drill?drill=EDGE_NOTATION_DRILL&lesson=2">
+<div id="edge-letters" class="lettering-part">
+  <p class="lettering-part-label"><span>Part 1 of 2</span> Giving edges letters</p>
+  <section>
+    <h2>Why letters?</h2>
+    <p>Remember the path we found in <a href="/intro.html">Lesson 1</a>?</p>
+    <p class="goal"><strong>Top-front → Front-right</strong><br>With letters, the same path is simply <code>c j</code>.</p>
+    <p>A letter is much easier to remember than a location name. We give each sticker its own letter so we also know which way the piece should face.</p>
+  </section>
+  <section>
+    <h2 id="orientation">Hold it the same way</h2>
+    <p>Keep <strong>white on top and green in front</strong>. Letters are assigned to fixed sticker positions. Keep the cube facing the same way throughout a solve.</p>
+    <h3>The edge map</h3>
+    <p>There are 24 edge stickers, so we use lowercase letters <code>a</code> to <code>x</code>. Start at the top-back sticker of the white face and go clockwise: <code>a b c d</code>.</p>
+    <p>Continue through the faces in order: top, left, front, right, back, bottom. View each face straight on. Use the controls to reveal the next four letters.</p>
+    <div class="guided-widget" data-letter-reveal="edges">
+      <figure data-cube="" data-letters="edges"><figcaption>Edge lettering map</figcaption></figure>
+    </div>
+    <details class="lettering-3d">
+      <summary>Explore in 3D</summary>
+      <figure>
+        <div class="cube-3d" data-cube3d data-letters="edges" role="img" aria-label="Rotatable edge lettering map"></div>
+        <p class="lettering-cube-controls"><button type="button" class="button" data-toggle-letters data-shown="1">Hide letters</button></p>
+        <figcaption>Drag the cube to inspect all six faces.</figcaption>
+      </figure>
+    </details>
+  </section>
+  <section>
+    <h2>One edge, two letters</h2>
+    <p>The top-front edge has two stickers. The one facing up is called <code>c</code>. The one facing front is called <code>i</code>.</p>
+    <div class="lettering-pieces">
+      <figure>
+        <div class="color-squares-edge lettering-piece" role="img" aria-label="At home: c is white, i is green">
+          <span class="color-square" style="background:#fff">c</span>
+          <span class="color-square" style="background:#43a047">i</span>
+        </div>
+        <figcaption>At home</figcaption>
+      </figure>
+      <span class="lettering-flip-arrow" aria-hidden="true">→</span>
+      <figure>
+        <div class="color-squares-edge lettering-piece" role="img" aria-label="Flipped: c is green, i is white">
+          <span class="color-square" style="background:#43a047">c</span>
+          <span class="color-square" style="background:#fff">i</span>
+        </div>
+        <figcaption>Flipped</figcaption>
+      </figure>
+    </div>
+    <p>If this edge flips, white and green exchange places. The <strong>letters stay in place, and the colors move with the piece.</strong></p>
+  </section>
+  <section>
+    <h2 id="first-path">The Lesson 1 path, in letters</h2>
+    <p>In Lesson 1 we started at top-right, which is <code>b</code>. The white-green edge belongs at top-front (<code>c</code>). The green-red edge belongs at front-right (<code>j</code>). The white-red edge brings us back to the starting spot.</p>
+    <figure data-cube="F D B U R U' B' D' F' R'" data-letters="edges" data-highlight="b c j" data-arrows="b>c c>j j>b"><figcaption>The same three-edge scramble. Follow b → c → j → b.</figcaption></figure>
+    <p class="goal">Our path to remember is <strong><code>c j</code></strong>. We will learn how to build these lists in <small class="lettering-ref"><a href="/guides/tracing-edges.html">Lesson 3</a></small>.</p>
+  </section>
+  <section>
+    <h2>Practice edge letters</h2>
+    <p>Try naming five stickers. You can refer to the map as you learn.</p>
+    <a class="drill-link" data-landing-start="/drill?drill=EDGE_NOTATION_DRILL&amp;count=5" href="/drill?drill=EDGE_NOTATION_DRILL&amp;count=5">
       <span class="drill-link-tag">Drill</span>
-      <strong>Practice: Edge Notation drill</strong>
-      <span class="drill-link-detail">Opens the Edge Notation drill, 24 pieces</span>
+      <strong>Practice: Five edge letters</strong>
+      <span class="drill-link-detail">Opens the Edge Notation drill, 5 pieces</span>
     </a>
-    <a class="drill-link" href="/drill?drill=CORNER_NOTATION_DRILL&lesson=2">
+  </section>
+  <nav class="lesson-nav"><a rel="prev" href="/intro.html">← 1. Solving the cube piece by piece</a><a class="button" href="#corner-letters">Next: Giving corners letters →</a></nav>
+</div>
+<div id="corner-letters" class="lettering-part">
+  <p class="lettering-part-label"><span>Part 2 of 2</span> Giving corners letters</p>
+  <p><a href="#edge-letters">← Back to Part 1</a></p>
+  <section>
+    <h2>The corner map</h2>
+    <p>Corners follow the same rule. Each corner has three stickers, and we use uppercase letters <code>A</code> to <code>X</code>. Keep white on top and green in front. Start at the top back-left corner of the white face, then go clockwise. The faces follow the same order as for edges.</p>
+    <div class="guided-widget" data-letter-reveal="corners">
+      <figure data-cube="" data-letters="corners"><figcaption>Corner lettering map</figcaption></figure>
+    </div>
+    <details class="lettering-3d">
+      <summary>Explore in 3D</summary>
+      <figure>
+        <div class="cube-3d" data-cube3d data-letters="corners" role="img" aria-label="Rotatable corner lettering map"></div>
+        <p class="lettering-cube-controls"><button type="button" class="button" data-toggle-letters data-shown="1">Hide letters</button></p>
+        <figcaption>Drag the cube to inspect all six faces.</figcaption>
+      </figure>
+    </details>
+  </section>
+  <section>
+    <h2>One corner, three letters</h2>
+    <p>The top-front-right corner has three sticker positions, <code>C</code> on top, <code>J</code> in front and <code>M</code> on the right.</p>
+    <figure>
+      <div class="color-squares-corner lettering-piece" role="img" aria-label="Corner at home: C is white, J is green, M is red">
+        <span class="color-square" style="background:#fff">C</span>
+        <div class="corner-bottom-row">
+          <span class="color-square" style="background:#43a047">J</span>
+          <span class="color-square" style="background:#e53935">M</span>
+        </div>
+      </div>
+      <figcaption>One corner at home</figcaption>
+    </figure>
+  </section>
+  <section>
+    <h2>Practice corner letters</h2>
+    <p>Try naming five corner stickers.</p>
+    <a class="drill-link" href="/drill?drill=CORNER_NOTATION_DRILL&amp;lesson=2&amp;count=5">
       <span class="drill-link-tag">Drill</span>
-      <strong>Practice: Corner Notation drill</strong>
-      <span class="drill-link-detail">Opens the Corner Notation drill, 24 pieces</span>
+      <strong>Practice: Five corner letters</strong>
+      <span class="drill-link-detail">Opens the Corner Notation drill, 5 pieces</span>
     </a>
-  </div>
-  <p>Or open the <a href="/practice/speffz-trainer.html">Speffz letter trainer</a> landing page.</p>
-</section>
-<section>
-  <h2>Check yourself</h2>
-  <details><summary>Which letter is the white sticker of the white and green edge?</summary><p><code>c</code>.</p></details>
-  <details><summary>Which three letters make up the corner buffer?</summary><p><code>A</code>, <code>E</code> and <code>R</code>.</p></details>
-  <details><summary>The lesson 1 list, in letters?</summary><p><code>c j</code>.</p></details>
-  <details><summary>If an edge flips, do its position letters change?</summary><p>No. The colors occupying the fixed positions change.</p></details>
-  <p class="goal"><strong>Ready to continue:</strong> You can identify about 90% of sampled edge and corner stickers.</p>
-</section>
-<div data-lead-capture data-placement="lesson_end"></div>
-<nav class="lesson-nav"><a rel="prev" href="/intro.html">← 1. Solving the cube piece by piece</a><a rel="next" href="/guides/tracing-edges.html">3. Tracing edges →</a></nav>
+  </section>
+  <section>
+    <h2>What did we learn?</h2>
+    <ul>
+      <li>Keep the same cube orientation.</li>
+      <li>Every edge has two letters, and every corner has three.</li>
+      <li>Letters belong to sticker positions. They stay in place when pieces move.</li>
+    </ul>
+    <p>In the tracing lessons, we will start at the edge buffer <code>b</code> (<a href="/guides/tracing-edges.html">Lesson 3</a>) and the corner buffer <code>A</code> (<a href="/guides/tracing-corners.html">Lesson 4</a>).</p>
+    <details><summary>If a corner twists, do its letters change?</summary><p>No. The colors move between the fixed letter positions.</p></details>
+  </section>
+  <section>
+    <h2>Keep practicing</h2>
+    <p>You can use these drills to become familiar with the letters over time.</p>
+    <div class="drill-links">
+      <a class="drill-link" href="/drill?drill=EDGE_NOTATION_DRILL&amp;lesson=2"><strong>Edge notation drill</strong><span class="drill-link-detail">24 stickers</span></a>
+      <a class="drill-link" href="/drill?drill=CORNER_NOTATION_DRILL&amp;lesson=2"><strong>Corner notation drill</strong><span class="drill-link-detail">24 stickers</span></a>
+    </div>
+    <p><a href="/guides/speffz-notation.html">Print the Speffz chart</a></p>
+  </section>
+  <div data-lead-capture data-placement="lesson_end"></div>
+  <nav class="lesson-nav"><a href="#edge-letters">← Back to Part 1</a><a rel="next" href="/guides/tracing-edges.html">3. Tracing edges →</a></nav>
+</div>
 </main>
 </body>
 </html>

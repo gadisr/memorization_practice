@@ -70,9 +70,11 @@ function checkLandingDifferentiationAndMaps(): void {
   assert.match(lesson, /Lesson 2 of 10/);
   assert.match(reference, /Reference/);
   assert.match(trainer, /Practice/);
-  const lessonHead = lesson.slice(0, lesson.indexOf('The scheme') === -1 ? 2500 : lesson.indexOf('The scheme') + 800);
   assert.match(lesson, /data-cube/);
-  assert.ok(lesson.indexOf('data-cube') < lesson.indexOf('The edge map'));
+  assert.ok(lesson.indexOf('The edge map') < lesson.indexOf('data-letter-reveal="edges"'));
+  assert.equal((lesson.match(/data-letter-reveal=/g) ?? []).length, 2);
+  assert.equal((lesson.match(/data-cube3d/g) ?? []).length, 2);
+  assert.ok(!lesson.includes('90%'));
   assert.ok(reference.indexOf('data-cube') < reference.indexOf('<h2>Algorithms</h2>'));
   assert.ok(reference.indexOf('Print this page') < reference.indexOf('<h2>Letters</h2>'));
   assert.match(reference, /Print-ready|print-ready/);

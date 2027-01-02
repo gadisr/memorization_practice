@@ -16,7 +16,7 @@ async function mockFeedback(page: Page) {
   return writes;
 }
 async function openLesson(page: Page, href: string) {
-  await page.goto(href === '/intro.html' ? '/intro.html#solve' : href);
+  await page.goto(href === '/intro.html' ? '/intro.html#solve' : href === '/lettering-system.html' ? href + '#corner-letters' : href);
 }
 test('all lessons have one private feedback prompt and exclude reference pages', async({page})=>{
   await mockFeedback(page);

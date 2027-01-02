@@ -56,7 +56,7 @@ test('lettering lesson and reference open the five-sticker experience from one a
   test.setTimeout(60_000);
   const analytics = await intercept(page);
   await page.goto('/lettering-system.html');
-  await expect(page.locator('figure[data-cube] svg').first()).toBeVisible();
+  await expect(page.locator('[data-letter-reveal="edges"] svg').first()).toBeVisible();
   await expect(page.locator('[data-landing-start]')).toHaveCount(1);
   await page.locator('[data-landing-start]').click();
   await expect(page).toHaveURL(/drill=EDGE_NOTATION_DRILL/);

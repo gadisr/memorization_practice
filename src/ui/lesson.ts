@@ -115,39 +115,48 @@ function drawAnimations(): void {
 function drawCube3d(): void {
   const animWindow = animCubeWindow();
   document.querySelectorAll<HTMLElement>('[data-cube3d]').forEach((container, i) => {
-    const id = `cube-3d-${i}`;
-    container.id = id;
-    const filter = letterFilter(container.dataset.letters) ?? 'off';
-    const keep = words(container.dataset.keep);
-    const facelets = toAnimCubeFacelets(diagramState(container.dataset), keep.length ? keep : undefined);
-    const showLetters = filter !== 'off';
-    if (showLetters) {
-      animWindow.acjs_letterOrientations ??= {};
-      animWindow.acjs_letterOrientations[id] = LETTER_ORIENTATIONS;
-    }
-    AnimCube3([
-      `id=${id}`,
-      'wca=1',
-      'edit=0',
-      'buttonbar=0',
-      'bgcolor=ffffff',
-      `facelets=${facelets}`,
-      'showletters=0'
-    ].join('&'));
-    if (showLetters) {
-      animWindow.acjs_setLetters?.[id]?.(toAnimCubeLetters(filter === 'edges' || filter === 'corners' ? filter : 'all'));
-      animWindow.acjs_setShowLetters?.[id]?.(true);
-    }
+    const disclosure = container.closest<HTMLDetailsElement>('details.lettering-3d');
+    const initialize = () => {
+      if (container.querySelector('canvas') || (disclosure && (!disclosure.open || container.clientWidth === 0))) return;
+      const id = `cube-3d-${i}`;
+      container.id = id;
+      const filter = letterFilter(container.dataset.letters) ?? 'off';
+      const keep = words(container.dataset.keep);
+      const facelets = toAnimCubeFacelets(diagramState(container.dataset), keep.length ? keep : undefined);
+      const showLetters = filter !== 'off';
+      if (showLetters) {
+        animWindow.acjs_letterOrientations ??= {};
+        animWindow.acjs_letterOrientations[id] = LETTER_ORIENTATIONS;
+      }
+      AnimCube3([
+        `id=${id}`,
+        'wca=1',
+        'edit=0',
+        'buttonbar=0',
+        'bgcolor=ffffff',
+        `facelets=${facelets}`,
+        'showletters=0'
+      ].join('&'));
+      if (showLetters) {
+        animWindow.acjs_setLetters?.[id]?.(toAnimCubeLetters(filter === 'edges' || filter === 'corners' ? filter : 'all'));
+        animWindow.acjs_setShowLetters?.[id]?.(true);
+      }
 
-    const button = container.parentElement?.querySelector<HTMLButtonElement>('[data-toggle-letters]');
-    button?.addEventListener('click', () => {
-      const setter = animWindow.acjs_setShowLetters?.[id];
-      if (!setter) return;
-      const shown = button.dataset.shown !== '0';
-      setter(!shown);
-      button.dataset.shown = shown ? '0' : '1';
-      button.textContent = shown ? 'Show letters' : 'Hide letters';
-    });
+      const button = container.parentElement?.querySelector<HTMLButtonElement>('[data-toggle-letters]');
+      button?.addEventListener('click', () => {
+        const setter = animWindow.acjs_setShowLetters?.[id];
+        if (!setter) return;
+        const shown = button.dataset.shown !== '0';
+        setter(!shown);
+        button.dataset.shown = shown ? '0' : '1';
+        button.textContent = shown ? 'Show letters' : 'Hide letters';
+      });
+    };
+    if (disclosure) {
+      disclosure.addEventListener('toggle', initialize);
+      window.addEventListener('hashchange', initialize);
+    }
+    initialize();
   });
 }
 
@@ -253,9 +262,11 @@ function trackLessonPage(): void {
 }
 
 function keepLessonTitleInView(): void {
-  if (!document.getElementById('solve')) return;
   const hash = location.hash;
-  if (hash === '#solve' || hash === '#trace' || hash === '') window.scrollTo(0, 0);
+  const intro = document.getElementById('solve');
+  const lettering = document.getElementById('edge-letters');
+  if ((intro && ['#solve', '#trace', ''].includes(hash)) ||
+      (lettering && ['#edge-letters', '#corner-letters', ''].includes(hash))) window.scrollTo(0, 0);
 }
 
 showLessonPlace();
@@ -281,7 +292,7 @@ function loadAnimCubes(): void {
 // window load, so wait until then and, if Part 1 is still hidden, until it is shown.
 if (document.querySelector('.cube-anim, [data-cube3d]')) {
   const hiddenCube = () => Array.from(document.querySelectorAll<HTMLElement>('[data-cube3d]'))
-    .find(el => el.offsetParent === null || el.clientWidth === 0);
+    .find(el => !el.closest('details.lettering-3d') && (el.offsetParent === null || el.clientWidth === 0));
   let loaded = false;
   const showWhenVisible = () => {
     if (loaded || hiddenCube()) return;
