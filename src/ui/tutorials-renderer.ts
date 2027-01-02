@@ -35,7 +35,7 @@ export const TUTORIAL_GUIDES: TutorialGuide[] = [
   },
   {
     title: '3. Tracing edges',
-    description: 'Follow cycles, circuit-break, handle flipped edges.',
+    description: 'Follow cycles, trace extra cycles, handle flipped edges.',
     href: '/guides/tracing-edges.html',
     categories: ['memorization'],
     icon: 'route',

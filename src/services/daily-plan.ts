@@ -189,7 +189,7 @@ function courseStep(progress: CourseProgress): DailyPlanStep {
         label: 'Trace one corner scramble',
         minutes: 3,
         href: lessonPracticeHref('CORNER_TRACING_DRILL', 4),
-        reason: 'The current course skill is corner tracing, including cycle breaks.',
+        reason: 'The current course skill is corner tracing, including extra cycles.',
         drillType: DrillType.CORNER_TRACING_DRILL
       });
     case 5:

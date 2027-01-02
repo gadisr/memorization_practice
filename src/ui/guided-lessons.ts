@@ -1,9 +1,10 @@
-import { EXAMPLES, type Example, type ExampleId, startState, guidedSteps, gradeMemo, pieceGroup, stickerColors, destination, executionStages, solvePlan, parityDecision, recallDifference } from '../services/course-examples.js';
+import { mountCycleDiscovery, mountFlippedEdges, mountEdgeChallenge, mountEdgeWalkthrough, mountEdgePractice, openCycleSection } from './edge-trace-lesson.js';
+import { mountCornerChallenge, mountCornerCycles, mountTwistedCorners, mountCornerPractice } from './corner-trace-lesson.js';
+import { EXAMPLES, type Example, type ExampleId, startState, gradeMemo, executionStages, solvePlan, parityDecision, recallDifference } from '../services/course-examples.js';
 import { renderCubeDiagram } from './cube-diagram.js';
 import { applyLetter, CORNER_LETTERS, EDGE_LETTERS } from '../services/execution-tracker.js';
 import { SOLVED_FACELETS, applyMovesToFacelets } from '../services/cube-facelets.js';
 import { generate_scramble_sequence } from '../services/cube-scrambler.js';
-import { type PieceType } from '../services/tracing-grader.js';
 import { PARITY_ALGORITHM } from '../services/move-applier.js';
 import { trackEvent } from '../services/analytics.js';
 import { recordAttempt, readAttempts } from '../storage/attempt-journal-local.js';
@@ -15,60 +16,11 @@ const choose = (host:HTMLElement) => by<HTMLSelectElement>(host,'select');
 const status = (host:HTMLElement,message:string) => {by(host,'[role=status]').textContent=message;};
 const spaced = (s:string) => [...s].join(' ');
 const ids = (value:string|undefined):ExampleId[] => (value??'').split(' ').filter(id=>id in EXAMPLES) as ExampleId[];
-function selectExamples(list:ExampleId[]) {return '<label>Example <select>'+list.map(id=>'<option value="'+id+'">'+EXAMPLES[id].title+'</option>').join('')+'</select></label>';}
-const selected = (host:HTMLElement) => EXAMPLES[choose(host).value as ExampleId];
 function event(name:'start'|'complete',kind:string,example:string,assisted=false) {
   trackEvent('guided_exercise_'+name,{exercise:kind,example,assisted});
 }
 function diagram(host:HTMLElement,state:string,highlight:string[]=[],letters:'off'|'edges'|'corners'|'all'='all') {
   by(host,'[data-diagram]').innerHTML=renderCubeDiagram({facelets:state,highlight,letters,fadeOthers:false});
-}
-function traceWidget(host:HTMLElement) {
-  const type=host.dataset.type as PieceType;
-  const list=ids(host.dataset.guidedTrace);
-  host.innerHTML=selectExamples(list)+`
-    <div data-diagram></div><p data-question></p><p data-memo></p><p data-visited></p>
-    <form><label>Destination <select data-answer aria-label="Destination"></select></label> <button type="submit">Check destination</button></form>
-    <div class="guided-actions"><button data-hint>Hint</button><button data-reveal>Reveal step</button><button data-back>Back</button><button data-reset>Reset</button></div>
-    <p role="status" aria-live="polite"></p>`;
-  let e:Example,steps:ReturnType<typeof guidedSteps>,at=0,assisted=false,completed=false;
-  const answer=by<HTMLSelectElement>(host,'[data-answer]');
-  answer.innerHTML='<option value="">Choose a destination</option>'+[...(type==='edge'?'abcdefghijklmnopqrstuvwx':'ABCDEFGHIJKLMNOPQRSTUVWX')].map(l=>'<option>'+l+'</option>').join('')+'<option value="buffer">Back to the buffer</option>';
-  function render() {
-    const step=steps[at],done=!step;
-    const memo=steps.slice(0,at).map(s=>s.append).join('');
-    const visited=new Set(steps.slice(0,at).flatMap(s=>[s.at,...(s.append?[s.append]:[])]).map(l=>pieceGroup(l,type).sort().join('/')));
-    const groups=[...new Set([...(type==='edge'?'abcdefghijklmnopqrstuvwx':'ABCDEFGHIJKLMNOPQRSTUVWX')].map(l=>pieceGroup(l,type).sort().join('/')))];
-    diagram(host,startState(e),step?[step.at]:[],type==='edge'?'edges':'corners');
-    by(host,'[data-question]').textContent=done?'Path complete. Check for any remaining misplaced pieces.':step.kind==='break'?'Other pieces remain. For this example start a new cycle at '+step.at+'. Write that opening target.':'Look at '+step.at+': '+stickerColors(startState(e),step.at,type).join(' / ')+'. Where does the first sticker belong?';
-    by(host,'[data-memo]').textContent='Memo: '+(spaced(memo)||'—');
-    by(host,'[data-visited]').textContent='Visited '+visited.size+' / '+groups.length+' physical pieces: '+([...visited].join(', ')||'none')+'. Other pieces may already be solved.';
-    by<HTMLFormElement>(host,'form').hidden=done; by<HTMLButtonElement>(host,'[data-hint]').disabled=done; by<HTMLButtonElement>(host,'[data-reveal]').disabled=done;
-    by<HTMLButtonElement>(host,'[data-back]').disabled=at===0; answer.value='';
-  }
-  function reset(){e=selected(host);steps=guidedSteps(e,type);at=0;assisted=false;completed=false;status(host,'');render();event('start','trace',e.id);}
-  function advance(reveal=false) {
-    const step=steps[at]; if(!step)return;
-    if(!reveal && answer.value!==step.answer && !(step.kind==='close'&&answer.value===destination(startState(e),step.at,type))){status(host,'Try again. Match the outlined sticker and its other color'+(type==='corner'?'s':'')+' to the centers.');return;}
-    if(reveal)assisted=true;
-    const message=step.kind==='close'?'The path reaches the buffer piece. Do not append a buffer letter. Scan for any remaining pieces.':step.kind==='break'?'Write the opening letter; trace until this physical piece is reached again.':'Write '+step.append+'. Follow that sticker next.';
-    at++;render();status(host,message);
-    if(at===steps.length&&!completed){completed=true;event('complete','trace',e.id,assisted);}
-    else answer.focus();
-  }
-  by(host,'form').addEventListener('submit',ev=>{ev.preventDefault();advance();});
-  by(host,'[data-reveal]').onclick=()=>advance(true);
-  by(host,'[data-hint]').onclick=()=>{assisted=true;const s=steps[at];if(s)status(host,s.kind==='break'?'Choose the opening position named above.':'Start with '+stickerColors(startState(e),s.at,type)[0]+'. Find the face with that center.');};
-  by(host,'[data-back]').onclick=()=>{if(at>0){at--;assisted=true;render();status(host,'Previous step restored.');}};
-  choose(host).onchange=reset;by(host,'[data-reset]').onclick=reset;reset();
-}
-function independent(host:HTMLElement) {
-  const type=host.dataset.type as PieceType;
-  let state:string;
-  host.innerHTML='<p data-scramble></p><div data-diagram></div><form><label>Your memo <input autocomplete="off" spellcheck="false" aria-label="Your memo"></label> <button>Check trace</button></form><button data-new>New scramble</button><p role="status"></p>';
-  function reset(){const scramble=generate_scramble_sequence(12);state=applyMovesToFacelets(SOLVED_FACELETS,scramble.split(' '));by(host,'[data-scramble]').textContent='Scramble: '+scramble;diagram(host,state,[],type==='edge'?'edges':'corners');by<HTMLInputElement>(host,'input').value='';status(host,'');event('start','independent-'+type,'random');}
-  by(host,'form').onsubmit=ev=>{ev.preventDefault();try{const result=gradeMemo(state,by<HTMLInputElement>(host,'input').value,type);status(host,result.isSolved?'Correct! Every '+type+' is home and oriented.':'Some pieces are still unsolved. Check orientation and any missed cycles.');if(result.isSolved)event('complete','independent-'+type,'random');}catch(err){status(host,(err as Error).message);}};
-  by(host,'[data-new]').onclick=reset;reset();
 }
 function letterReveal(host:HTMLElement) {
   const type=host.dataset.letterReveal==='corners'?'corners':'edges';
@@ -184,9 +136,15 @@ function diagnostic(host:HTMLElement){
   host.innerHTML='<label>What needs practice? <select>'+options.map(([l],i)=>'<option value="'+i+'">'+l+'</option>').join('')+'</select></label><p><a data-recommendation>Review this skill</a></p>';const draw=()=>{const [label,href]=options[Number(choose(host).value)];const a=by<HTMLAnchorElement>(host,'[data-recommendation]');a.href=href;a.textContent='Practice: '+label;};choose(host).onchange=draw;draw();
 }
 export function mountGuidedLessons(sync:()=>Promise<boolean>) {
-  const widgets:[string,(h:HTMLElement)=>void][]=[['[data-guided-trace]',traceWidget],['[data-independent-trace]',independent],['[data-letter-reveal]',letterReveal],['[data-execution]',viewer],['[data-parity-quiz]',parityWidget],['[data-recall]',recallWidget],['[data-guided-solve]',h=>firstSolve(h,sync)],['[data-diagnostic]',diagnostic]];
+  const widgets:[string,(h:HTMLElement)=>void][]=[['[data-cycle-discovery]',mountCycleDiscovery],['[data-flipped-edges]',mountFlippedEdges],['[data-edge-challenge]',mountEdgeChallenge],['[data-edge-walkthrough]',mountEdgeWalkthrough],['[data-edge-practice]',mountEdgePractice],['[data-corner-challenge]',mountCornerChallenge],['[data-corner-cycles]',mountCornerCycles],['[data-twisted-corners]',mountTwistedCorners],['[data-corner-practice]',mountCornerPractice],['[data-letter-reveal]',letterReveal],['[data-execution]',viewer],['[data-parity-quiz]',parityWidget],['[data-recall]',recallWidget],['[data-guided-solve]',h=>firstSolve(h,sync)],['[data-diagnostic]',diagnostic]];
   const mount=(host:HTMLElement,fn:(h:HTMLElement)=>void)=>{host.dataset.guidedMounted='1';fn(host);};
   for(const [selector,fn] of widgets)document.querySelectorAll<HTMLElement>(selector).forEach(host=>{if(!host.dataset.guidedMounted)mount(host,fn);});
+  openCycleSection();
+  window.addEventListener("hashchange",openCycleSection);
+  document.querySelectorAll<HTMLAnchorElement>('a[href="#new-cycle"], a[href="#flipped-edges"], a[href="#twisted-corners"]').forEach(a=>a.addEventListener('click',()=>{
+    const selector=a.hash==='#new-cycle'?(document.querySelector('#corner-cycles')?'#corner-cycles':'#cycle-breaks'):a.hash==='#twisted-corners'?'#corner-twists':'#edge-orientation';
+    const d=document.querySelector<HTMLDetailsElement>(selector);if(d)d.open=true;
+  }));
   let identity=readActiveAccountId();
   const resetOnIdentity=()=>{const next=readActiveAccountId();if(next===identity)return;identity=next;for(const [selector,fn] of widgets)document.querySelectorAll<HTMLElement>(selector).forEach(host=>{if(host.hasAttribute('data-guided-solve'))host.dispatchEvent(new Event('guided-reset'));else mount(host,fn);});};
   window.addEventListener('storage',resetOnIdentity);window.addEventListener('pageshow',resetOnIdentity);window.addEventListener('focus',resetOnIdentity);window.addEventListener('identity-changed',resetOnIdentity);
