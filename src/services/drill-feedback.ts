@@ -39,7 +39,7 @@ const NOTATION_TAGS: FeedbackTag[] = [
 ];
 
 const TRACING_TAGS: FeedbackTag[] = [
-  { id: 'cycle-break', label: 'Cycle break' },
+  { id: 'cycle-break', label: 'Starting another cycle' },
   { id: 'buffer', label: 'Buffer' },
   { id: 'orientation', label: 'Orientation' },
   { id: 'lost-trace', label: 'Lost the trace' },
@@ -66,9 +66,9 @@ const NEXT_STEP: Record<string, string> = {
   'sticker-side': 'You reported sticker side. Recheck which sticker the highlighted color names.',
   'letter-recall': 'You reported letter recall. Review the missed stickers, then try a short mixed set.',
   orientation: 'You reported orientation. Check which side of the piece you are naming or tracing.',
-  'cycle-break': 'You reported a cycle break. Replay the trace on paper and mark each break.',
+  'cycle-break': 'You reported starting another cycle. Replay the trace on paper and mark where each extra cycle starts.',
   buffer: 'You reported the buffer. Trace from the buffer again on a short scramble.',
-  'lost-trace': 'You reported losing the trace. Replay the same scramble slowly and compare cycle breaks.',
+  'lost-trace': 'You reported losing the trace. Replay the same scramble slowly and compare each cycle.',
   'image-recall': 'You reported image recall. Rehearse one pair at a time before the next short set.',
   'story-link': 'You reported the story link. Rebuild the link between two pairs before recalling.',
   'lost-memo': 'You reported losing the memo. Rehearse a shorter group, then recall it.',

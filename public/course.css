@@ -475,3 +475,32 @@ html.dark .lesson {
 .lettering-piece .color-square { display: grid; place-items: center; width: 54px; height: 54px; color: #101725; font-size: 1.35rem; font-weight: 700; }
 .lettering-piece, .lettering-piece .corner-bottom-row { gap: 4px; }
 .lettering-flip-arrow { color: var(--color-primary); font-size: 1.5em; }
+
+/* Lesson 3: rotating camera over a fixed scramble */
+.lesson .trace-viewport { width: min(100%, 300px); margin: 8px auto; touch-action: none; user-select: none; cursor: grab; }
+.lesson .trace-viewport.is-dragging { cursor: grabbing; }
+.lesson .trace-viewport:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 4px; border-radius: 8px; }
+.lesson .trace-viewport svg { display: block; width: 100%; height: auto; pointer-events: none; }
+.lesson .trace-instruction { text-align: center; font-size: .85rem; color: var(--text-secondary); }
+.lesson .trace-controls { justify-content: center; }
+.lesson .trace-controls button[aria-pressed="false"] { background: var(--bg-secondary); color: var(--text-primary); border: 1px solid var(--border-color, #64748b); }
+.lesson .trace-pair { display: flex; align-items: center; gap: 8px; margin: 10px 0; }
+.lesson .trace-pair > span { display: flex; flex-direction: column; align-items: center; font-size: .8rem; }
+.lesson .trace-color { display: grid; place-items: center; width: 48px; height: 44px; border: 2px solid #263040; border-radius: 6px; }
+.lesson .trace-answer { margin-top: 14px; padding: 10px 12px; border: 1px solid var(--border-color, #64748b); border-radius: 8px; }
+.lesson .trace-part-two > summary { cursor: pointer; padding: 12px; border: 1px solid var(--border-color, #64748b); border-radius: 8px; scroll-margin-top: 80px; }
+.lesson .trace-part-two > section { margin-top: 12px; }
+
+
+.lesson .trace-example-nav { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.lesson .trace-example-nav button { background: var(--bg-secondary); color: var(--text-primary); border: 1px solid var(--border-color, #64748b); }
+.lesson .trace-example-nav button[aria-current="step"] { background: var(--color-primary); color: #fff; border-color: var(--color-primary); }
+.lesson .trace-example-actions { margin-top: 14px; }
+.lesson .trace-answer > summary { cursor: pointer; font-weight: 600; }
+.lesson .trace-step-states { display: grid; gap: 18px; margin: 16px 0; }
+.lesson .trace-step-states figure { margin: 0; }
+.lesson .trace-step-states figcaption { text-align: center; font-weight: 600; margin-bottom: 4px; }
+.lesson .trace-step-states p { margin: 8px 0 0; }
+@media (min-width: 768px) {
+  .lesson .trace-step-states { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; }
+}
