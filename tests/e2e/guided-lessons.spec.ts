@@ -396,10 +396,29 @@ test('corner setup viewer, parity mismatch and recall',async({page})=>{
   const parity=page.locator('[data-parity-quiz]');
   for(const label of ['No fix','Run the fix','No fix','Run the fix','Check both traces']){await parity.getByRole('button',{name:label,exact:true}).click();await expect(parity.getByRole('status')).toContainText('Correct');await parity.getByRole('button',{name:'Next question'}).click();}
   await page.goto('/guides/improve-visualization-memory.html');
-  const recall=page.locator('[data-recall]');
+  await expect(page.locator('[data-recall]')).toHaveCount(3);
+  const pathRecall=page.locator('[data-recall][data-recall-mode="path"]');
+  await expect(pathRecall.locator('[data-list]')).toHaveText('j → v → k → c');
+  await expect(pathRecall.getByLabel('Your image or story (optional)')).toHaveCount(0);
+  await pathRecall.getByRole('button',{name:'Hide letters',exact:true}).click();
+  await pathRecall.getByLabel('Recall').fill('j k v c');
+  await pathRecall.getByRole('button',{name:'Check recall'}).click();
+  await expect(pathRecall.getByRole('status')).toContainText('Check letter 2');
+  await expect(pathRecall.getByRole('status')).not.toContainText('pair');
+  await pathRecall.getByLabel('Recall').fill('j v k c');
+  await pathRecall.getByRole('button',{name:'Check recall'}).click();
+  await expect(pathRecall.getByRole('status')).toContainText('Correct');
+  await page.goto('/guides/improve-visualization-memory.html?v=memo#person-item');
+  await expect(page.locator('#person-item')).toHaveJSProperty('open', true);
+  const recall=page.locator('#person-item [data-recall]');
   await recall.getByRole('button',{name:'Hide letters',exact:true}).click();await recall.getByLabel('Recall').fill('vh px cn c');
   await recall.getByRole('button',{name:'Check recall'}).click();await expect(recall.getByRole('status')).toContainText('letter 3');
   await recall.getByLabel('Recall').fill('vh xp cn c');await recall.getByRole('button',{name:'Check recall'}).click();await expect(recall.getByRole('status')).toContainText('Correct');
+  await page.goto('/guides/improve-visualization-memory.html?v=memo#memory-palace');
+  await expect(page.locator('#memory-palace')).toHaveJSProperty('open', true);
+  await page.goto('/guides/improve-visualization-memory.html?v=memo');
+  await page.getByRole('link',{name:'Continue to person and item pictures'}).click();
+  await expect(page.locator('#person-item')).toHaveJSProperty('open', true);
 });
 test('first solve guides all reference stages without revealing memos while blind',async({page})=>{
   test.setTimeout(90000);
@@ -428,13 +447,22 @@ test('first solve guides all reference stages without revealing memos while blin
   await expect(w.locator('[data-scramble]')).toContainText('Scramble from solved');
 });
 test('guided drafts are cleared on identity change',async({page})=>{
-  await page.goto('/guides/improve-visualization-memory.html');
-  const w=page.locator('[data-recall]');
-  await w.getByLabel('Your image or story (optional)').fill('private draft');
-  await w.getByLabel('Recall').fill('c j');
+  await page.goto('/guides/improve-visualization-memory.html?v=memo');
+  await page.locator('#person-item').evaluate((el:HTMLDetailsElement)=>{el.open=true;});
+  await page.locator('#memory-palace').evaluate((el:HTMLDetailsElement)=>{el.open=true;});
+  const widgets=page.locator('[data-recall]');
+  await expect(widgets).toHaveCount(3);
+  await widgets.nth(0).getByLabel('Recall').fill('j v');
+  await widgets.nth(1).getByLabel('Your image or story (optional)').fill('private draft');
+  await widgets.nth(1).getByLabel('Recall').fill('c j');
+  await widgets.nth(2).getByLabel('Your image or story (optional)').fill('corner draft');
+  await widgets.nth(2).getByLabel('Recall').fill('K N');
   await page.evaluate(()=>{localStorage.setItem('bld_active_account','synthetic-other-user');window.dispatchEvent(new Event('identity-changed'));});
-  await expect(w.getByLabel('Your image or story (optional)')).toHaveValue('');
-  await expect(w.getByLabel('Recall')).toHaveValue('');
+  await expect(widgets.nth(0).getByLabel('Recall')).toHaveValue('');
+  await expect(widgets.nth(1).getByLabel('Your image or story (optional)')).toHaveValue('');
+  await expect(widgets.nth(1).getByLabel('Recall')).toHaveValue('');
+  await expect(widgets.nth(2).getByLabel('Your image or story (optional)')).toHaveValue('');
+  await expect(widgets.nth(2).getByLabel('Recall')).toHaveValue('');
 });
 
 test('Lesson 2 reveals one map per part and offers optional 3D', async ({page})=>{

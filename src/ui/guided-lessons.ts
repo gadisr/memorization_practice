@@ -53,17 +53,23 @@ function parityWidget(host:HTMLElement) {
   host.querySelectorAll<HTMLButtonElement>('[data-choice]').forEach(b=>b.onclick=()=>{const [e,c]=examples[i],expected=parityDecision(e,c);if(b.dataset.choice!==expected){status(host,'Count both lists. If their parity differs, recheck the traces.');return;}status(host,expected==='mismatch'?'Correct. The totals must have the same parity.':expected==='odd'?'Correct. An odd number of edge swaps leaves the extra corner swap.':'Correct. The extra corner swaps cancel.');if(!solved){solved=true;by<HTMLButtonElement>(host,'[data-next]').disabled=false;if(i===examples.length-1)event('complete','parity','counts');}});
   by(host,'[data-next]').onclick=()=>{i=(i+1)%examples.length;draw();};draw();event('start','parity','counts');
 }
+function recallLists(host:HTMLElement):string[] {
+  const configured=(host.dataset.recallLists??'').split(/\s+/).map(list=>list.replace(/[^A-Za-z]/g,'')).filter(Boolean);
+  return configured.length?configured:['vhxpcnc','KNCSDOD','cjvknx','BQMD'];
+}
 function recallWidget(host:HTMLElement) {
-  const lists=['vhxpcnc','KNCSDOD','cjvknx','BQMD'];let i=0,hidden=false,timer:number|undefined;
-  host.innerHTML='<p data-list></p><label>Your image or story (optional)<textarea rows="2"></textarea></label><div class="guided-actions"><button data-hide>Hide letters</button><button data-timer>Hide after 15 seconds</button><button data-new>Another list</button></div><form><label>Recall <input autocomplete="off" spellcheck="false"></label> <button>Check recall</button></form><p role="status"></p>';
+  const lists=recallLists(host),path=host.dataset.recallMode==='path';
+  let i=0,hidden=false,timer:number|undefined;
+  host.innerHTML='<p data-list></p>'+(path?'':'<label>Your image or story (optional)<textarea rows="2"></textarea></label>')+'<div class="guided-actions"><button data-hide>Hide letters</button><button data-timer>Hide after 15 seconds</button><button data-new>Another list</button></div><form><label>Recall <input autocomplete="off" spellcheck="false"></label> <button>Check recall</button></form><p role="status"></p>';
   const listElement=by(host,'[data-list]');
-  const draw=()=>{by(host,'[data-list]').textContent=hidden?'Letters hidden':(lists[i].match(/.{1,2}/g)??[]).join(' · ');by(host,'[data-hide]').textContent=hidden?'Reveal letters':'Hide letters';};
-  const setHidden=(value:boolean)=>{hidden=value;by<HTMLTextAreaElement>(host,'textarea').hidden=value;draw();};
+  const showList=()=>path?[...lists[i]].join(' → '):(lists[i].match(/.{1,2}/g)??[]).join(' · ');
+  const draw=()=>{by(host,'[data-list]').textContent=hidden?'Letters hidden':showList();by(host,'[data-hide]').textContent=hidden?'Reveal letters':'Hide letters';};
+  const setHidden=(value:boolean)=>{hidden=value;const notes=host.querySelector<HTMLTextAreaElement>('textarea');if(notes)notes.hidden=value;draw();};
   const clear=()=>{window.clearTimeout(timer);timer=undefined;};
   by(host,'[data-hide]').onclick=()=>{clear();setHidden(!hidden);status(host,'');};
   by(host,'[data-timer]').onclick=()=>{clear();setHidden(false);status(host,'Letters will hide after 15 seconds.');timer=window.setTimeout(()=>{if(host.querySelector('[data-list]')!==listElement)return;setHidden(true);status(host,'Recall the list now.');},15000);};
-  by(host,'[data-new]').onclick=()=>{clear();i=(i+1)%lists.length;setHidden(false);by<HTMLInputElement>(host,'input').value='';by<HTMLTextAreaElement>(host,'textarea').value='';status(host,'');event('start','recall','short-list');};
-  by(host,'form').onsubmit=ev=>{ev.preventDefault();if(!hidden){status(host,'Hide the letters before checking your recall.');return;}const diff=recallDifference(lists[i],by<HTMLInputElement>(host,'input').value);status(host,diff===-1?'Correct, including the order!':'Check letter '+(diff+1)+', in pair '+(Math.floor(diff/2)+1)+'. Reveal the list and try again.');if(diff===-1)event('complete','recall','short-list');};draw();
+  by(host,'[data-new]').onclick=()=>{clear();i=(i+1)%lists.length;setHidden(false);by<HTMLInputElement>(host,'input').value='';const notes=host.querySelector<HTMLTextAreaElement>('textarea');if(notes)notes.value='';status(host,'');event('start','recall','short-list');};
+  by(host,'form').onsubmit=ev=>{ev.preventDefault();if(!hidden){status(host,'Hide the letters before checking your recall.');return;}const diff=recallDifference(lists[i],by<HTMLInputElement>(host,'input').value);status(host,diff===-1?'Correct, including the order!':'Check letter '+(diff+1)+(path?'':', in pair '+(Math.floor(diff/2)+1))+'. Reveal the list and try again.');if(diff===-1)event('complete','recall','short-list');};draw();
 }
 function firstSolve(host:HTMLElement,sync:()=>Promise<boolean>) {
   const stages:ExampleId[]=['edge-3','corner-3','combined','short-odd','full-odd','full-even'];
@@ -141,8 +147,8 @@ export function mountGuidedLessons(sync:()=>Promise<boolean>) {
   for(const [selector,fn] of widgets)document.querySelectorAll<HTMLElement>(selector).forEach(host=>{if(!host.dataset.guidedMounted)mount(host,fn);});
   openCycleSection();
   window.addEventListener("hashchange",openCycleSection);
-  document.querySelectorAll<HTMLAnchorElement>('a[href="#new-cycle"], a[href="#flipped-edges"], a[href="#twisted-corners"]').forEach(a=>a.addEventListener('click',()=>{
-    const selector=a.hash==='#new-cycle'?(document.querySelector('#corner-cycles')?'#corner-cycles':'#cycle-breaks'):a.hash==='#twisted-corners'?'#corner-twists':'#edge-orientation';
+  document.querySelectorAll<HTMLAnchorElement>('a[href="#new-cycle"], a[href="#flipped-edges"], a[href="#twisted-corners"], a[href="#person-item"], a[href="#memory-palace"]').forEach(a=>a.addEventListener('click',()=>{
+    const selector=a.hash==='#new-cycle'?(document.querySelector('#corner-cycles')?'#corner-cycles':'#cycle-breaks'):a.hash==='#twisted-corners'?'#corner-twists':a.hash==='#person-item'||a.hash==='#memory-palace'?a.hash:'#edge-orientation';
     const d=document.querySelector<HTMLDetailsElement>(selector);if(d)d.open=true;
   }));
   let identity=readActiveAccountId();

@@ -210,6 +210,7 @@ for (const page of pages) {
 for (const lesson of [
   'public/guides/tracing-edges.html',
   'public/guides/tracing-corners.html',
+  'public/guides/improve-visualization-memory.html',
   'public/guides/solving-edges.html',
   'public/guides/solving-corners.html',
   'public/guides/parity.html',
@@ -393,6 +394,19 @@ for (const firstCycleLength of [4, 5]) {
   const { four, three, other } = traceMistakes;
   assert(four > three && three > other && other <= ROUNDS * 3 * 0.1, `edge tracing mistakes: ${JSON.stringify(traceMistakes)}`);
 }
+
+const memorization = readFileSync('public/guides/improve-visualization-memory.html', 'utf8');
+const personItemRows = [...memorization.matchAll(/<tr data-letter="([A-Z])"><td>\1<\/td><td>([^<]+)<\/td><td>([^<]+)<\/td><\/tr>/g)];
+assert(personItemRows.length === 26, `expected 26 person-and-item rows, found ${personItemRows.length}`);
+const personItemLetters = personItemRows.map(([, letter]) => letter);
+assert(new Set(personItemLetters).size === 26, 'person-and-item letters must be unique');
+assert(personItemLetters.join('') === 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'person-and-item list must cover A-Z');
+for (const [, letter, person, item] of personItemRows) {
+  assert(person[0] === letter, `${letter}: person "${person}" must start with ${letter}`);
+  assert(item[0] === letter, `${letter}: item "${item}" must start with ${letter}`);
+}
+assert('ABCDEFGHIJKLMNOPQRSTUVWX'.split('').every(letter => personItemLetters.includes(letter)), 'person-and-item list must cover cube letters A-X');
+assert(memorization.includes('Inventor') && memorization.includes('Ice cream') && memorization.includes('Opera singer') && memorization.includes('Octopus'), 'I and O rows must be present');
 
 console.log('Course page tests passed');
 
